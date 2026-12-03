@@ -11,56 +11,25 @@ begin {
         if ($cli) { return $cli.Source }
         $installed = Join-Path $env:LOCALAPPDATA 'Programs\Zed\bin\Zed.exe'
         if (Test-Path -LiteralPath $installed -PathType Leaf) { return $installed }
-        throw 'Install the Zed CLI to open a study workspace.'
+        throw 'Install the Zed CLI to open an Agent draft.'
     }
 
-    function Read-StudyMaterials($Files) {
-        $materials = @{}
-        foreach ($file in $Files.PSObject.Properties) {
-            $name = $file.Name
-            if ($name -notmatch '\A[A-Za-z0-9_-]{1,96}\.(?:md|go|txt|yaml|yml|json)\z' -or
-                $name -match '\A(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])\.' -or $materials.ContainsKey($name)) {
-                throw "Invalid study material name: $name"
-            }
-            if ($file.Value -isnot [string]) { throw "Invalid study material: $name" }
-            $material = [Convert]::FromBase64String($file.Value)
-            if ($material.Length -gt 512KB) { throw "Study material exceeds 512 KiB: $name" }
-            $materials.Add($name, $material)
-        }
-        if ($materials.Count -ne 3) { throw 'Expected three study materials.' }
-        return $materials
-    }
-
-    function Open-StudyDraft([string]$Packet) {
-        $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Packet))
-        $study = ConvertFrom-Json -InputObject $json -ErrorAction Stop
-        if ($study.uri -isnot [string] -or $study.uri.Length -gt 16384 -or
-            $study.uri -cnotmatch '\Azed://agent\?prompt=(?:[-A-Za-z0-9._~+]|%[0-9A-Fa-f]{2})+\z') {
+    function Open-AgentDraft([string]$Uri) {
+        if ($Uri.Length -gt 16000 -or
+            $Uri -cnotmatch '\Azed://agent\?prompt=(?:[-A-Za-z0-9._~+]|%[0-9A-Fa-f]{2})+\z') {
             throw 'Invalid Zed Agent draft URI.'
         }
-        $materials = Read-StudyMaterials $study.files
         $launcher = Find-ZedCLI
-        if ($study.folder -isnot [string] -or $study.folder -cnotmatch '\Acamp-study-[A-Za-z0-9_-]{1,96}-[0-9]{1,20}\z') {
-            throw 'Invalid study workspace name.'
-        }
-        $folder = Join-Path ([IO.Path]::GetTempPath()) $study.folder
-        # Refuse an existing directory. A prior session may still be using it.
-        [void](New-Item -ItemType Directory -Path $folder -ErrorAction Stop)
-        foreach ($name in $materials.Keys) {
-            [IO.File]::WriteAllBytes((Join-Path $folder $name), $materials[$name])
-        }
-        & $launcher --classic $folder
-        if ($LASTEXITCODE -ne 0) { throw 'Could not open the Zed study workspace.' }
-        & $launcher $study.uri
-        if ($LASTEXITCODE -ne 0) { throw 'Could not open the Zed Agent draft.' }
+        & $launcher $Uri
+        if ($LASTEXITCODE -ne 0) { throw 'The Zed CLI could not accept the Agent draft request.' }
     }
 }
 
 process {
     try {
-        if ($Request.Length -le 4MB -and $Request.StartsWith('CAMP_STUDY ')) {
-            Open-StudyDraft $Request.Substring('CAMP_STUDY '.Length)
-        } elseif ($Request -cmatch '\ACAMP_OPEN (/[^\s?#]+)\z') {
+        if ($Request.StartsWith('CAMP_AGENT ')) {
+            Open-AgentDraft $Request.Substring('CAMP_AGENT '.Length)
+        } elseif ($Request.Length -le 4MB -and $Request -cmatch '\ACAMP_OPEN (/[^\s?#]+)\z') {
             Start-Process ("zed://ssh/" + $Peer + $Matches[1]) -ErrorAction Stop
         }
     } catch {

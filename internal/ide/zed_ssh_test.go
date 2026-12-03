@@ -1,9 +1,8 @@
 package ide
 
 import (
+	"bufio"
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"io"
 	"net"
 	"net/url"
@@ -11,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestUseZedSSH(t *testing.T) {
@@ -65,19 +65,46 @@ func TestSendZedOpen(t *testing.T) {
 	if got := readRelayLine(t, listener); got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
-	for _, name := range []string{"README.md", "exercise.go", "exercise_test.go", "other.txt"} {
-		if err := os.WriteFile(name, []byte(name), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	d := Draft{LessonID: "L1-01", Question: "请提示我 & test?\n", Materials: [3]string{"README.md", "exercise.go", "exercise_test.go"}}
-	if err := z.OpenDraft(ctx, dir, d); err != nil {
+}
+
+func TestSendZedAgentDraft(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir(".camp", 0700); err != nil {
 		t.Fatal(err)
 	}
-	packet, err := base64.StdEncoding.DecodeString(strings.TrimSpace(strings.TrimPrefix(readRelayLine(t, listener), "CAMP_STUDY ")))
-	var got studyPacket
-	if err != nil || json.Unmarshal(packet, &got) != nil || got.Folder != filepath.Base(dir) || got.URI != draftURL(got.Folder, d) || len(got.Files) != 3 || string(got.Files["README.md"]) != "README.md" {
-		t.Fatalf("unexpected study packet: %v", got)
+	sock := filepath.Join(".camp", "zed-open.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Net: "unix", Name: sock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	d := Draft{LessonID: "L1-01", Question: "请提示我 & test?\n"}
+	for _, ack := range []string{forwardedReceipt, ""} {
+		if err := listener.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- (remoteZed{"."}).OpenDraft(t.Context(), d) }()
+		conn, err := listener.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		line, err := bufio.NewReader(conn).ReadString('\n')
+		if err != nil || line != "CAMP_AGENT "+draftURL(d)+"\n" {
+			conn.Close()
+			t.Fatalf("wrong Agent request %q: %v", line, err)
+		}
+		if ack != "" {
+			if _, err := io.WriteString(conn, ack); err != nil {
+				conn.Close()
+				t.Fatal(err)
+			}
+		}
+		conn.Close()
+		err = <-done
+		if (ack == "") != (err != nil) {
+			t.Fatalf("relay receipt %q returned %v", ack, err)
+		}
 	}
 }
 

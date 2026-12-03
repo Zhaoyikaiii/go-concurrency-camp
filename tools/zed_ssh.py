@@ -9,14 +9,31 @@ import socket
 import sys
 
 
-def read_request(conn):
-    with conn:
-        conn.settimeout(3)
+AGENT_REQUEST = b"CAMP_AGENT "
+AGENT_URI = re.compile(rb"zed://agent\?prompt=(?:[-A-Za-z0-9._~+]|%[0-9A-Fa-f]{2})+\n")
+
+
+def forward(conn, output):
+    conn.settimeout(3)
+    try:
+        with conn.makefile("rb") as stream:
+            line = stream.readline(4 * 1024 * 1024)
+    except OSError:
+        return
+    agent = line.startswith(AGENT_REQUEST)
+    if agent:
+        uri = line[len(AGENT_REQUEST):]
+        if len(uri) > 16000 + 1 or not AGENT_URI.fullmatch(uri):
+            return
+    elif not re.fullmatch(rb"CAMP_OPEN /[!-~]+\n", line):
+        return
+    output.write(line)
+    output.flush()
+    if agent:
         try:
-            with conn.makefile("rb") as stream:
-                return stream.readline(4 * 1024 * 1024)
+            conn.sendall(b"FORWARDED\n")
         except OSError:
-            return b""
+            pass  # The caller closed after the request had already gone out.
 
 
 def relay(listener):
@@ -30,12 +47,8 @@ def relay(listener):
             if fd == sys.stdout.fileno():
                 return
             conn, _ = listener.accept()
-            line = read_request(conn)
-            if re.fullmatch(rb"CAMP_OPEN /[!-~]+\n", line) or re.fullmatch(
-                rb"CAMP_STUDY [A-Za-z0-9+/]+=*\n", line
-            ):
-                sys.stdout.buffer.write(line)
-                sys.stdout.buffer.flush()
+            with conn:
+                forward(conn, sys.stdout.buffer)
 
 
 def main():

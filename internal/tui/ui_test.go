@@ -243,22 +243,18 @@ func TestHistoryShowsSourceAndOutputFromTheSameRun(t *testing.T) {
 }
 
 type testAgent struct {
-	dir   string
 	draft ide.Draft
 }
 
 func (a *testAgent) Name() string { return "测试导师" }
 
-func (a *testAgent) OpenDraft(_ context.Context, dir string, draft ide.Draft) error {
-	a.dir, a.draft = dir, draft
+func (a *testAgent) OpenDraft(_ context.Context, draft ide.Draft) error {
+	a.draft = draft
 	return nil
 }
 
-func TestAgentReceivesOnlyTheStudyWorkspace(t *testing.T) {
+func TestAgentReceivesLessonSnapshots(t *testing.T) {
 	t.Setenv("CAMP_AI_MODEL", "")
-	tmp := t.TempDir()
-	t.Setenv("TEMP", tmp)
-	t.Setenv("TMPDIR", tmp)
 	c, l := fixture(t)
 	m := newUI(context.Background(), c, c.Root)
 	m.open(l)
@@ -271,16 +267,13 @@ func TestAgentReceivesOnlyTheStudyWorkspace(t *testing.T) {
 		t.Fatal(m.View())
 	}
 	m.Update(cmd())
-	if agent.dir == "" || agent.dir == c.Root || agent.dir == l.Dir || agent.draft.LessonID != l.ID || agent.draft.Question != "如何验证？" {
-		t.Fatal("incorrect agent draft or workspace", agent, m.message)
+	if agent.draft.LessonID != l.ID || agent.draft.Question != "如何验证？" || !strings.Contains(m.message, "已请求") {
+		t.Fatal("incorrect draft or dispatch feedback", agent.draft, m.message)
 	}
-	workfile := camp.AnswerPath(c.Root, l)
-	workingInfo, err := os.Stat(workfile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	studyInfo, err := os.Stat(filepath.Join(agent.dir, "exercise.go"))
-	if err != nil || os.SameFile(workingInfo, studyInfo) {
-		t.Fatal("the agent should receive an independent copy", err)
+	for i, want := range []string{l.ID, "answer for l1-01", "TestTwoSequences"} {
+		material := agent.draft.Materials[i]
+		if filepath.Base(material.Name) != material.Name || !strings.Contains(material.Text, want) {
+			t.Fatal("missing material snapshot", material.Name)
+		}
 	}
 }

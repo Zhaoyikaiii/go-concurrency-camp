@@ -25,17 +25,21 @@ func (loc Location) Suffix() string {
 
 type Draft struct {
 	LessonID, Title, Question string
-	Materials                 [3]string // brief, working answer, acceptance criteria
+	Materials                 [3]Material // brief, working answer, acceptance criteria
+}
+
+type Material struct {
+	Name, Text string
 }
 
 type FileOpener interface {
 	OpenFile(context.Context, Location) (Command, error)
 }
 
-// DraftOpener receives a study workspace containing copies of the materials.
+// OpenDraft hands a draft to the editor. Success reports dispatch, not a thread ID.
 type DraftOpener interface {
 	Name() string
-	OpenDraft(context.Context, string, Draft) error
+	OpenDraft(context.Context, Draft) error
 }
 
 type Services struct {

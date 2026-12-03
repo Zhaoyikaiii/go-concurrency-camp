@@ -120,7 +120,7 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.receiveReply(v)
 	case agentDraftDone:
 		m.busy, m.cancel = "", nil
-		m.message = "请在 " + m.ide.Agent.Name() + " 中确认发送，并在同一对话里追问"
+		m.message = "已请求新建 " + m.ide.Agent.Name() + " 草稿。请在面板中发送，后续在原对话追问"
 		if v.err != nil {
 			m.message = v.err.Error()
 		}

@@ -2,8 +2,6 @@ package ide
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -42,50 +40,12 @@ func (z remoteZed) OpenFile(ctx context.Context, loc Location) (Command, error) 
 	return backgroundCommand(func() error { return z.send(ctx, request) }), nil
 }
 
-// Filenames come from the exercise definition; transport never sends the repository.
-type studyPacket struct {
-	Folder string            `json:"folder"`
-	Files  map[string][]byte `json:"files"`
-	URI    string            `json:"uri"`
-}
-
-const maxStudyFile = 512 * 1024
+const agentRequest = "CAMP_AGENT "
+const forwardedReceipt = "FORWARDED\n"
 const maxRelayLine = 4 * 1024 * 1024
 
-func (z remoteZed) OpenDraft(ctx context.Context, workspace string, d Draft) error {
-	folder := filepath.Base(workspace)
-	p := studyPacket{Folder: folder, Files: make(map[string][]byte), URI: draftURL(folder, d)}
-	for _, name := range d.Materials {
-		if !filepath.IsLocal(name) || filepath.Base(name) != name || strings.ContainsAny(name, "/\\:") {
-			return fmt.Errorf("无效的学习材料文件名 %q", name)
-		}
-		if _, exists := p.Files[name]; exists {
-			return fmt.Errorf("重复的学习材料文件名 %q", name)
-		}
-		b, err := readStudyFile(filepath.Join(workspace, name))
-		if err != nil {
-			return err
-		}
-		p.Files[name] = b
-	}
-	data, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
-	return z.send(ctx, "CAMP_STUDY "+base64.StdEncoding.EncodeToString(data))
-}
-
-func readStudyFile(path string) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	b, err := io.ReadAll(io.LimitReader(f, maxStudyFile+1))
-	if len(b) > maxStudyFile {
-		return nil, fmt.Errorf("学习材料 %s 超过 512 KiB", filepath.Base(path))
-	}
-	return b, err
+func (z remoteZed) OpenDraft(ctx context.Context, d Draft) error {
+	return z.send(ctx, agentRequest+draftURL(d))
 }
 
 func (z remoteZed) send(ctx context.Context, request string) error {
@@ -98,9 +58,26 @@ func (z remoteZed) send(ctx context.Context, request string) error {
 		return fmt.Errorf("无法连接 Zed SSH 助手，请先按 README 在本机 PowerShell 启动连接：%w", err)
 	}
 	defer conn.Close()
-	if err := conn.SetWriteDeadline(time.Now().Add(2 * time.Second)); err != nil {
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+	if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(conn, request)
-	return err
+	if _, err := fmt.Fprintln(conn, request); err != nil {
+		return err
+	}
+	if strings.HasPrefix(request, agentRequest) {
+		return expectForwarded(conn)
+	}
+	return nil
+}
+
+// The relay can acknowledge writing to SSH stdout. Only Zed knows what
+// window and thread received the request.
+func expectForwarded(conn io.Reader) error {
+	var ack [len(forwardedReceipt)]byte
+	if _, err := io.ReadFull(conn, ack[:]); err != nil || string(ack[:]) != forwardedReceipt {
+		return fmt.Errorf("未收到 Zed SSH 助手的转发回执，请更新两端的助手并重新连接")
+	}
+	return nil
 }
