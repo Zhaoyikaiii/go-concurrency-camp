@@ -76,6 +76,8 @@ codex mcp add camp -- go -C "$PWD" run . mcp
 go run . tui L1-01
 ```
 
+At startup the MCP server reads `.camp/language` (English by default) to choose the language for its instructions, tool descriptions, and parameter descriptions. After switching languages, reconnect the camp server to refresh those descriptions. Replies to the TUI should use the language recorded with the original question.
+
 In another terminal, ask Codex “Look at my current exercise and the last test. Suggest one thing to check and send it back to the camp.” `camp_get_context` reads the saved answer, verified brief and tests, revealed hints, standard and race results, and the last three exchanges. A `changed` result describes a previous version. With one active exercise, the tool needs no arguments. With several TUIs open, choose a `session_id` from the returned list. An explicit `lesson_id` also works without a TUI.
 
 Opening an exercise creates a positive `request_id` and records that window’s language. On the tutor page, press `e` and save with Enter to publish a new question. Pressing Enter to send an already answered question to the API tutor starts a new round with the current answer and grades.

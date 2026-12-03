@@ -13,7 +13,9 @@ import (
 
 	"concurrency.camp/internal/camp"
 	"concurrency.camp/internal/history"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/tutor"
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -82,6 +84,65 @@ func mcpFixture(t *testing.T) (string, camp.Lesson) {
 	return root, lesson
 }
 
+func TestMCPStdioToolLanguage(t *testing.T) {
+	root, _ := setupLanguageCLI(t)
+	original := startMCP(t, root, "", "")
+	if err := i18n.Set(root, "zh-CN"); err != nil {
+		t.Fatal(err)
+	}
+	wantKeys := map[string]string{
+		"instructions":                 "mcp.instructions",
+		"camp_get_context":             "mcp.tool.getContext",
+		"camp_get_context.session_id":  "mcp.input.sessionID",
+		"camp_get_context.lesson_id":   "mcp.input.lessonID",
+		"camp_get_context.request_id":  "mcp.input.selectRequest",
+		"camp_ask_tutor":               "mcp.tool.askTutor",
+		"camp_ask_tutor.session_id":    "mcp.input.sessionID",
+		"camp_ask_tutor.lesson_id":     "mcp.input.lessonID",
+		"camp_ask_tutor.request_id":    "mcp.input.selectRequest",
+		"camp_ask_tutor.question":      "mcp.input.question",
+		"camp_ask_tutor.answer_sha256": "mcp.input.answerHash",
+		"camp_reply":                   "mcp.tool.reply",
+		"camp_reply.request_id":        "mcp.input.replyRequest",
+		"camp_reply.text":              "mcp.input.replyText",
+	}
+	for language, session := range map[string]*mcp.ClientSession{"en": original, "zh-CN": startMCP(t, root, "", "")} {
+		t.Run(language, func(t *testing.T) {
+			list, err := session.ListTools(t.Context(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{"instructions": session.InitializeResult().Instructions}
+			for _, tool := range list.Tools {
+				got[tool.Name] = tool.Description
+				data, err := json.Marshal(tool.InputSchema)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var schema jsonschema.Schema
+				if err := json.Unmarshal(data, &schema); err != nil {
+					t.Fatal(err)
+				}
+				id := schema.Properties["request_id"]
+				if id == nil || id.Minimum == nil || *id.Minimum != 1 {
+					t.Errorf("%s did not publish a positive request ID constraint", tool.Name)
+				}
+				for name, property := range schema.Properties {
+					got[tool.Name+"."+name] = property.Description
+				}
+			}
+			if len(got) != len(wantKeys) {
+				t.Errorf("got %d descriptions, want %d", len(got), len(wantKeys))
+			}
+			for field, key := range wantKeys {
+				if want := i18n.TextIn(language, key); want == key || got[field] != want {
+					t.Errorf("%s: got %q, want %q", field, got[field], want)
+				}
+			}
+		})
+	}
+}
+
 func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 	root, lesson := mcpFixture(t)
 	requests := make(chan []tutor.Message, 2)
@@ -100,22 +161,6 @@ func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 	}))
 	defer provider.Close()
 	session := startMCP(t, root, "second-opinion", provider.URL)
-	tools, err := session.ListTools(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var names []string
-	for _, tool := range tools.Tools {
-		names = append(names, tool.Name)
-		schema, err := json.Marshal(tool.InputSchema)
-		if err != nil || !strings.Contains(string(schema), `"minimum":1`) {
-			t.Fatalf("%s did not publish a positive request ID constraint: %s, %v", tool.Name, schema, err)
-		}
-	}
-	slices.Sort(names)
-	if !slices.Equal(names, []string{"camp_ask_tutor", "camp_get_context", "camp_reply"}) {
-		t.Fatal(names)
-	}
 	if msg := mcpCall(t, session, "camp_get_context", nil, true); !strings.Contains(msg, "lesson_id") {
 		t.Fatal(msg)
 	}
