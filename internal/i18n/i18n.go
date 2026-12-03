@@ -2,12 +2,15 @@
 package i18n
 
 import (
+	"crypto/rand"
 	"errors"
-	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+
+	"concurrency.camp/internal/checkout"
 )
 
 var chinese atomic.Bool
@@ -19,6 +22,8 @@ func Text(key string) string {
 
 // English looks up a message in the default language regardless of the active session.
 func English(key string) string { return text(key, false) }
+
+func TextIn(language, key string) string { return text(key, language == "zh-CN") }
 
 func text(key string, useChinese bool) string {
 	message, ok := messages[key]
@@ -45,25 +50,46 @@ func normalize(language string) (string, error) {
 	case "zh-cn", "zh":
 		return "zh-CN", nil
 	default:
-		return "", fmt.Errorf(Text("config.language.invalid"), language)
+		return "", errors.New(Text("config.language.invalid"))
 	}
 }
 
 // Load selects the repository's saved language, or English on first use.
 func Load(root string) error {
-	data, err := os.ReadFile(filepath.Join(root, ".camp", "language"))
-	if errors.Is(err, os.ErrNotExist) {
-		chinese.Store(false)
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	language, err := normalize(string(data))
+	language, err := Preference(root)
 	if err == nil {
 		chinese.Store(language == "zh-CN")
 	}
 	return err
+}
+
+// Preference reads the checkout's default language without changing the caller's locale.
+func Preference(root string) (string, error) {
+	dir, err := checkout.OpenState(root, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return "en", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	defer dir.Close()
+	f, err := checkout.OpenRegular(dir, "language")
+	if errors.Is(err, os.ErrNotExist) {
+		return "en", nil
+	}
+	if err != nil {
+		return "", errors.New(Text("config.language.invalid"))
+	}
+	defer f.Close()
+	const maxBytes = 32
+	data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
+	if err != nil {
+		return "", err
+	}
+	if len(data) > maxBytes {
+		return "", errors.New(Text("config.language.invalid"))
+	}
+	return normalize(string(data))
 }
 
 // Set persists the choice before updating the active session.
@@ -72,20 +98,22 @@ func Set(root, language string) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(root, ".camp")
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, "language-*")
+	dir, err := checkout.OpenState(root, true)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
+	defer dir.Close()
+	name := "language-" + rand.Text()
+	tmp, err := dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	defer dir.Remove(name)
 	_, writeErr := tmp.WriteString(language + "\n")
 	if err := errors.Join(writeErr, tmp.Close()); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp.Name(), filepath.Join(dir, "language")); err != nil {
+	if err := dir.Rename(name, "language"); err != nil {
 		return err
 	}
 	chinese.Store(language == "zh-CN")
@@ -94,7 +122,11 @@ func Set(root, language string) error {
 
 // Doc selects the Chinese sibling of an English Markdown file when available.
 func Doc(path string) string {
-	if chinese.Load() && filepath.Ext(path) == ".md" {
+	return DocIn(Current(), path)
+}
+
+func DocIn(language, path string) string {
+	if language == "zh-CN" && filepath.Ext(path) == ".md" {
 		sibling := strings.TrimSuffix(path, ".md") + ".zh-CN.md"
 		if _, err := os.Stat(sibling); !errors.Is(err, os.ErrNotExist) {
 			return sibling

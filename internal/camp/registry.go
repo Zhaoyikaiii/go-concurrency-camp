@@ -54,13 +54,17 @@ func (registry Registry) FindRoot(start string) (string, error) {
 }
 
 func (registry Registry) Load(root string) (Catalog, error) {
-	c := Catalog{Root: root, registry: registry}
+	return registry.load(root, i18n.Current())
+}
+
+func (registry Registry) load(root, language string) (Catalog, error) {
+	c := Catalog{Root: root, Language: language, registry: registry}
 	seen := map[string]bool{}
 	for _, provider := range registry.providers {
 		if !provider.MatchesRoot(root) {
 			continue
 		}
-		lessons, err := provider.Discover(root)
+		lessons, err := provider.Discover(root, language)
 		if err != nil {
 			return c, err
 		}

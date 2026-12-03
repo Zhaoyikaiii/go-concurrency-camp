@@ -78,7 +78,9 @@ go run . tui L1-01
 
 In another terminal, ask Codex “Look at my current exercise and the last test. Suggest one thing to check and send it back to the camp.” `camp_get_context` reads the saved answer, verified brief and tests, revealed hints, standard and race results, and the last three exchanges. A `changed` result describes a previous version. With one active exercise, the tool needs no arguments. With several TUIs open, choose a `session_id` from the returned list. An explicit `lesson_id` also works without a TUI.
 
-Opening an exercise creates a `request_id`. On the tutor page, press `e` and save with Enter to publish a new question. `camp_reply` takes the original `request_id` and `text` and delivers the answer to that session’s coaching tab. A late reply stays with its exercise. Each question accepts one final answer and retries with identical text are safe.
+Opening an exercise creates a positive `request_id` and records that window’s language. On the tutor page, press `e` and save with Enter to publish a new question. Pressing Enter to send an already answered question to the API tutor starts a new round with the current answer and grades.
+
+`camp_reply` takes the original `request_id` and `text`. A `queued` receipt means that the answer was saved for the live TUI session. You can return to the original exercise to read it after switching exercises or visiting the catalog. Each question accepts one final answer. Retrying identical text returns the original receipt. New replies to a closed session are rejected. After an unexpected exit, its heartbeat expires within one minute.
 
 For a second opinion, ask Codex to consult the camp tutor. `camp_ask_tutor` sends the exercise context and question to the configured `CAMP_AI_MODEL` provider and returns its advice to Codex. Pass the original `request_id` to pin the question and the `answer_sha256` from `camp_get_context` to require the same saved answer. Reading context and delivering replies use local storage.
 

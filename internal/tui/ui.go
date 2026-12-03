@@ -19,6 +19,7 @@ type runDone struct {
 	err    error
 }
 type replyDone struct {
+	requestID        int
 	question, answer string
 	err              error
 }
@@ -190,7 +191,7 @@ func (m *ui) switchLanguage() {
 		m.message = err.Error()
 		return
 	}
-	catalog, err := m.catalog.Reload()
+	catalog, err := m.catalog.Reload(next)
 	if err != nil {
 		m.message = errors.Join(err, i18n.Set(m.catalog.Root, previous)).Error()
 		return

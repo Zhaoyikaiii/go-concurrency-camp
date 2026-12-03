@@ -29,6 +29,41 @@ func TestEmptyRevisionHistory(t *testing.T) {
 	}
 }
 
+func TestDatabaseOpensOnlyCheckoutFiles(t *testing.T) {
+	for _, name := range []string{".camp", "answers.db", "answers.db-journal", "answers.db-wal", "answers.db-shm", "answers.db.migrate.lock"} {
+		t.Run(name, func(t *testing.T) {
+			root, other := t.TempDir(), t.TempDir()
+			state := filepath.Join(root, ".camp")
+			link, target := state, other
+			if name != ".camp" {
+				if err := os.Mkdir(state, 0700); err != nil {
+					t.Fatal(err)
+				}
+				if name != "answers.db" {
+					if err := os.WriteFile(filepath.Join(state, "answers.db"), nil, 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+				link, target = filepath.Join(state, name), filepath.Join(other, "fixture")
+				if err := os.WriteFile(target, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Symlink(target, link); err != nil {
+				t.Skipf("symlink unavailable: %v", err)
+			}
+			for _, mode := range []OpenMode{ReadOnly, ReadWrite, ReadWriteCreate} {
+				if store, err := OpenMentor(t.Context(), root, mode); err == nil {
+					if store != nil {
+						store.Close()
+					}
+					t.Fatalf("accepted linked %s in mode %s", name, mode)
+				}
+			}
+		})
+	}
+}
+
 func TestRevisionHistory(t *testing.T) {
 	ctx, root := context.Background(), t.TempDir()
 	source := []byte("package exercise\n")

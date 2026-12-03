@@ -12,7 +12,7 @@ import (
 
 // Append saves an immutable revision. A nil source represents a record with no answer.
 func Append(ctx context.Context, root, lessonID, kind string, source []byte, result *Result) (Revision, error) {
-	client, err := openRevisions(ctx, root, true)
+	client, err := openRevisions(ctx, root, ReadWriteCreate)
 	if err != nil {
 		return Revision{}, err
 	}
@@ -31,7 +31,7 @@ func RecordGrade(ctx context.Context, root, lessonID string, source, current []b
 		_, err := Append(ctx, root, lessonID, kind, source, &result)
 		return err
 	}
-	client, err := openRevisions(ctx, root, true)
+	client, err := openRevisions(ctx, root, ReadWriteCreate)
 	if err != nil {
 		return err
 	}
@@ -52,7 +52,7 @@ func RecordGrade(ctx context.Context, root, lessonID string, source, current []b
 
 // ImportLegacy records the first imported result for this lesson and test mode.
 func ImportLegacy(ctx context.Context, root, lessonID string, source []byte, result Result) error {
-	client, err := openRevisions(ctx, root, true)
+	client, err := openRevisions(ctx, root, ReadWriteCreate)
 	if err != nil {
 		return err
 	}

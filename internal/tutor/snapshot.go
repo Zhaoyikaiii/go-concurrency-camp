@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"concurrency.camp/internal/camp"
-	"concurrency.camp/internal/i18n"
 )
 
 type TestSnapshot struct {
@@ -31,7 +30,7 @@ type Snapshot struct {
 	Race         *TestSnapshot `json:"race,omitempty"`
 }
 
-func ReadSnapshot(ctx context.Context, root string, lesson camp.Lesson, hintLevel int) (Snapshot, error) {
+func ReadSnapshot(ctx context.Context, root string, lesson camp.Lesson, language string, hintLevel int) (Snapshot, error) {
 	materials, err := readReferences(lesson)
 	if err != nil {
 		return Snapshot{}, err
@@ -43,7 +42,7 @@ func ReadSnapshot(ctx context.Context, root string, lesson camp.Lesson, hintLeve
 	digest := sha256.Sum256(answer)
 	hintLevel = min(max(0, hintLevel), len(lesson.Hints))
 	snapshot := Snapshot{
-		LessonID: lesson.ID, Title: lesson.Title, Language: i18n.Current(),
+		LessonID: lesson.ID, Title: lesson.Title, Language: language,
 		Brief:  clipped(briefWithoutHints(string(materials.brief)), 12000),
 		Answer: clipped(string(answer), 12000), AnswerSHA256: hex.EncodeToString(digest[:]),
 		Tests: clipped(string(materials.tests), 12000), HintLevel: hintLevel, SeenHints: lesson.Hints[:hintLevel],
@@ -80,7 +79,7 @@ func briefWithoutHints(brief string) string {
 }
 
 func (t Client) GuideSnapshot(ctx context.Context, snapshot Snapshot, learnerQuestion, question string, history []Message) (string, error) {
-	return t.guide(ctx, history, struct {
+	return t.guide(ctx, snapshot.Language, history, struct {
 		Snapshot
 		LearnerQuestion string `json:"learner_question,omitempty"`
 		Question        string `json:"question"`

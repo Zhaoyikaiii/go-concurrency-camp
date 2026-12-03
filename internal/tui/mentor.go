@@ -42,13 +42,16 @@ func (m *ui) openMentor() bool {
 	return true
 }
 
-func (p *mentorPage) setQuestion(question string) {
+func (m *ui) setMentorQuestion(question string) {
 	question = strings.TrimSpace(question)
 	if question == "" {
 		question = defaultQuestion()
 	}
-	p.draft.Question = question
-	p.scroll = 0
+	if m.publishQuestion(question) {
+		m.mentor.draft.Question = question
+		m.mentor.scroll = 0
+		m.message = ""
+	}
 }
 
 func (m *ui) mentorKey(key string) tea.Cmd {

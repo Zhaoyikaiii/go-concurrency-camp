@@ -17,16 +17,17 @@ type Lesson struct {
 }
 type Catalog struct {
 	Root     string
+	Language string
 	Lessons  []Lesson
 	registry Registry
 }
 
-// Reload rediscovers the same packs in the active language.
-func (c Catalog) Reload() (Catalog, error) {
+// Reload rediscovers the same packs in the selected language.
+func (c Catalog) Reload(language string) (Catalog, error) {
 	if c.registry.providers == nil {
-		return Load(c.Root)
+		return shippedRegistry.load(c.Root, language)
 	}
-	return c.registry.Load(c.Root)
+	return c.registry.load(c.Root, language)
 }
 
 func (c Catalog) Find(id string) (Lesson, error) {

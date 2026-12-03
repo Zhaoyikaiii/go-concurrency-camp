@@ -25,7 +25,7 @@ func (textFixture) MatchesRoot(dir string) bool {
 	return err == nil
 }
 
-func (textFixture) Discover(root string) ([]Lesson, error) {
+func (textFixture) Discover(root, _ string) ([]Lesson, error) {
 	return []Lesson{{ID: "TEXT-01", Tier: 8, Title: "Text comparison", Dir: root}}, nil
 }
 

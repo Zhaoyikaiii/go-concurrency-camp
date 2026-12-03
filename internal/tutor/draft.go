@@ -13,7 +13,7 @@ func PrepareDraft(ctx context.Context, root string, l camp.Lesson, question stri
 	if err != nil {
 		return ide.Draft{}, err
 	}
-	answer, err := readExcerpt(materials.answerPath)
+	answer, err := readExcerpt(root, materials.answerPath)
 	if err != nil {
 		return ide.Draft{}, err
 	}

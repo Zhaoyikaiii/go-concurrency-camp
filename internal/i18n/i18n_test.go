@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -42,6 +43,32 @@ func TestRepositoryLanguage(t *testing.T) {
 	}
 	if err := Set(root, "en"); err != nil || Doc(brief) != brief {
 		t.Fatalf("switch back to English: %v", err)
+	}
+}
+
+func TestPreferenceReadsOnlyShortRegularFiles(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".camp")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "language")
+	for _, input := range []string{"fixture-value", "en" + strings.Repeat(" ", 64)} {
+		if err := os.WriteFile(path, []byte(input), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Preference(root); err == nil || err.Error() != Text("config.language.invalid") {
+			t.Fatalf("expected the fixed configuration error, got %v", err)
+		}
+	}
+	if err := os.Rename(path, filepath.Join(dir, "other")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("other", path); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	if _, err := Preference(root); err == nil || err.Error() != Text("config.language.invalid") {
+		t.Fatalf("expected an invalid language file, got %v", err)
 	}
 }
 

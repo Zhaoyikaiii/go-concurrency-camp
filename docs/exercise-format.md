@@ -32,7 +32,7 @@ List each file explicitly when changing common helpers or adding benchmarks. The
 The entry point registers supported `camp.ExerciseProvider` instances with `camp.NewRegistry`. The built-in provider is `camp.GoExercises()`. Each provider implements four operations.
 
 1. `Format` declares a versioned format ID, distinct local filenames for the brief, editable answer, and main test, and whether the format supports race detection.
-2. `MatchesRoot` and `Discover` identify the exercise pack and return IDs, levels, titles, goals, acceptance criteria, hints, and directories. IDs can contain letters, digits, hyphens, and underscores. The registry normalizes them to uppercase.
+2. `MatchesRoot` identifies the exercise pack. `Discover(root, language)` returns IDs, levels, titles, goals, acceptance criteria, hints, and directories in the requested language. IDs can contain letters, digits, hyphens, and underscores. The registry normalizes them to uppercase.
 3. `VerifyReference` verifies and reads briefs and test materials for the tutor and read-only viewer.
 4. `Prepare` takes the submitted bytes, verifies and fixes the grading inputs for this run, and returns an `Assessment`. Its `Digest` changes when the answer or grading rules change. `Run` executes those inputs, reports status, individual cases, and output, and respects context cancellation.
 

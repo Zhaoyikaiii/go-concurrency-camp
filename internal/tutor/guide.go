@@ -18,7 +18,7 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 	if err != nil {
 		return "", err
 	}
-	code, err := readExcerpt(materials.answerPath)
+	code, err := readExcerpt(root, materials.answerPath)
 	if err != nil {
 		return "", err
 	}
@@ -27,7 +27,7 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 	if level > 0 {
 		hint = l.Hints[level-1]
 	}
-	return t.guide(ctx, history, map[string]any{
+	return t.guide(ctx, i18n.Current(), history, map[string]any{
 		i18n.Text("tutor.field.lessonID"):  l.ID,
 		i18n.Text("tutor.field.task"):      clipped(string(materials.brief), 12000),
 		i18n.Text("tutor.field.hintLevel"): level,
@@ -40,16 +40,16 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 	})
 }
 
-func (t Client) guide(ctx context.Context, history []Message, material any) (string, error) {
+func (t Client) guide(ctx context.Context, language string, history []Message, material any) (string, error) {
 	payload, err := json.Marshal(material)
 	if err != nil {
 		return "", err
 	}
-	return t.complete(ctx, lessonMessages(history, string(payload)))
+	return t.complete(ctx, lessonMessages(language, history, string(payload)))
 }
 
-func lessonMessages(history []Message, payload string) []Message {
-	instruction := i18n.Text("tutor.guide.system")
+func lessonMessages(language string, history []Message, payload string) []Message {
+	instruction := i18n.TextIn(language, "tutor.guide.system")
 	messages := []Message{{"system", instruction}}
 	for _, m := range history[max(0, len(history)-6):] {
 		if m.Role == "user" || m.Role == "assistant" {

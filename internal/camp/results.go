@@ -58,7 +58,7 @@ func checkResultForAnswer(root string, l Lesson, r Result, source []byte) Result
 
 // Inspecting the catalog should not materialize answers in the editor workspace.
 func ReadAnswer(ctx context.Context, root string, l Lesson) ([]byte, error) {
-	data, err := os.ReadFile(AnswerPath(root, l))
+	data, err := readAnswerFile(root, AnswerPath(root, l))
 	if !errors.Is(err, os.ErrNotExist) {
 		return data, err
 	}
@@ -66,7 +66,7 @@ func ReadAnswer(ctx context.Context, root string, l Lesson) ([]byte, error) {
 	if err != nil || ok {
 		return last.Source, err
 	}
-	return os.ReadFile(filepath.Join(l.Dir, l.AnswerFile()))
+	return readAnswerFile(root, filepath.Join(l.Dir, l.AnswerFile()))
 }
 
 func ReadResultsForCatalog(ctx context.Context, c Catalog) (map[string][2]Result, error) {

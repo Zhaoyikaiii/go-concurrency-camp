@@ -138,9 +138,7 @@ func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
 			m.query = value
 			m.filter()
 		} else if mode == "question" {
-			m.mentor.setQuestion(value)
-			m.message = ""
-			m.publishQuestion(m.mentor.draft.Question)
+			m.setMentorQuestion(value)
 		}
 	case "backspace", "ctrl+h":
 		rr := []rune(m.input)

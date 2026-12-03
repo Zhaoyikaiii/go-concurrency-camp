@@ -74,7 +74,7 @@ var messages = map[string]struct{ en, zh string }{
 	"clipboard.copy.failed":        {"%s failed to copy: %w", "%s 复制失败：%w"},
 	"clipboard.ssh.clientRequired": {"in an SSH session the client terminal must handle clipboard requests", "SSH 会话需要客户端终端接收剪贴板请求"},
 
-	"config.language.invalid":  {"unknown language %q (choose en or zh-CN)", "不支持语言 %q，请选择 en 或 zh-CN"},
+	"config.language.invalid":  {"invalid language setting (choose en or zh-CN)", "语言设置无效，请选择 en 或 zh-CN"},
 	"config.language.switched": {"Language set to English", "已切换为简体中文"},
 
 	"grading.file.missing":      {"exercise %s is missing registered material %s", "题目 %s 缺少已登记的题库文件 %s"},
@@ -112,7 +112,7 @@ var messages = map[string]struct{ en, zh string }{
 	"hint.think":               {"Think it through", "先想一想"},
 
 	"history.database.open":    {"open answer database %s: %w", "打开答题库 %s：%w"},
-	"history.database.version": {"unsupported answer database version %d; upgrade the application", "不支持的答题库版本 %d，请升级程序"},
+	"history.database.version": {"unsupported answer database version %d (expected %d)", "不支持的答题库版本 %d（当前需要 %d）"},
 	"history.delete.success":   {"Deleted revision #%d", "已删除记录 #%d"},
 	"history.empty":            {"This exercise has no revisions yet.", "本题还没有答题记录。"},
 	"history.emptyHelp": {

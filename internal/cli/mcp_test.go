@@ -32,7 +32,8 @@ func startMCP(t *testing.T, root, model, provider string) *mcp.ClientSession {
 	t.Helper()
 	command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestCampMCPProcess$")
 	command.Dir = root
-	command.Env = append(os.Environ(), "CAMP_TEST_MCP_PROCESS=1", "CAMP_AI_MODEL="+model, "CAMP_AI_BASE_URL="+provider, "CAMP_AI_KEY=test-key")
+	// The MCP process can run in a different time zone from the TUI.
+	command.Env = append(os.Environ(), "TZ=Asia/Kathmandu", "CAMP_TEST_MCP_PROCESS=1", "CAMP_AI_MODEL="+model, "CAMP_AI_BASE_URL="+provider, "CAMP_AI_KEY=test-key")
 	command.Stderr = os.Stderr
 	client := mcp.NewClient(&mcp.Implementation{Name: "camp-test", Version: "1"}, nil)
 	session, err := client.Connect(t.Context(), &mcp.CommandTransport{Command: command}, nil)
@@ -94,7 +95,8 @@ func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 			t.Error("unexpected tutor request", err)
 		}
 		requests <- body.Messages
-		w.Write([]byte(`{"choices":[{"message":{"content":"Try one observable interleaving."}}]}`))
+		advice := "Try one observable interleaving. " + strings.Repeat("练", 3000)
+		json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]tutor.Message{{"message": {Content: advice}}}})
 	}))
 	defer provider.Close()
 	session := startMCP(t, root, "second-opinion", provider.URL)
@@ -105,6 +107,10 @@ func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 	var names []string
 	for _, tool := range tools.Tools {
 		names = append(names, tool.Name)
+		schema, err := json.Marshal(tool.InputSchema)
+		if err != nil || !strings.Contains(string(schema), `"minimum":1`) {
+			t.Fatalf("%s did not publish a positive request ID constraint: %s, %v", tool.Name, schema, err)
+		}
 	}
 	slices.Sort(names)
 	if !slices.Equal(names, []string{"camp_ask_tutor", "camp_get_context", "camp_reply"}) {
@@ -138,18 +144,32 @@ func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 	if msg := mcpCall(t, disabled, "camp_ask_tutor", map[string]any{"lesson_id": lesson.ID, "question": "help"}, true); !strings.Contains(msg, "CAMP_AI_MODEL") {
 		t.Fatal(msg)
 	}
-	store, err := history.OpenMentor(t.Context(), root, true)
+	store, err := history.OpenMentor(t.Context(), root, history.ReadWriteCreate)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	turn, err := store.Focus(t.Context(), "first", lesson.ID, "Why did it fail?", 1)
+	turn, err := store.Focus(t.Context(), "first", lesson.ID, "Why did it fail?", "en", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	state := contextFor(nil)
 	if state.RequestID != turn.ID || !slices.Equal(state.SeenHints, lesson.Hints[:1]) || !strings.Contains(state.Tests, "TestTwoSequences") {
 		t.Fatal("missing active lesson data", state)
+	}
+	for _, id := range []int{0, -1} {
+		args := map[string]any{"request_id": id}
+		mcpCall(t, session, "camp_get_context", args, true)
+		mcpCall(t, session, "camp_ask_tutor", args, true)
+	}
+	if len(requests) != 0 {
+		t.Fatal("invalid selectors reached the tutor")
+	}
+	if err := os.WriteFile(filepath.Join(root, ".camp", "language"), []byte("zh-CN\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := contextFor(map[string]any{"lesson_id": "L1-02"}); got.Language != "zh-CN" || !strings.Contains(got.Brief, "本地任务") {
+		t.Fatal("standalone context ignored the repository preference", got)
 	}
 	result, err := camp.Run(t.Context(), root, lesson, false)
 	if err != nil || result.State != "red" || contextFor(nil).Standard.State != "red" {
@@ -163,39 +183,78 @@ func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 		t.Fatal("missing stale result", changed)
 	}
 	mcpCall(t, session, "camp_ask_tutor", map[string]any{"request_id": turn.ID, "answer_sha256": state.AnswerSHA256}, true)
-	if _, err := store.Focus(t.Context(), "first", "L1-02", "Other question", 0); err != nil {
+	if _, err := store.Focus(t.Context(), "first", "L1-02", "Other question", "en", 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Focus(t.Context(), "second", lesson.ID, "Second window", 0); err != nil {
+	second, err := store.Focus(t.Context(), "second", lesson.ID, "第二个窗口", "zh-CN", 1)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if msg := mcpCall(t, session, "camp_get_context", nil, true); !strings.Contains(msg, "first") || !strings.Contains(msg, "second") {
 		t.Fatal("ambiguous focus", msg)
 	}
-	if got := contextFor(map[string]any{"session_id": "first"}); got.LessonID != "L1-02" {
+	if got := contextFor(map[string]any{"session_id": "first"}); got.LessonID != "L1-02" || got.Language != "en" || !strings.Contains(got.Brief, "Local task") {
 		t.Fatal(got)
 	}
 	pinned := map[string]any{"request_id": turn.ID}
+	if got := contextFor(pinned); got.Language != "en" || got.Title != lesson.Title || !slices.Equal(got.SeenHints, lesson.Hints[:1]) {
+		t.Fatal("pinned question changed language", got)
+	}
+	if got := contextFor(map[string]any{"session_id": "second"}); got.Language != "zh-CN" || got.Title == lesson.Title || slices.Equal(got.SeenHints, lesson.Hints[:1]) {
+		t.Fatal("Chinese session lost its translated materials", got)
+	}
+	mcpCall(t, session, "camp_ask_tutor", map[string]any{"request_id": second.ID}, false)
+	if sent := <-requests; !strings.Contains(sent[0].Content, "中文") {
+		t.Fatal("Chinese question used the wrong system instruction", sent[0])
+	}
 	advice := mcpCall(t, session, "camp_ask_tutor", map[string]any{"request_id": turn.ID, "answer_sha256": changed.AnswerSHA256, "question": "Which observation?"}, false)
 	if !strings.Contains(advice, "observable interleaving") || len(requests) != 1 {
 		t.Fatal("second opinion failed", advice)
 	}
 	messages := <-requests
+	if !strings.Contains(messages[0].Content, "Reply in English") {
+		t.Fatal("English question used the wrong tutor instruction", messages[0])
+	}
 	payload := messages[len(messages)-1].Content
 	for _, want := range []string{lesson.ID, "// saved after grading", "changed", "Why did it fail?", "Which observation?"} {
 		if !strings.Contains(payload, want) {
 			t.Fatal("second opinion missed", want)
 		}
 	}
-	reply := map[string]any{"request_id": turn.ID, "text": "Compare both runs."}
-	mcpCall(t, session, "camp_reply", reply, false)
-	mcpCall(t, session, "camp_reply", reply, false)
+	var opinion struct{ Advice string }
+	if err := json.Unmarshal([]byte(advice), &opinion); err != nil || len(opinion.Advice) > tutor.MaxReplyBytes || !strings.HasSuffix(opinion.Advice, "…") {
+		t.Fatalf("unexpected truncated advice (%d bytes): %v", len(opinion.Advice), err)
+	}
+	reply := map[string]any{"request_id": turn.ID, "text": opinion.Advice}
+	if err := store.Leave(t.Context(), "first"); err != nil {
+		t.Fatal(err)
+	}
+	receipt := mcpCall(t, session, "camp_reply", reply, false)
+	var accepted struct{ Status string }
+	if err := json.Unmarshal([]byte(receipt), &accepted); err != nil || accepted.Status != "queued" {
+		t.Fatal("missing queue receipt for a TUI in the catalog", receipt, err)
+	}
+	if err := store.EndSession(t.Context(), "first"); err != nil {
+		t.Fatal(err)
+	}
+	if retry := mcpCall(t, session, "camp_reply", reply, false); retry != receipt {
+		t.Fatal("retry changed the original receipt", retry)
+	}
 	mcpCall(t, session, "camp_reply", map[string]any{"request_id": turn.ID, "text": "Overwrite"}, true)
 	if got := contextFor(pinned); len(got.History) != 2 || got.History[1].Content != reply["text"] {
 		t.Fatal("missing or duplicate reply", got.History)
 	}
 	if got := contextFor(map[string]any{"session_id": "second"}); len(got.History) != 0 {
 		t.Fatal("reply reached another session", got.History)
+	}
+	if err := store.EndSession(t.Context(), "second"); err != nil {
+		t.Fatal(err)
+	}
+	if got := mcpCall(t, session, "camp_reply", map[string]any{"request_id": second.ID, "text": "Too late"}, true); !strings.Contains(got, "offline") {
+		t.Fatal("closed TUI accepted a new reply", got)
+	}
+	if got, err := store.Turn(t.Context(), second.ID); err != nil || got.Reply != "" {
+		t.Fatal("offline reply was stored", got, err)
 	}
 	if err := os.WriteFile(filepath.Join(lesson.Dir, lesson.TestFile()), []byte("unverified"), 0600); err != nil {
 		t.Fatal(err)
@@ -204,5 +263,29 @@ func TestMCPStdioLessonTutorAndReply(t *testing.T) {
 	mcpCall(t, session, "camp_ask_tutor", pinned, true)
 	if len(requests) != 0 {
 		t.Fatal("unverified materials reached provider")
+	}
+	if err := os.WriteFile(filepath.Join(root, ".camp", "language"), []byte("fixture-setting"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if msg := mcpCall(t, session, "camp_get_context", map[string]any{"lesson_id": "L1-02"}, true); strings.Contains(msg, "fixture-setting") || !strings.Contains(msg, "language setting") {
+		t.Fatal("unexpected configuration error", msg)
+	}
+}
+
+func TestMCPContextDoesNotInitializeDatabase(t *testing.T) {
+	root, lesson := mcpFixture(t)
+	state := filepath.Join(root, ".camp")
+	if err := os.Mkdir(state, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(state, "answers.db")
+	if err := os.WriteFile(path, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	session := startMCP(t, root, "", "")
+	mcpCall(t, session, "camp_get_context", map[string]any{"lesson_id": lesson.ID}, true)
+	info, err := os.Stat(path)
+	if err != nil || info.Size() != 0 {
+		t.Fatalf("read-only context initialized the database: %v, %v", info, err)
 	}
 }

@@ -3,6 +3,8 @@
 package mentorturn
 
 import (
+	"fmt"
+
 	"entgo.io/ent/dialect/sql"
 )
 
@@ -17,8 +19,12 @@ const (
 	FieldLessonID = "lesson_id"
 	// FieldQuestion holds the string denoting the question field in the database.
 	FieldQuestion = "question"
+	// FieldLanguage holds the string denoting the language field in the database.
+	FieldLanguage = "language"
 	// FieldHintLevel holds the string denoting the hint_level field in the database.
 	FieldHintLevel = "hint_level"
+	// FieldFocused holds the string denoting the focused field in the database.
+	FieldFocused = "focused"
 	// FieldActiveAt holds the string denoting the active_at field in the database.
 	FieldActiveAt = "active_at"
 	// FieldReply holds the string denoting the reply field in the database.
@@ -35,7 +41,9 @@ var Columns = []string{
 	FieldSessionID,
 	FieldLessonID,
 	FieldQuestion,
+	FieldLanguage,
 	FieldHintLevel,
+	FieldFocused,
 	FieldActiveAt,
 	FieldReply,
 	FieldAnsweredAt,
@@ -62,7 +70,35 @@ var (
 	DefaultHintLevel int
 	// HintLevelValidator is a validator for the "hint_level" field. It is called by the builders before save.
 	HintLevelValidator func(int) error
+	// DefaultFocused holds the default value on creation for the "focused" field.
+	DefaultFocused bool
 )
+
+// Language defines the type for the "language" enum field.
+type Language string
+
+// LanguageEn is the default value of the Language enum.
+const DefaultLanguage = LanguageEn
+
+// Language values.
+const (
+	LanguageEn   Language = "en"
+	LanguageZhCN Language = "zh-CN"
+)
+
+func (l Language) String() string {
+	return string(l)
+}
+
+// LanguageValidator is a validator for the "language" field enum values. It is called by the builders before save.
+func LanguageValidator(l Language) error {
+	switch l {
+	case LanguageEn, LanguageZhCN:
+		return nil
+	default:
+		return fmt.Errorf("mentorturn: invalid enum value for language field: %q", l)
+	}
+}
 
 // OrderOption defines the ordering options for the MentorTurn queries.
 type OrderOption func(*sql.Selector)
@@ -87,9 +123,19 @@ func ByQuestion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldQuestion, opts...).ToFunc()
 }
 
+// ByLanguage orders the results by the language field.
+func ByLanguage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLanguage, opts...).ToFunc()
+}
+
 // ByHintLevel orders the results by the hint_level field.
 func ByHintLevel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHintLevel, opts...).ToFunc()
+}
+
+// ByFocused orders the results by the focused field.
+func ByFocused(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFocused, opts...).ToFunc()
 }
 
 // ByActiveAt orders the results by the active_at field.

@@ -49,6 +49,20 @@ func (_u *MentorTurnUpdate) AddHintLevel(v int) *MentorTurnUpdate {
 	return _u
 }
 
+// SetFocused sets the "focused" field.
+func (_u *MentorTurnUpdate) SetFocused(v bool) *MentorTurnUpdate {
+	_u.mutation.SetFocused(v)
+	return _u
+}
+
+// SetNillableFocused sets the "focused" field if the given value is not nil.
+func (_u *MentorTurnUpdate) SetNillableFocused(v *bool) *MentorTurnUpdate {
+	if v != nil {
+		_u.SetFocused(*v)
+	}
+	return _u
+}
+
 // SetActiveAt sets the "active_at" field.
 func (_u *MentorTurnUpdate) SetActiveAt(v time.Time) *MentorTurnUpdate {
 	_u.mutation.SetActiveAt(v)
@@ -169,6 +183,9 @@ func (_u *MentorTurnUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.AddedHintLevel(); ok {
 		_spec.AddField(mentorturn.FieldHintLevel, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Focused(); ok {
+		_spec.SetField(mentorturn.FieldFocused, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.ActiveAt(); ok {
 		_spec.SetField(mentorturn.FieldActiveAt, field.TypeTime, value)
 	}
@@ -225,6 +242,20 @@ func (_u *MentorTurnUpdateOne) SetNillableHintLevel(v *int) *MentorTurnUpdateOne
 // AddHintLevel adds value to the "hint_level" field.
 func (_u *MentorTurnUpdateOne) AddHintLevel(v int) *MentorTurnUpdateOne {
 	_u.mutation.AddHintLevel(v)
+	return _u
+}
+
+// SetFocused sets the "focused" field.
+func (_u *MentorTurnUpdateOne) SetFocused(v bool) *MentorTurnUpdateOne {
+	_u.mutation.SetFocused(v)
+	return _u
+}
+
+// SetNillableFocused sets the "focused" field if the given value is not nil.
+func (_u *MentorTurnUpdateOne) SetNillableFocused(v *bool) *MentorTurnUpdateOne {
+	if v != nil {
+		_u.SetFocused(*v)
+	}
 	return _u
 }
 
@@ -377,6 +408,9 @@ func (_u *MentorTurnUpdateOne) sqlSave(ctx context.Context) (_node *MentorTurn, 
 	}
 	if value, ok := _u.mutation.AddedHintLevel(); ok {
 		_spec.AddField(mentorturn.FieldHintLevel, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Focused(); ok {
+		_spec.SetField(mentorturn.FieldFocused, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ActiveAt(); ok {
 		_spec.SetField(mentorturn.FieldActiveAt, field.TypeTime, value)

@@ -99,3 +99,26 @@ func TestOutputExcerptRetainsFirstAndLastDiagnostics(t *testing.T) {
 		t.Fatal("invalid excerpt or missing diagnostics")
 	}
 }
+
+func TestSnapshotRequiresRegularAnswerFiles(t *testing.T) {
+	for _, source := range []string{"starter", "working"} {
+		t.Run(source, func(t *testing.T) {
+			root, lesson := lessonFixture(t)
+			path := filepath.Join(lesson.Dir, lesson.AnswerFile())
+			if source == "working" {
+				path = camp.AnswerPath(root, lesson)
+				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.Remove(path); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(lesson.BriefFile(), path); err != nil {
+				t.Skipf("symlink unavailable: %v", err)
+			}
+			if _, err := ReadSnapshot(t.Context(), root, lesson, "en", 0); err == nil || !strings.Contains(err.Error(), "regular file") {
+				t.Fatalf("expected a regular-file error for the %s answer, got %v", source, err)
+			}
+		})
+	}
+}

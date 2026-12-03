@@ -38,6 +38,20 @@ func (_c *MentorTurnCreate) SetQuestion(v string) *MentorTurnCreate {
 	return _c
 }
 
+// SetLanguage sets the "language" field.
+func (_c *MentorTurnCreate) SetLanguage(v mentorturn.Language) *MentorTurnCreate {
+	_c.mutation.SetLanguage(v)
+	return _c
+}
+
+// SetNillableLanguage sets the "language" field if the given value is not nil.
+func (_c *MentorTurnCreate) SetNillableLanguage(v *mentorturn.Language) *MentorTurnCreate {
+	if v != nil {
+		_c.SetLanguage(*v)
+	}
+	return _c
+}
+
 // SetHintLevel sets the "hint_level" field.
 func (_c *MentorTurnCreate) SetHintLevel(v int) *MentorTurnCreate {
 	_c.mutation.SetHintLevel(v)
@@ -48,6 +62,20 @@ func (_c *MentorTurnCreate) SetHintLevel(v int) *MentorTurnCreate {
 func (_c *MentorTurnCreate) SetNillableHintLevel(v *int) *MentorTurnCreate {
 	if v != nil {
 		_c.SetHintLevel(*v)
+	}
+	return _c
+}
+
+// SetFocused sets the "focused" field.
+func (_c *MentorTurnCreate) SetFocused(v bool) *MentorTurnCreate {
+	_c.mutation.SetFocused(v)
+	return _c
+}
+
+// SetNillableFocused sets the "focused" field if the given value is not nil.
+func (_c *MentorTurnCreate) SetNillableFocused(v *bool) *MentorTurnCreate {
+	if v != nil {
+		_c.SetFocused(*v)
 	}
 	return _c
 }
@@ -129,9 +157,17 @@ func (_c *MentorTurnCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *MentorTurnCreate) defaults() {
+	if _, ok := _c.mutation.Language(); !ok {
+		v := mentorturn.DefaultLanguage
+		_c.mutation.SetLanguage(v)
+	}
 	if _, ok := _c.mutation.HintLevel(); !ok {
 		v := mentorturn.DefaultHintLevel
 		_c.mutation.SetHintLevel(v)
+	}
+	if _, ok := _c.mutation.Focused(); !ok {
+		v := mentorturn.DefaultFocused
+		_c.mutation.SetFocused(v)
 	}
 }
 
@@ -161,6 +197,14 @@ func (_c *MentorTurnCreate) check() error {
 			return &ValidationError{Name: "question", err: fmt.Errorf(`ent: validator failed for field "MentorTurn.question": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Language(); !ok {
+		return &ValidationError{Name: "language", err: errors.New(`ent: missing required field "MentorTurn.language"`)}
+	}
+	if v, ok := _c.mutation.Language(); ok {
+		if err := mentorturn.LanguageValidator(v); err != nil {
+			return &ValidationError{Name: "language", err: fmt.Errorf(`ent: validator failed for field "MentorTurn.language": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.HintLevel(); !ok {
 		return &ValidationError{Name: "hint_level", err: errors.New(`ent: missing required field "MentorTurn.hint_level"`)}
 	}
@@ -168,6 +212,9 @@ func (_c *MentorTurnCreate) check() error {
 		if err := mentorturn.HintLevelValidator(v); err != nil {
 			return &ValidationError{Name: "hint_level", err: fmt.Errorf(`ent: validator failed for field "MentorTurn.hint_level": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Focused(); !ok {
+		return &ValidationError{Name: "focused", err: errors.New(`ent: missing required field "MentorTurn.focused"`)}
 	}
 	return nil
 }
@@ -207,9 +254,17 @@ func (_c *MentorTurnCreate) createSpec() (*MentorTurn, *sqlgraph.CreateSpec) {
 		_spec.SetField(mentorturn.FieldQuestion, field.TypeString, value)
 		_node.Question = value
 	}
+	if value, ok := _c.mutation.Language(); ok {
+		_spec.SetField(mentorturn.FieldLanguage, field.TypeEnum, value)
+		_node.Language = value
+	}
 	if value, ok := _c.mutation.HintLevel(); ok {
 		_spec.SetField(mentorturn.FieldHintLevel, field.TypeInt, value)
 		_node.HintLevel = value
+	}
+	if value, ok := _c.mutation.Focused(); ok {
+		_spec.SetField(mentorturn.FieldFocused, field.TypeBool, value)
+		_node.Focused = value
 	}
 	if value, ok := _c.mutation.ActiveAt(); ok {
 		_spec.SetField(mentorturn.FieldActiveAt, field.TypeTime, value)

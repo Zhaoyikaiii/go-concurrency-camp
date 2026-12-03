@@ -33,7 +33,9 @@ var (
 		{Name: "session_id", Type: field.TypeString},
 		{Name: "lesson_id", Type: field.TypeString},
 		{Name: "question", Type: field.TypeString},
+		{Name: "language", Type: field.TypeEnum, Enums: []string{"en", "zh-CN"}, Default: "en"},
 		{Name: "hint_level", Type: field.TypeInt, Default: 0},
+		{Name: "focused", Type: field.TypeBool, Default: false},
 		{Name: "active_at", Type: field.TypeTime, Nullable: true},
 		{Name: "reply", Type: field.TypeString, Nullable: true},
 		{Name: "answered_at", Type: field.TypeTime, Nullable: true},
@@ -47,12 +49,12 @@ var (
 			{
 				Name:    "mentorturn_active_at",
 				Unique:  false,
-				Columns: []*schema.Column{MentorTurnsColumns[5]},
+				Columns: []*schema.Column{MentorTurnsColumns[7]},
 			},
 			{
 				Name:    "mentorturn_session_id_lesson_id_answered_at",
 				Unique:  false,
-				Columns: []*schema.Column{MentorTurnsColumns[1], MentorTurnsColumns[2], MentorTurnsColumns[7]},
+				Columns: []*schema.Column{MentorTurnsColumns[1], MentorTurnsColumns[2], MentorTurnsColumns[9]},
 			},
 		},
 	}

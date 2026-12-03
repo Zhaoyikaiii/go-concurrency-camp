@@ -23,8 +23,12 @@ type MentorTurn struct {
 	LessonID string `json:"lesson_id,omitempty"`
 	// Question holds the value of the "question" field.
 	Question string `json:"question,omitempty"`
+	// Language holds the value of the "language" field.
+	Language mentorturn.Language `json:"language,omitempty"`
 	// HintLevel holds the value of the "hint_level" field.
 	HintLevel int `json:"hint_level,omitempty"`
+	// Focused holds the value of the "focused" field.
+	Focused bool `json:"focused,omitempty"`
 	// ActiveAt holds the value of the "active_at" field.
 	ActiveAt *time.Time `json:"active_at,omitempty"`
 	// Reply holds the value of the "reply" field.
@@ -39,9 +43,11 @@ func (*MentorTurn) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case mentorturn.FieldFocused:
+			values[i] = new(sql.NullBool)
 		case mentorturn.FieldID, mentorturn.FieldHintLevel:
 			values[i] = new(sql.NullInt64)
-		case mentorturn.FieldSessionID, mentorturn.FieldLessonID, mentorturn.FieldQuestion, mentorturn.FieldReply:
+		case mentorturn.FieldSessionID, mentorturn.FieldLessonID, mentorturn.FieldQuestion, mentorturn.FieldLanguage, mentorturn.FieldReply:
 			values[i] = new(sql.NullString)
 		case mentorturn.FieldActiveAt, mentorturn.FieldAnsweredAt:
 			values[i] = new(sql.NullTime)
@@ -84,11 +90,23 @@ func (_m *MentorTurn) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Question = value.String
 			}
+		case mentorturn.FieldLanguage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field language", values[i])
+			} else if value.Valid {
+				_m.Language = mentorturn.Language(value.String)
+			}
 		case mentorturn.FieldHintLevel:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field hint_level", values[i])
 			} else if value.Valid {
 				_m.HintLevel = int(value.Int64)
+			}
+		case mentorturn.FieldFocused:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field focused", values[i])
+			} else if value.Valid {
+				_m.Focused = value.Bool
 			}
 		case mentorturn.FieldActiveAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -155,8 +173,14 @@ func (_m *MentorTurn) String() string {
 	builder.WriteString("question=")
 	builder.WriteString(_m.Question)
 	builder.WriteString(", ")
+	builder.WriteString("language=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Language))
+	builder.WriteString(", ")
 	builder.WriteString("hint_level=")
 	builder.WriteString(fmt.Sprintf("%v", _m.HintLevel))
+	builder.WriteString(", ")
+	builder.WriteString("focused=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Focused))
 	builder.WriteString(", ")
 	if v := _m.ActiveAt; v != nil {
 		builder.WriteString("active_at=")

@@ -35,7 +35,7 @@ func metadataFields() []string {
 
 // List returns revision metadata in reverse chronological order.
 func List(ctx context.Context, root, lessonID string) ([]Revision, error) {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadOnly)
 	if err != nil || client == nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func List(ctx context.Context, root, lessonID string) ([]Revision, error) {
 
 // Get returns one lesson revision, including its source and grading output.
 func Get(ctx context.Context, root, lessonID string, id int) (Revision, error) {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadOnly)
 	if err != nil {
 		return Revision{}, err
 	}
@@ -86,7 +86,7 @@ func InitialSource(ctx context.Context, root, lessonID string) (Revision, bool, 
 }
 
 func sourceRevision(ctx context.Context, root, lessonID string, kind predicate.Revision, order revision.OrderOption) (Revision, bool, error) {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadOnly)
 	if err != nil || client == nil {
 		return Revision{}, false, err
 	}
@@ -105,7 +105,7 @@ func sourceRevision(ctx context.Context, root, lessonID string, kind predicate.R
 
 // LatestResult returns the full result of the most recent attempt in this mode.
 func LatestResult(ctx context.Context, root, lessonID string, race bool) (Result, bool, error) {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadOnly)
 	if err != nil || client == nil {
 		return Result{}, false, err
 	}
@@ -125,7 +125,7 @@ func LatestResult(ctx context.Context, root, lessonID string, race bool) (Result
 
 // LatestResults returns the newest verdict metadata for each lesson and mode.
 func LatestResults(ctx context.Context, root string) (map[string][2]Result, error) {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadOnly)
 	if err != nil || client == nil {
 		return nil, err
 	}

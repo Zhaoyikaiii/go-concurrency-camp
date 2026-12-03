@@ -420,8 +420,10 @@ type MentorTurnMutation struct {
 	session_id    *string
 	lesson_id     *string
 	question      *string
+	language      *mentorturn.Language
 	hint_level    *int
 	addhint_level *int
+	focused       *bool
 	active_at     *time.Time
 	reply         *string
 	answered_at   *time.Time
@@ -637,6 +639,42 @@ func (m *MentorTurnMutation) ResetQuestion() {
 	m.question = nil
 }
 
+// SetLanguage sets the "language" field.
+func (m *MentorTurnMutation) SetLanguage(value mentorturn.Language) {
+	m.language = &value
+}
+
+// Language returns the value of the "language" field in the mutation.
+func (m *MentorTurnMutation) Language() (r mentorturn.Language, exists bool) {
+	v := m.language
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLanguage returns the old "language" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldLanguage(ctx context.Context) (v mentorturn.Language, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLanguage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLanguage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLanguage: %w", err)
+	}
+	return oldValue.Language, nil
+}
+
+// ResetLanguage resets all changes to the "language" field.
+func (m *MentorTurnMutation) ResetLanguage() {
+	m.language = nil
+}
+
 // SetHintLevel sets the "hint_level" field.
 func (m *MentorTurnMutation) SetHintLevel(i int) {
 	m.hint_level = &i
@@ -691,6 +729,42 @@ func (m *MentorTurnMutation) AddedHintLevel() (r int, exists bool) {
 func (m *MentorTurnMutation) ResetHintLevel() {
 	m.hint_level = nil
 	m.addhint_level = nil
+}
+
+// SetFocused sets the "focused" field.
+func (m *MentorTurnMutation) SetFocused(b bool) {
+	m.focused = &b
+}
+
+// Focused returns the value of the "focused" field in the mutation.
+func (m *MentorTurnMutation) Focused() (r bool, exists bool) {
+	v := m.focused
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFocused returns the old "focused" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldFocused(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFocused is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFocused requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFocused: %w", err)
+	}
+	return oldValue.Focused, nil
+}
+
+// ResetFocused resets all changes to the "focused" field.
+func (m *MentorTurnMutation) ResetFocused() {
+	m.focused = nil
 }
 
 // SetActiveAt sets the "active_at" field.
@@ -874,7 +948,7 @@ func (m *MentorTurnMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MentorTurnMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.session_id != nil {
 		fields = append(fields, mentorturn.FieldSessionID)
 	}
@@ -884,8 +958,14 @@ func (m *MentorTurnMutation) Fields() []string {
 	if m.question != nil {
 		fields = append(fields, mentorturn.FieldQuestion)
 	}
+	if m.language != nil {
+		fields = append(fields, mentorturn.FieldLanguage)
+	}
 	if m.hint_level != nil {
 		fields = append(fields, mentorturn.FieldHintLevel)
+	}
+	if m.focused != nil {
+		fields = append(fields, mentorturn.FieldFocused)
 	}
 	if m.active_at != nil {
 		fields = append(fields, mentorturn.FieldActiveAt)
@@ -910,8 +990,12 @@ func (m *MentorTurnMutation) Field(name string) (ent.Value, bool) {
 		return m.LessonID()
 	case mentorturn.FieldQuestion:
 		return m.Question()
+	case mentorturn.FieldLanguage:
+		return m.Language()
 	case mentorturn.FieldHintLevel:
 		return m.HintLevel()
+	case mentorturn.FieldFocused:
+		return m.Focused()
 	case mentorturn.FieldActiveAt:
 		return m.ActiveAt()
 	case mentorturn.FieldReply:
@@ -933,8 +1017,12 @@ func (m *MentorTurnMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldLessonID(ctx)
 	case mentorturn.FieldQuestion:
 		return m.OldQuestion(ctx)
+	case mentorturn.FieldLanguage:
+		return m.OldLanguage(ctx)
 	case mentorturn.FieldHintLevel:
 		return m.OldHintLevel(ctx)
+	case mentorturn.FieldFocused:
+		return m.OldFocused(ctx)
 	case mentorturn.FieldActiveAt:
 		return m.OldActiveAt(ctx)
 	case mentorturn.FieldReply:
@@ -971,12 +1059,26 @@ func (m *MentorTurnMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetQuestion(v)
 		return nil
+	case mentorturn.FieldLanguage:
+		v, ok := value.(mentorturn.Language)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLanguage(v)
+		return nil
 	case mentorturn.FieldHintLevel:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetHintLevel(v)
+		return nil
+	case mentorturn.FieldFocused:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFocused(v)
 		return nil
 	case mentorturn.FieldActiveAt:
 		v, ok := value.(time.Time)
@@ -1093,8 +1195,14 @@ func (m *MentorTurnMutation) ResetField(name string) error {
 	case mentorturn.FieldQuestion:
 		m.ResetQuestion()
 		return nil
+	case mentorturn.FieldLanguage:
+		m.ResetLanguage()
+		return nil
 	case mentorturn.FieldHintLevel:
 		m.ResetHintLevel()
+		return nil
+	case mentorturn.FieldFocused:
+		m.ResetFocused()
 		return nil
 	case mentorturn.FieldActiveAt:
 		m.ResetActiveAt()

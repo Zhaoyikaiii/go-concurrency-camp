@@ -74,6 +74,11 @@ func HintLevel(v int) predicate.MentorTurn {
 	return predicate.MentorTurn(sql.FieldEQ(FieldHintLevel, v))
 }
 
+// Focused applies equality check predicate on the "focused" field. It's identical to FocusedEQ.
+func Focused(v bool) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldEQ(FieldFocused, v))
+}
+
 // ActiveAt applies equality check predicate on the "active_at" field. It's identical to ActiveAtEQ.
 func ActiveAt(v time.Time) predicate.MentorTurn {
 	return predicate.MentorTurn(sql.FieldEQ(FieldActiveAt, v))
@@ -284,6 +289,26 @@ func QuestionContainsFold(v string) predicate.MentorTurn {
 	return predicate.MentorTurn(sql.FieldContainsFold(FieldQuestion, v))
 }
 
+// LanguageEQ applies the EQ predicate on the "language" field.
+func LanguageEQ(v Language) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldEQ(FieldLanguage, v))
+}
+
+// LanguageNEQ applies the NEQ predicate on the "language" field.
+func LanguageNEQ(v Language) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldNEQ(FieldLanguage, v))
+}
+
+// LanguageIn applies the In predicate on the "language" field.
+func LanguageIn(vs ...Language) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldIn(FieldLanguage, vs...))
+}
+
+// LanguageNotIn applies the NotIn predicate on the "language" field.
+func LanguageNotIn(vs ...Language) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldNotIn(FieldLanguage, vs...))
+}
+
 // HintLevelEQ applies the EQ predicate on the "hint_level" field.
 func HintLevelEQ(v int) predicate.MentorTurn {
 	return predicate.MentorTurn(sql.FieldEQ(FieldHintLevel, v))
@@ -322,6 +347,16 @@ func HintLevelLT(v int) predicate.MentorTurn {
 // HintLevelLTE applies the LTE predicate on the "hint_level" field.
 func HintLevelLTE(v int) predicate.MentorTurn {
 	return predicate.MentorTurn(sql.FieldLTE(FieldHintLevel, v))
+}
+
+// FocusedEQ applies the EQ predicate on the "focused" field.
+func FocusedEQ(v bool) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldEQ(FieldFocused, v))
+}
+
+// FocusedNEQ applies the NEQ predicate on the "focused" field.
+func FocusedNEQ(v bool) predicate.MentorTurn {
+	return predicate.MentorTurn(sql.FieldNEQ(FieldFocused, v))
 }
 
 // ActiveAtEQ applies the EQ predicate on the "active_at" field.

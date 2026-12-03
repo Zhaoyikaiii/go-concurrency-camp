@@ -36,11 +36,15 @@ func init() {
 	// mentorturn.QuestionValidator is a validator for the "question" field. It is called by the builders before save.
 	mentorturn.QuestionValidator = mentorturnDescQuestion.Validators[0].(func(string) error)
 	// mentorturnDescHintLevel is the schema descriptor for hint_level field.
-	mentorturnDescHintLevel := mentorturnFields[3].Descriptor()
+	mentorturnDescHintLevel := mentorturnFields[4].Descriptor()
 	// mentorturn.DefaultHintLevel holds the default value on creation for the hint_level field.
 	mentorturn.DefaultHintLevel = mentorturnDescHintLevel.Default.(int)
 	// mentorturn.HintLevelValidator is a validator for the "hint_level" field. It is called by the builders before save.
 	mentorturn.HintLevelValidator = mentorturnDescHintLevel.Validators[0].(func(int) error)
+	// mentorturnDescFocused is the schema descriptor for focused field.
+	mentorturnDescFocused := mentorturnFields[5].Descriptor()
+	// mentorturn.DefaultFocused holds the default value on creation for the focused field.
+	mentorturn.DefaultFocused = mentorturnDescFocused.Default.(bool)
 	revisionFields := schema.Revision{}.Fields()
 	_ = revisionFields
 	// revisionDescLessonID is the schema descriptor for lesson_id field.
