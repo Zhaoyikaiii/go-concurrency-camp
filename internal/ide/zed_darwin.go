@@ -1,19 +1,31 @@
 package ide
 
 import (
-	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
+
+// Ask Launch Services for the registered Zed app and NSBundle for its CLI.
+const bundledZedCLI = `ObjC.import("AppKit");
+function run() {
+	const app = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.URLWithString("zed://"));
+	if (app.isNil()) return "";
+	const cli = $.NSBundle.bundleWithURL(app).URLForAuxiliaryExecutable("cli");
+	return cli.isNil() ? "" : ObjC.unwrap(cli.path);
+}`
 
 func zedLauncherCandidates(name string) []string {
 	names := []string{name}
 	if !strings.EqualFold(name, "zed") {
 		return names
 	}
-	const cli = "Zed.app/Contents/MacOS/cli"
-	if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
-		names = append(names, filepath.Join(home, "Applications", cli))
+	if _, err := exec.LookPath(name); err == nil {
+		return names
 	}
-	return append(names, filepath.Join("/Applications", cli))
+	out, err := exec.Command("osascript", "-l", "JavaScript", "-e", bundledZedCLI).Output()
+	if path := strings.TrimSuffix(string(out), "\n"); err == nil && filepath.IsAbs(path) {
+		names = append(names, path)
+	}
+	return names
 }

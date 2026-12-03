@@ -16,7 +16,11 @@ func TestMacOSZedLauncher(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("PATH", pathDir)
 
-	bundled := filepath.Join(home, "Applications", "Zed.app", "Contents", "MacOS", "cli")
+	bundled := filepath.Join(home, "Custom Apps", "Editor.app", "Contents", "MacOS", "cli")
+	t.Setenv("TEST_BUNDLED_CLI", bundled)
+	if err := os.WriteFile(filepath.Join(pathDir, "osascript"), []byte("#!/bin/sh\nprintf '%s\\n' \"$TEST_BUNDLED_CLI\"\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Dir(bundled), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -34,8 +38,5 @@ func TestMacOSZedLauncher(t *testing.T) {
 		if cmd.Path != bin || !slices.Equal(cmd.Args[1:], wantArgs) {
 			t.Fatalf("got %q, want %q with arguments %q", cmd.Args, bin, wantArgs)
 		}
-	}
-	if !slices.Contains(zedLauncher.candidates("zed"), "/Applications/Zed.app/Contents/MacOS/cli") {
-		t.Error("missing system Zed.app launcher")
 	}
 }

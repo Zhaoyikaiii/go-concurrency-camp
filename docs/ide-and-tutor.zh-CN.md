@@ -4,7 +4,7 @@
 
 ## 本机编辑器
 
-在 macOS 或 Linux 的仓库根目录任选一条命令。Windows PowerShell 中先设置 `$env:CAMP_EDITOR`，例如 `$env:CAMP_EDITOR = 'code'`，再运行 `go run . tui L1-01`。训练营会在终端的 `PATH` 中查找启动器。在 macOS 上，如果找不到 `zed` 命令，训练营会到 `~/Applications` 和 `/Applications` 中查找 `Zed.app` 自带的启动器。
+在 macOS 或 Linux 的仓库根目录任选一条命令。Windows PowerShell 中先设置 `$env:CAMP_EDITOR`，例如 `$env:CAMP_EDITOR = 'code'`，再运行 `go run . tui L1-01`。训练营会在终端的 `PATH` 中查找启动器。在 macOS 上，如果找不到 `zed` 命令，训练营会向系统查询已注册的 Zed 应用，使用它自带的启动器。
 
 | 编辑器 | 启动并进入 L1-01 |
 | --- | --- |
