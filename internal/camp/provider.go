@@ -43,7 +43,7 @@ type Assessment interface {
 type ExerciseProvider interface {
 	Format() ExerciseFormat
 	MatchesRoot(dir string) bool
-	Discover(root string) ([]Lesson, error)
+	Discover(root, language string) ([]Lesson, error)
 	VerifyReference(l Lesson, name string) ([]byte, error)
 	Prepare(root string, l Lesson, source []byte) (Assessment, error)
 }

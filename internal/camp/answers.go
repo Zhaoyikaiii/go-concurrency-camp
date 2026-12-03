@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"concurrency.camp/internal/checkout"
 	"concurrency.camp/internal/history"
 	"concurrency.camp/internal/i18n"
 	"github.com/gofrs/flock"
@@ -16,6 +18,34 @@ import (
 
 func AnswerPath(root string, l Lesson) string {
 	return filepath.Join(root, ".camp", "answers", strings.ToLower(l.ID), l.AnswerFile())
+}
+
+// OpenAnswerFile opens a regular answer inside the checkout, including when an
+// editor replaces a file or a directory component while the answer is read.
+func OpenAnswerFile(root, path string) (*os.File, error) {
+	name, err := filepath.Rel(root, path)
+	if err != nil {
+		return nil, err
+	}
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	file, err := checkout.OpenRegular(dir, name)
+	if errors.Is(err, checkout.ErrNotRegular) {
+		return nil, fmt.Errorf(i18n.Text("answer.file.invalid"), path)
+	}
+	return file, err
+}
+
+func readAnswerFile(root, path string) ([]byte, error) {
+	file, err := OpenAnswerFile(root, path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return io.ReadAll(file)
 }
 
 // Editors write the working file. Camp serializes its own imports, checkpoints
@@ -84,7 +114,7 @@ func materializeAnswer(ctx context.Context, root string, l Lesson, path string) 
 	if ok {
 		return writeAnswerFile(path, last.Source)
 	}
-	source, err := os.ReadFile(filepath.Join(l.Dir, l.AnswerFile()))
+	source, err := readAnswerFile(root, filepath.Join(l.Dir, l.AnswerFile()))
 	if err != nil {
 		return err
 	}
@@ -104,7 +134,7 @@ func SaveAnswer(ctx context.Context, root string, l Lesson) (Revision, error) {
 	if err = materializeAnswer(ctx, root, l, path); err != nil {
 		return Revision{}, err
 	}
-	source, err := os.ReadFile(path)
+	source, err := readAnswerFile(root, path)
 	if err != nil {
 		return Revision{}, err
 	}

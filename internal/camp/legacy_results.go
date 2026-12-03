@@ -89,7 +89,7 @@ func importLegacyResults(ctx context.Context, root, lessonID string) error {
 		}
 		var source []byte
 		for _, candidate := range []string{filepath.Join(l.Dir, "exercise.go"), AnswerPath(root, l)} {
-			data, err := os.ReadFile(candidate)
+			data, err := readAnswerFile(root, candidate)
 			if err == nil {
 				if digest, err := legacyDigest(l, data); err == nil && digest == r.Digest {
 					source = data

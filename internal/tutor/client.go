@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 
+	"concurrency.camp/internal/camp"
 	"concurrency.camp/internal/i18n"
 )
 
@@ -45,8 +46,12 @@ func (t Client) complete(ctx context.Context, messages []Message) (string, error
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 256*1024)).Decode(&parsed); err != nil {
 		return "", fmt.Errorf(i18n.Text("tutor.api.read"), err)
 	}
-	if len(parsed.Choices) == 0 || strings.TrimSpace(parsed.Choices[0].Message.Content) == "" {
+	var reply string
+	if len(parsed.Choices) > 0 {
+		reply = strings.TrimSpace(camp.Plain(parsed.Choices[0].Message.Content))
+	}
+	if reply == "" {
 		return "", errors.New(i18n.Text("tutor.api.empty"))
 	}
-	return clipped(strings.TrimSpace(parsed.Choices[0].Message.Content), 8000), nil
+	return clipped(reply, MaxReplyBytes), nil
 }

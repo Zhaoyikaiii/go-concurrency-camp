@@ -12,7 +12,7 @@ import (
 
 // Delete removes one lesson's revision and any source and grading output it held.
 func Delete(ctx context.Context, root, lessonID string, id int) error {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadWrite)
 	if err != nil {
 		return err
 	}
@@ -47,7 +47,7 @@ func Delete(ctx context.Context, root, lessonID string, id int) error {
 
 // LegacyDeleted also covers the read-only fallback to an original JSON file.
 func LegacyDeleted(ctx context.Context, root, lessonID string, race bool) (bool, error) {
-	client, err := openRevisions(ctx, root, false)
+	client, err := openRevisions(ctx, root, ReadOnly)
 	if err != nil || client == nil {
 		return false, err
 	}

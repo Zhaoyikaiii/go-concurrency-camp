@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/campmcp"
 	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/tui"
 )
@@ -97,6 +98,12 @@ func execute(ctx context.Context, c camp.Catalog, cwd string, args []string, in 
 		return tui.Run(ctx, c, cwd, nil, in, out)
 	}
 	name, tail := args[0], args[1:]
+	if name == "mcp" {
+		if len(tail) != 0 {
+			return errUsage
+		}
+		return campmcp.Run(ctx, c, in, out)
+	}
 	if name == "tui" {
 		return openTUI(ctx, c, cwd, tail, in, out)
 	}

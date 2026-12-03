@@ -52,6 +52,7 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 		m.refresh()
 		m.lesson = nil
 		m.message = ""
+		m.leaveMentorLesson()
 		m.scroll = 0
 		return tea.DisableMouse
 	case "tab", "right":
@@ -117,6 +118,11 @@ func (m *ui) nextHint() {
 	id := m.lesson.ID
 	m.hints[id] = min(count, m.hints[id]+1)
 	m.message = fmt.Sprintf(i18n.Text("hint.offline.level"), m.hints[id], count)
+	if m.link != nil && m.link.current.ID != 0 {
+		if err := m.link.store.SetHint(m.ctx, m.link.current.ID, m.hints[id]); err != nil {
+			m.message = err.Error()
+		}
+	}
 }
 
 func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
@@ -132,8 +138,7 @@ func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
 			m.query = value
 			m.filter()
 		} else if mode == "question" {
-			m.mentor.setQuestion(value)
-			m.message = ""
+			m.setMentorQuestion(value)
 		}
 	case "backspace", "ctrl+h":
 		rr := []rune(m.input)

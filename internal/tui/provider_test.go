@@ -20,7 +20,7 @@ func (textPack) Format() camp.ExerciseFormat {
 	return camp.ExerciseFormat{ID: "text/v1", Brief: "question.md", Answer: "answer.txt", Test: "criteria.txt"}
 }
 func (textPack) MatchesRoot(string) bool { return true }
-func (textPack) Discover(root string) ([]camp.Lesson, error) {
+func (textPack) Discover(root, _ string) ([]camp.Lesson, error) {
 	return []camp.Lesson{{ID: "TEXT", Title: "文本练习", Dir: root, Hints: []string{"查看样例"}}}, nil
 }
 func (textPack) VerifyReference(l camp.Lesson, name string) ([]byte, error) {

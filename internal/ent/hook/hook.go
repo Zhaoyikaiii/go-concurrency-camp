@@ -21,6 +21,18 @@ func (f LegacyDeletionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LegacyDeletionMutation", m)
 }
 
+// The MentorTurnFunc type is an adapter to allow the use of ordinary
+// function as MentorTurn mutator.
+type MentorTurnFunc func(context.Context, *ent.MentorTurnMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f MentorTurnFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.MentorTurnMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MentorTurnMutation", m)
+}
+
 // The RevisionFunc type is an adapter to allow the use of ordinary
 // function as Revision mutator.
 type RevisionFunc func(context.Context, *ent.RevisionMutation) (ent.Value, error)

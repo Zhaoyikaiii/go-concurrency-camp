@@ -68,7 +68,7 @@ func TestHelpWithSavedLanguage(t *testing.T) {
 	for _, tc := range []struct{ saved, title string }{
 		{"en\n", "Go Concurrency Camp"},
 		{"zh-CN\n", "Go 并发训练营"},
-		{"invalid\n", "Go Concurrency Camp"},
+		{"unrecognized-test-value\n", "Go Concurrency Camp"},
 	} {
 		if err := os.WriteFile(path, []byte(tc.saved), 0600); err != nil {
 			t.Fatal(err)
@@ -88,7 +88,7 @@ func TestHelpWithSavedLanguage(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	if code := Main(t.Context(), registry, []string{"list"}, nil, &stdout, &stderr); code == 0 || !strings.Contains(stderr.String(), "invalid") {
+	if code := Main(t.Context(), registry, []string{"list"}, nil, &stdout, &stderr); code == 0 || stderr.String() != i18n.Text("config.language.invalid")+"\n" {
 		t.Fatalf("list with invalid preference: exit %d, stderr %q", code, &stderr)
 	}
 	if code := Main(t.Context(), registry, []string{"config", "language", "en"}, nil, &stdout, &stderr); code != 0 {

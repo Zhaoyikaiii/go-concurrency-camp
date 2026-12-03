@@ -19,7 +19,7 @@ func Run(ctx context.Context, root string, l Lesson, race bool) (Result, error) 
 	if err != nil {
 		return Result{}, err
 	}
-	source, err := os.ReadFile(answer)
+	source, err := readAnswerFile(root, answer)
 	if err != nil {
 		return Result{}, err
 	}
@@ -53,7 +53,7 @@ func recordAttempt(ctx context.Context, root string, l Lesson, source []byte, r 
 		return err
 	}
 	defer lock.Unlock()
-	current, err := os.ReadFile(answer)
+	current, err := readAnswerFile(root, answer)
 	if errors.Is(err, os.ErrNotExist) {
 		current = source
 	} else if err != nil {

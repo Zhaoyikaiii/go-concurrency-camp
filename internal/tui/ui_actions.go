@@ -52,8 +52,22 @@ func (m *ui) receiveReply(done replyDone) {
 		return
 	}
 	id := m.lesson.ID
-	h := append(m.history[id], tutor.Message{Role: "user", Content: done.question}, tutor.Message{Role: "assistant", Content: done.answer})
-	m.history[id] = h[max(0, len(h)-12):]
+	if m.link != nil {
+		if err := m.link.store.Reply(m.ctx, done.requestID, done.answer); err != nil {
+			m.message = err.Error()
+			return
+		}
+		turns, err := m.link.store.Conversation(m.ctx, m.link.session, id, 6)
+		if err != nil {
+			m.message = err.Error()
+			return
+		}
+		m.link.notified = done.requestID
+		m.setMentorHistory(id, turns)
+	} else {
+		h := append(m.history[id], tutor.Message{Role: "user", Content: done.question}, tutor.Message{Role: "assistant", Content: done.answer})
+		m.history[id] = h[max(0, len(h)-12):]
+	}
 	m.mentor = nil
 	m.tab = 2
 	m.scroll = m.chatStart()
@@ -108,6 +122,23 @@ func (m *ui) ask(question string) tea.Cmd {
 		m.message = err.Error()
 		return nil
 	}
+	var requestID int
+	if m.link != nil {
+		turn := m.link.current
+		if turn.ID != 0 {
+			turn, err = m.link.store.Turn(m.ctx, turn.ID)
+			if err != nil {
+				m.message = err.Error()
+				return nil
+			}
+		}
+		if turn.ID == 0 || turn.LessonID != m.lesson.ID || turn.Question != question || turn.Reply != "" {
+			if !m.publishQuestion(question) {
+				return nil
+			}
+		}
+		requestID = m.link.current.ID
+	}
 	m.refresh()
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancel = cancel
@@ -118,7 +149,7 @@ func (m *ui) ask(question string) tea.Cmd {
 	return func() tea.Msg {
 		defer cancel()
 		a, e := client.Guide(ctx, root, l, last, level, question, history)
-		return replyDone{question, a, e}
+		return replyDone{requestID: requestID, question: question, answer: a, err: e}
 	}
 }
 

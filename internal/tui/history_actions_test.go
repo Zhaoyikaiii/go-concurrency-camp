@@ -128,7 +128,7 @@ func TestInitialAnswerShortcut(t *testing.T) {
 				press(m, "d")
 				press(m, "d")
 			}
-			if !strings.Contains(m.View(), "i Reset to starter") {
+			if !strings.Contains(camp.Plain(m.View()), "i Reset to starter") {
 				t.Fatal("missing shortcut", m.View())
 			}
 			starter, err := os.ReadFile(filepath.Join(m.lesson.Dir, m.lesson.AnswerFile()))

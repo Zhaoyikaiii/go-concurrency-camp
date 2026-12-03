@@ -11,7 +11,10 @@ import (
 )
 
 func ReadResult(root string, l Lesson, race bool) Result {
-	ctx := context.Background()
+	return checkCurrentResult(root, l, latestResult(context.Background(), root, l, race))
+}
+
+func latestResult(ctx context.Context, root string, l Lesson, race bool) Result {
 	r, found, err := history.LatestResult(ctx, root, l.ID, race)
 	if err == nil && !found {
 		r, err = visibleLegacyResult(ctx, root, l, race)
@@ -19,16 +22,27 @@ func ReadResult(root string, l Lesson, race bool) Result {
 	if err != nil {
 		return Result{State: "blocked", Output: err.Error()}
 	}
-	return checkCurrentResult(root, l, r)
+	return r
 }
 
 func checkCurrentResult(root string, l Lesson, r Result) Result {
 	if r.At.IsZero() {
 		return r
 	}
-	source, err := currentAnswerBytes(root, l)
+	source, err := ReadAnswer(context.Background(), root, l)
 	if err != nil {
 		r.State, r.Output = "blocked", err.Error()
+		return r
+	}
+	return checkResultForAnswer(root, l, r, source)
+}
+
+func ReadResultForAnswer(ctx context.Context, root string, lesson Lesson, race bool, answer []byte) Result {
+	return checkResultForAnswer(root, lesson, latestResult(ctx, root, lesson, race), answer)
+}
+
+func checkResultForAnswer(root string, l Lesson, r Result, source []byte) Result {
+	if r.At.IsZero() {
 		return r
 	}
 	assessment, err := l.backend().Prepare(root, l, source)
@@ -43,16 +57,16 @@ func checkCurrentResult(root string, l Lesson, r Result) Result {
 }
 
 // Inspecting the catalog should not materialize answers in the editor workspace.
-func currentAnswerBytes(root string, l Lesson) ([]byte, error) {
-	data, err := os.ReadFile(AnswerPath(root, l))
+func ReadAnswer(ctx context.Context, root string, l Lesson) ([]byte, error) {
+	data, err := readAnswerFile(root, AnswerPath(root, l))
 	if !errors.Is(err, os.ErrNotExist) {
 		return data, err
 	}
-	last, ok, err := history.LatestSource(context.Background(), root, l.ID)
+	last, ok, err := history.LatestSource(ctx, root, l.ID)
 	if err != nil || ok {
 		return last.Source, err
 	}
-	return os.ReadFile(filepath.Join(l.Dir, l.AnswerFile()))
+	return readAnswerFile(root, filepath.Join(l.Dir, l.AnswerFile()))
 }
 
 func ReadResultsForCatalog(ctx context.Context, c Catalog) (map[string][2]Result, error) {

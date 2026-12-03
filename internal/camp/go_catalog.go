@@ -19,14 +19,14 @@ func (goProvider) MatchesRoot(dir string) bool {
 	return modErr == nil && docsErr == nil && info.IsDir()
 }
 
-func (goProvider) Discover(root string) ([]Lesson, error) {
+func (goProvider) Discover(root, language string) ([]Lesson, error) {
 	paths, err := filepath.Glob(filepath.Join(root, "practice", "l*-*", "README.md"))
 	if err != nil {
 		return nil, err
 	}
 	lessons := make([]Lesson, 0, len(paths))
 	for _, path := range paths {
-		path = i18n.Doc(path)
+		path = i18n.DocIn(language, path)
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err

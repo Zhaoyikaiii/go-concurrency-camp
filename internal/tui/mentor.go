@@ -28,7 +28,11 @@ type mentorDone struct {
 }
 
 func (m *ui) openMentor() bool {
-	draft, err := tutor.PrepareDraft(m.ctx, m.catalog.Root, *m.lesson, defaultQuestion())
+	question := defaultQuestion()
+	if m.link != nil && m.link.current.LessonID == m.lesson.ID {
+		question = m.link.current.Question
+	}
+	draft, err := tutor.PrepareDraft(m.ctx, m.catalog.Root, *m.lesson, question)
 	if err != nil {
 		m.message = err.Error()
 		return false
@@ -38,13 +42,16 @@ func (m *ui) openMentor() bool {
 	return true
 }
 
-func (p *mentorPage) setQuestion(question string) {
+func (m *ui) setMentorQuestion(question string) {
 	question = strings.TrimSpace(question)
 	if question == "" {
 		question = defaultQuestion()
 	}
-	p.draft.Question = question
-	p.scroll = 0
+	if m.publishQuestion(question) {
+		m.mentor.draft.Question = question
+		m.mentor.scroll = 0
+		m.message = ""
+	}
 }
 
 func (m *ui) mentorKey(key string) tea.Cmd {

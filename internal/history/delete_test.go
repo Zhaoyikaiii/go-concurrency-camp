@@ -31,7 +31,8 @@ func TestDeleteMigratesV1InPlace(t *testing.T) {
 	if _, err := db.Exec(v1); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec("INSERT INTO revisions (id,lesson_id,kind,source,created_at) VALUES (31,'L1-01','legacy','old',?),(44,'L1-02','save','other',?)", time.Now(), time.Now()); err != nil {
+	at := time.Now().UTC()
+	if _, err := db.Exec("INSERT INTO revisions (id,lesson_id,kind,source,created_at) VALUES (31,'L1-01','legacy','old',?),(44,'L1-02','save','other',?)", at, at); err != nil {
 		t.Fatal(err)
 	}
 	if err := Delete(ctx, root, "L1-02", 31); err == nil {
@@ -48,7 +49,7 @@ func TestDeleteMigratesV1InPlace(t *testing.T) {
 		t.Fatalf("other v1 answer lost: %+v, %v", other, err)
 	}
 	var version, remaining int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 2 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
 		t.Fatalf("schema version %d, %v", version, err)
 	}
 	if err := db.QueryRow("SELECT count(*) FROM revisions WHERE id=31").Scan(&remaining); err != nil || remaining != 0 {

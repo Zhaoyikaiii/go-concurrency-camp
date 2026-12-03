@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"concurrency.camp/internal/history"
@@ -32,7 +31,7 @@ func RestoreInitialAnswer(ctx context.Context, root string, l Lesson) (RestoreRe
 		if err != nil || found {
 			return r, err
 		}
-		source, err := os.ReadFile(filepath.Join(l.Dir, l.AnswerFile()))
+		source, err := readAnswerFile(root, filepath.Join(l.Dir, l.AnswerFile()))
 		return Revision{LessonID: l.ID, Source: source}, err
 	})
 }
@@ -54,7 +53,7 @@ func restoreFrom(ctx context.Context, root string, l Lesson, lookup func() (Revi
 	if err := materializeAnswer(ctx, root, l, path); err != nil {
 		return RestoreResult{}, err
 	}
-	current, err := os.ReadFile(path)
+	current, err := readAnswerFile(root, path)
 	if err != nil {
 		return RestoreResult{}, err
 	}

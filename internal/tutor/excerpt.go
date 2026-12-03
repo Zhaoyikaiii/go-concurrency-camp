@@ -2,19 +2,26 @@ package tutor
 
 import (
 	"io"
-	"os"
 	"unicode/utf8"
+
+	"concurrency.camp/internal/camp"
 )
+
+const MaxReplyBytes = 8000
 
 func clipped(s string, limit int) string {
 	if len(s) <= limit {
 		return s
 	}
-	n := limit
+	const suffix = "\n…"
+	if limit < len(suffix) {
+		return ""
+	}
+	n := limit - len(suffix)
 	for n > 0 && !utf8.RuneStart(s[n]) {
 		n--
 	}
-	return s[:n] + "\n…"
+	return s[:n] + suffix
 }
 
 func outputExcerpt(s string) string {
@@ -29,8 +36,8 @@ func outputExcerpt(s string) string {
 	return clipped(s, half) + "\n" + s[start:]
 }
 
-func readExcerpt(path string) (string, error) {
-	f, err := os.Open(path)
+func readExcerpt(root, path string) (string, error) {
+	f, err := camp.OpenAnswerFile(root, path)
 	if err != nil {
 		return "", err
 	}

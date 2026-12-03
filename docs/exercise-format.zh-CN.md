@@ -32,7 +32,7 @@ go test ./internal/camp -run 'TestCatalogMatchesAllIndexedExercises|TestShippedG
 应用在入口用 `camp.NewRegistry` 注册所支持的 `camp.ExerciseProvider` 实例，内置实现由 `camp.GoExercises()` 提供。每个 provider 负责以下四件事。
 
 1. `Format` 声明带版本的类型标识、题面、可编辑答案、主测试文件名，以及是否支持竞态检测。三个文件名必须是互不相同的单个本地文件名。
-2. `MatchesRoot` 和 `Discover` 发现题包，返回题号、等级、题名、目标、验收要求、提示和题目目录。题号可包含英文字母、数字、横线和下划线。注册表统一转为大写。
+2. `MatchesRoot` 识别题包。`Discover(root, language)` 根据指定语言返回题号、等级、题名、目标、验收要求、提示和题目目录。题号可包含英文字母、数字、横线和下划线。注册表统一转为大写。
 3. `VerifyReference` 验证并读取题面和测试资料，供导师和只读查看器使用。
 4. `Prepare` 接收此次提交的答案字节，校验并固定全部评测输入，返回 `Assessment`。`Digest` 随答案或评测规则变化。`Run` 执行这一份输入，返回状态、逐项结果和输出，并响应上下文取消。
 

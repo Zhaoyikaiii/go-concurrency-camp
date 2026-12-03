@@ -12,6 +12,14 @@ type lessonMaterials struct {
 }
 
 func readMaterials(ctx context.Context, root string, l camp.Lesson) (lessonMaterials, error) {
+	materials, err := readReferences(l)
+	if err == nil {
+		materials.answerPath, err = camp.EnsureAnswer(ctx, root, l)
+	}
+	return materials, err
+}
+
+func readReferences(l camp.Lesson) (lessonMaterials, error) {
 	brief, err := l.VerifyReference(l.BriefFile())
 	if err != nil {
 		return lessonMaterials{}, err
@@ -20,6 +28,5 @@ func readMaterials(ctx context.Context, root string, l camp.Lesson) (lessonMater
 	if err != nil {
 		return lessonMaterials{}, err
 	}
-	answer, err := camp.EnsureAnswer(ctx, root, l)
-	return lessonMaterials{brief: brief, tests: tests, answerPath: answer}, err
+	return lessonMaterials{brief: brief, tests: tests}, nil
 }
