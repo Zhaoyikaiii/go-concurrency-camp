@@ -25,7 +25,7 @@ func TestCatalogMatchesAllIndexedExercises(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	heading := regexp.MustCompile("(?m)^### (L[1-7]-[0-9]{2})　(.+)$")
+	heading := regexp.MustCompile("(?m)^### (L[1-9][0-9]*-[0-9]{2,})　([^\r\n]+)")
 	expected := map[string]string{}
 	for _, file := range files {
 		b, err := os.ReadFile(file)
@@ -67,14 +67,32 @@ func fixture(t *testing.T) (Catalog, Lesson) {
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOTOOLCHAIN", "local")
 	root := t.TempDir()
-	l := Lesson{ID: "L1-01", Title: "测试练习", Goal: "实现加一", Contract: "返回下一个整数", Hints: []string{"先读断言", "传入一个数", "对照返回值"}, Dir: filepath.Join(root, "practice", "l1-01")}
+	l := Lesson{ID: "L1-01", Tier: 1, Title: "测试练习", Goal: "实现加一", Contract: "返回下一个整数", Hints: []string{"先读断言", "传入一个数", "对照返回值"}, Dir: filepath.Join(root, "practice", "l1-01")}
 	if err := os.MkdirAll(l.Dir, 0755); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(root, "practice", "go.mod"), "module example.test/exercises\n\ngo 1.25.0\n")
+	writeFile(t, filepath.Join(l.Dir, "README.md"), "# "+l.ID+"　"+l.Title+"\n")
 	writeFile(t, filepath.Join(l.Dir, "exercise.go"), "package exercise\nfunc Next(i int)int{return i}\n")
 	writeFile(t, filepath.Join(l.Dir, "exercise_test.go"), "package exercise\nimport \"testing\"\nfunc TestNext(t *testing.T){if v:=Next(1);v!=2{t.Fatalf(\"got %d, want 2\",v)}}\n")
+	l = trustFixtureTests(t, l)
 	return Catalog{Root: root, Lessons: []Lesson{l}}, l
+}
+
+func trustFixtureTests(t *testing.T, l Lesson) Lesson {
+	t.Helper()
+	files := gradingManifest{}
+	dir := filepath.Dir(l.Dir)
+	folder := filepath.Base(l.Dir)
+	for _, name := range []string{"go.mod", filepath.Join(folder, "README.md"), filepath.Join(folder, "exercise_test.go")} {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[filepath.ToSlash(name)] = gradingHash(data)
+	}
+	l.provider = goProvider{manifest: files}
+	return l
 }
 func writeFile(t *testing.T, path, content string) {
 	t.Helper()

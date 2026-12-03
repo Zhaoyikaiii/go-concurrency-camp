@@ -1,0 +1,219 @@
+package tui
+
+import (
+	"fmt"
+
+	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/tutor"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+)
+
+func (m *ui) key(k tea.KeyMsg) tea.Cmd {
+	key := k.String()
+	if key == "ctrl+c" {
+		if m.cancel != nil {
+			m.cancel()
+		}
+		return tea.Quit
+	}
+	if m.busy != "" {
+		if key == "esc" && m.cancel != nil {
+			m.cancel()
+			m.message = "正在取消"
+		}
+		return nil
+	}
+	if m.editing != "" {
+		return m.inputKey(k)
+	}
+	if key == "q" {
+		return tea.Quit
+	}
+	if m.lesson == nil {
+		return m.listKey(key)
+	}
+	if m.versions != nil || m.reader != nil {
+		m.panelKey(key)
+		return nil
+	}
+	return m.lessonKey(key)
+}
+
+func (m *ui) lessonKey(key string) tea.Cmd {
+	if (key == "r" || key == "]") && !m.lesson.SupportsRace() {
+		m.message = "此题只支持普通验题"
+		return nil
+	}
+	switch key {
+	case "esc", "b":
+		m.refresh()
+		m.lesson = nil
+		m.message = ""
+		m.scroll = 0
+		return tea.DisableMouse
+	case "tab", "right":
+		m.tab, m.scroll = (m.tab+1)%3, 0
+	case "left":
+		m.tab, m.scroll = (m.tab+2)%3, 0
+	case "up", "down", "k", "j", "pgup", "pgdown", "home", "end":
+		m.scroll = moveInPanel(key, m.scroll, m.maxScroll(), m.visible())
+	case "t", "r":
+		return m.run(key == "r")
+	case "s":
+		m.checkpoint()
+	case "H":
+		m.openAnswerHistory()
+	case "[", "]":
+		m.showTestResult(key == "]")
+	case "h":
+		m.nextHint()
+	case "a":
+		m.startQuestion()
+	case "f":
+		return m.openLocation(m.failure)
+	default:
+		for _, f := range lessonFiles(*m.lesson) {
+			if key == f.key {
+				return m.openLocation(m.lessonLocation(f.name))
+			}
+		}
+	}
+	return nil
+}
+
+func (m *ui) showTestResult(race bool) {
+	m.refresh()
+	m.tab, m.scroll = 1, 0
+	result := m.results[0]
+	if race {
+		result = m.results[1]
+	}
+	m.selectResult(result)
+	m.message = ""
+}
+
+func (m *ui) nextHint() {
+	m.tab, m.scroll = 2, 0
+	count := len(m.lesson.Hints)
+	if count == 0 {
+		m.message = "这道题没有离线提示"
+		return
+	}
+	m.refresh()
+	id := m.lesson.ID
+	m.hints[id] = min(count, m.hints[id]+1)
+	m.message = fmt.Sprintf("离线提示 %d/%d", m.hints[id], count)
+}
+
+func (m *ui) startQuestion() {
+	if m.apiTutor {
+		if _, err := tutor.FromEnv(); err != nil {
+			m.message = err.Error()
+			return
+		}
+	}
+	m.tab, m.scroll = 2, 0
+	m.editing, m.input, m.message = "ask", "", ""
+}
+
+func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
+	switch k.String() {
+	case "esc":
+		m.editing = ""
+		m.input = ""
+	case "enter":
+		mode, value := m.editing, m.input
+		m.editing = ""
+		m.input = ""
+		if mode == "search" {
+			m.query = value
+			m.filter()
+		} else {
+			return m.ask(value)
+		}
+	case "backspace", "ctrl+h":
+		rr := []rune(m.input)
+		if len(rr) > 0 {
+			m.input = string(rr[:len(rr)-1])
+		}
+	case "ctrl+u":
+		m.input = ""
+	default:
+		if k.Type == tea.KeyRunes || k.Type == tea.KeySpace {
+			v := string(k.Runes)
+			if k.Type == tea.KeySpace {
+				v = " "
+			}
+			r := []rune(m.input + camp.Plain(v))
+			m.input = string(r[:min(len(r), 300)])
+		}
+	}
+	return nil
+}
+func (m *ui) listKey(k string) tea.Cmd {
+	switch k {
+	case "/":
+		m.editing = "search"
+		m.input = m.query
+	case "esc":
+		m.query = ""
+		m.level = 0
+		m.filter()
+	case "up", "k":
+		m.index = max(0, m.index-1)
+	case "down", "j":
+		m.index = max(0, min(len(m.rows)-1, m.index+1))
+	case "pgup":
+		m.index = max(0, m.index-m.visible())
+	case "pgdown":
+		m.index = max(0, min(len(m.rows)-1, m.index+m.visible()))
+	case "home":
+		m.index = 0
+	case "end":
+		m.index = max(0, len(m.rows)-1)
+	case "enter":
+		if len(m.rows) > 0 {
+			m.open(m.rows[m.index])
+			return tea.EnableMouseCellMotion
+		}
+	default:
+		if len(k) == 1 && k[0] >= '0' && k[0] <= '9' {
+			m.level = int(k[0] - '0')
+			m.filter()
+		}
+	}
+	return nil
+}
+
+func (m *ui) mouse(v tea.MouseMsg) tea.Cmd {
+	if m.lesson == nil || m.busy != "" || m.editing != "" || v.Action != tea.MouseActionPress {
+		return nil
+	}
+	if m.versions != nil || m.reader != nil {
+		switch v.Button {
+		case tea.MouseButtonWheelUp:
+			m.panelKey("up")
+		case tea.MouseButtonWheelDown:
+			m.panelKey("down")
+		}
+		return nil
+	}
+	switch v.Button {
+	case tea.MouseButtonWheelUp:
+		m.scroll = max(0, m.scroll-3)
+	case tea.MouseButtonWheelDown:
+		m.scroll = min(m.maxScroll(), m.scroll+3)
+	case tea.MouseButtonLeft:
+		y := v.Y - lessonHeaderRows
+		if y < 0 || y >= m.visible() || v.Alt || v.Ctrl || v.Shift {
+			return nil
+		}
+		i := y + min(m.scroll, m.maxScroll())
+		rows := m.fileRows()
+		if i < len(rows) && v.X >= 0 && v.X < min(m.width-1, ansi.StringWidth(rows[i].text)) {
+			return m.openLocation(rows[i].loc)
+		}
+	}
+	return nil
+}

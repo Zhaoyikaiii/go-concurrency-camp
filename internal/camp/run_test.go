@@ -3,11 +3,14 @@ package camp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"concurrency.camp/internal/history"
 )
 
 func TestRunRedGreenAndSeparateChangedResults(t *testing.T) {
@@ -23,34 +26,38 @@ func TestRunRedGreenAndSeparateChangedResults(t *testing.T) {
 	if s := ReadResult(c.Root, l, true); s.State != "new" {
 		t.Fatalf("unexpected initial state %v", s.State)
 	}
-	writeFile(t, filepath.Join(l.Dir, "exercise.go"), "package exercise\nfunc Next(i int)int{go func(){panic(\"TODO: Next\")}();select{}}")
+	answer, err := EnsureAnswer(context.Background(), c.Root, l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, answer, "package exercise\nfunc Next(i int)int{go func(){panic(\"TODO: Next\")}();select{}}")
 	crashed := run()
-	if crashed.State != "red" || len(crashed.Cases) != 1 || crashed.Cases[0] != (Case{"TestNext", "interrupted"}) || !strings.Contains(crashed.Output, "TODO: Next") {
+	if crashed.State != "red" || len(crashed.Cases) != 1 || crashed.Cases[0] != (Case{Name: "TestNext", State: "interrupted"}) || !strings.Contains(crashed.Output, "TODO: Next") {
 		t.Fatalf("lost the active test on a worker panic: %#v", crashed)
 	}
-	writeFile(t, filepath.Join(l.Dir, "exercise.go"), "package exercise\nfunc Next(i int)int{return i}")
+	writeFile(t, answer, "package exercise\nfunc Next(i int)int{return i}")
 	red := run()
-	if red.State != "red" || !strings.Contains(red.Output, "got 1, want 2") || len(red.Cases) != 1 || red.Cases[0] != (Case{"TestNext", "fail"}) {
+	if red.State != "red" || !strings.Contains(red.Output, "got 1, want 2") || len(red.Cases) != 1 || red.Cases[0] != (Case{Name: "TestNext", State: "fail"}) {
 		t.Fatalf("red feedback %#v", red)
 	}
 	// Save an earlier race result without requiring a C compiler in this unit test.
 	oldRace := red
 	oldRace.Race = true
-	if err := save(c.Root, l, oldRace); err != nil {
+	if _, err := history.Append(context.Background(), c.Root, l.ID, "test", []byte("package exercise\nfunc Next(i int)int{return i}"), &oldRace); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(l.Dir, "exercise.go"), "package exercise\nfunc Next(i int)int{return i+1}\n")
+	writeFile(t, answer, "package exercise\nfunc Next(i int)int{return i+1}\n")
 	if got := ReadResult(c.Root, l, false); got.State != "changed" {
 		t.Error("edits must invalidate the old result")
 	}
 	green := run()
-	if green.State != "green" || len(green.Cases) != 1 || green.Cases[0] != (Case{"TestNext", "pass"}) {
+	if green.State != "green" || len(green.Cases) != 1 || green.Cases[0] != (Case{Name: "TestNext", State: "pass"}) {
 		t.Fatalf("green feedback %#v", green)
 	}
 	if got := ReadResult(c.Root, l, true); got.State != "changed" || got.Digest != red.Digest || !got.Race {
 		t.Fatalf("normal run overwrote race record: %#v", got)
 	}
-	writeFile(t, filepath.Join(l.Dir, "exercise.go"), "package exercise\nfunc Next(i int) int { return missing }\n")
+	writeFile(t, answer, "package exercise\nfunc Next(i int) int { return missing }\n")
 	compile := run()
 	if compile.State != "red" || !strings.Contains(compile.Output, "undefined: missing") {
 		t.Fatalf("compile diagnostics: %s", compile.Output)
@@ -58,22 +65,23 @@ func TestRunRedGreenAndSeparateChangedResults(t *testing.T) {
 	if err := os.Remove(filepath.Join(l.Dir, "exercise_test.go")); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(l.Dir, "exercise.go"), "package exercise\n")
-	noTests := run()
-	if noTests.State != "red" || !strings.Contains(noTests.Output, "没有执行成功的测试用例") {
-		t.Fatalf("empty suite: %#v", noTests)
+	blocked, err := Run(context.Background(), c.Root, l, false)
+	if err == nil || blocked.State != "blocked" || !strings.Contains(blocked.Output, "exercise_test.go") {
+		t.Fatalf("missing baseline: %#v, %v", blocked, err)
 	}
 }
 
 func TestCancelAnExecutingTest(t *testing.T) {
 	c, l := fixture(t)
-	writeFile(t, filepath.Join(l.Dir, "exercise_test.go"), "package exercise\nimport (\"testing\";\"os\";\"time\")\nfunc TestLong(t *testing.T){if err:=os.WriteFile(\"started\",nil,0600);err!=nil{t.Fatal(err)};time.Sleep(time.Minute)}")
+	marker := filepath.Join(c.Root, "started")
+	writeFile(t, filepath.Join(l.Dir, "exercise_test.go"), fmt.Sprintf("package exercise\nimport (\"testing\";\"os\";\"time\")\nfunc TestLong(t *testing.T){if err:=os.WriteFile(%q,nil,0600);err!=nil{t.Fatal(err)};time.Sleep(time.Minute)}", marker))
+	l = trustFixtureTests(t, l)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	done := make(chan error, 1)
 	go func() { _, err := Run(ctx, c.Root, l, false); done <- err }()
 	for {
-		if _, err := os.Stat(filepath.Join(l.Dir, "started")); err == nil {
+		if _, err := os.Stat(marker); err == nil {
 			break
 		}
 		select {
@@ -120,7 +128,5 @@ func TestLongOutputRetainsFinalDiagnostics(t *testing.T) {
 	if !log.truncated || len(out) > 25000 || !strings.HasPrefix(out, "first\n") || !strings.HasSuffix(out, "last assertion\n") {
 		t.Fatalf("bounded output length %d", len(out))
 	}
-	if excerpt := outputExcerpt(out); !strings.Contains(excerpt, "first") || !strings.Contains(excerpt, "last assertion") {
-		t.Fatal("tutor excerpt lost diagnostics")
-	}
+
 }

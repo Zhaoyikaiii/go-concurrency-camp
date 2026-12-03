@@ -1,4 +1,4 @@
-"""Forward the camp TUI's open-file requests to the SSH client's stdout."""
+"""Forward the camp TUI's file and Agent draft requests to the SSH client."""
 
 import fcntl
 import os
@@ -7,6 +7,16 @@ import re
 import select
 import socket
 import sys
+
+
+def read_request(conn):
+    with conn:
+        conn.settimeout(3)
+        try:
+            with conn.makefile("rb") as stream:
+                return stream.readline(4 * 1024 * 1024)
+        except OSError:
+            return b""
 
 
 def relay(listener):
@@ -20,14 +30,10 @@ def relay(listener):
             if fd == sys.stdout.fileno():
                 return
             conn, _ = listener.accept()
-            with conn:
-                conn.settimeout(2)
-                try:
-                    with conn.makefile("rb") as stream:
-                        line = stream.readline(16 * 1024)
-                except OSError:
-                    continue
-            if re.fullmatch(rb"CAMP_OPEN /[!-~]+\n", line):
+            line = read_request(conn)
+            if re.fullmatch(rb"CAMP_OPEN /[!-~]+\n", line) or re.fullmatch(
+                rb"CAMP_STUDY [A-Za-z0-9+/]+=*\n", line
+            ):
                 sys.stdout.buffer.write(line)
                 sys.stdout.buffer.flush()
 

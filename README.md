@@ -20,18 +20,29 @@ go run . tui L3-11
 
 | 按键 | 用途 |
 | --- | --- |
-| `o` / `e` / `v` | 在编辑器打开当前题的题面 / 实现 / 测试。也可以在题面页单击对应的文件行。 |
-| `f` | 打开当前测试日志中首个可识别的本题源码位置。有行号、列号时随文件一起传给 IDE。也可以单击测试页顶部的路径。 |
+| `e` | 用编辑器打开自己的答题工作文件。也可以在题面页单击答案文件。 |
+| `o` / `v` | 在 TUI 里只读查看题面 / 验收测试。Esc 返回。 |
+| `f` | 跳到失败日志里的首个本题位置。答案定位到编辑器，测试定位到只读视图。 |
 | `t` / `r` | 运行当前题普通测试 / 竞态检测。测试页用 `[` 和 `]` 查看两种模式各自最近的日志。 |
+| `s` / `H` | 保存当前答案 / 打开答题历史。Enter 查看选中版本的源码和验题日志，大写 `R` 后按 `y` 恢复。 |
 | `h` | 每按一次多看一级本地提示，最多三级。有失败结果时也会提示先看哪一类证据。 |
-| `a` | 向已配置的 AI 导师提问，Enter 发送。留空让导师根据本题给一个起步问题，再按 `a` 可以追问。 |
+| `a` | 输入本题的问题，留空可获取起步提示。Enter 在 Zed Agent 中打开草稿。已设置 `CAMP_AI_MODEL` 时，在练习界面发送并查看回答。 |
 | Tab、↑↓、Esc | 切换题面、测试和教学页，滚动内容，取消当前操作或返回题单。 |
 
-普通与竞态结果分别保存在本机 `.camp/`。修改本题的 Go 文件后，之前的结果会标为“已改待测”。初始实现保留 `TODO`，第一次运行会红灯。可以在普通终端使用相同的验题器：
+第一次打开答案时，工具会把 `practice/<题号>/exercise.go` 现有的内容导入为初始版本。之后请编辑 `e` 或 `show` 给出的 `.camp/answers/<题号>/exercise.go`。先在 IDE 中保存到磁盘，再按 `s` 留一个版本，或按 `t` 一边验题一边留存提交。初始模板保留了待实现的函数，第一次验题通常会看到红灯。
+
+答案版本、验题输出和普通 / 竞态结果通过 Ent 保存在本机 `.camp/answers.db`。修改答案后，旧结果会显示“已改待测”。恢复前会自动留存当前磁盘上的草稿，工作文件丢失时会从最近留存的答案重建。旧版 JSON 成绩也能查看，仅当能核对当时的答案时才提供源码恢复。
+
+在普通终端也可以使用同一套操作。下面的 `12` 请换成该题历史中显示的记录号。
 
 ```sh
 go run . list 工作池
+go run . show L3-11
+go run . save L3-11
 go run . test L3-11
+go run . history L3-11
+go run . history L3-11 12
+go run . restore L3-11 12
 go run . hint L3-11 2
 go run . test L3-11 --race
 ```
@@ -45,11 +56,7 @@ go run . test L3-11 --race
 ```powershell
 $peer = 'workspace'
 ssh -T $peer 'python3 /data/workspace/go-concurrency-camp/tools/zed_ssh.py' |
-    ForEach-Object {
-        if ($_ -cmatch '^CAMP_OPEN (/\S+)$') {
-            Start-Process ("zed://ssh/" + $peer + $Matches[1])
-        }
-    }
+    & .\tools\zed-bridge.ps1 -Peer $peer
 ```
 
 看到 `Connected` 后，在 **Zed 的远端终端**里启动练习：
@@ -58,7 +65,7 @@ ssh -T $peer 'python3 /data/workspace/go-concurrency-camp/tools/zed_ssh.py' |
 CAMP_EDITOR=zed-ssh go run . tui L1-01
 ```
 
-按 `e` 打开实现，`o` 打开题面，`v` 打开测试，`f` 打开失败日志里的文件和行号。也可以直接用鼠标单击 TUI 中的文件行。本机助手只需连接一次，可连续切题。按 Ctrl+C 结束 PowerShell 中的连接。已有 `CAMP_EDITOR=zed` 或自动识别到 Zed 的 SSH 终端也会使用这条连接。服务器需要 Python 3，本机使用 Zed 注册的 `zed://ssh/` 文件链接。[Zed 远程开发](https://zed.dev/docs/remote-development)
+请在本机仓库根目录运行 PowerShell 示例，或将脚本路径改为本机 `zed-bridge.ps1` 的位置。服务器需要 Python 3。按 `e` 可在 Windows Zed 打开远端答题文件，按 `a` 会把本题辅导资料复制到 Windows 临时目录。本机助手只需连接一次，可连续切题。按 Ctrl+C 结束连接。[Zed 远程开发](https://zed.dev/docs/remote-development)
 
 ### 本机终端或可调用 IDE 启动器的终端
 
@@ -78,7 +85,11 @@ CAMP_EDITOR=zed-ssh go run . tui L1-01
 
 ## 可选的 AI 导师
 
-选题、编辑、本地测试和三级提示均可离线使用。TUI 首次构建需要取得 Go 模块依赖。导师支持 Chat Completions 兼容接口，选择自己已有的模型，设置环境变量后启动 TUI：
+**使用 Zed Agent**　在 Zed 中配置模型并选择 **Zed Agent**。题库把当前题面、已保存到磁盘的答案和经校验的测试复制到独立的临时目录。按 `a` 输入问题，再按 Enter，会在 Zed 打开资料目录和一份待发送的草稿。留空会预填一个起步问题。
+
+Zed 将草稿交给当前活动窗口。发送前核对草稿第一行的目录名和窗口中打开的目录，若不一致，请回到辅导窗口重试。需要只读辅导时，选择 Zed 的 **Ask** 配置。Agent 实际能读写的范围由 Zed 的工具权限和系统账户决定。对话结束后可以删除这个临时目录。[Zed Agent 配置](https://zed.dev/docs/ai/agent-profiles)
+
+**在练习界面看回答**　设置 `CAMP_AI_MODEL` 后，`a` 会使用 Chat Completions 兼容接口。启动示例如下。
 
 ```sh
 export CAMP_AI_MODEL='替换为服务提供的模型 ID'
@@ -89,7 +100,9 @@ export CAMP_AI_MODEL='替换为服务提供的模型 ID'
 go run .
 ```
 
-按 `a` 并提交问题时会向所选服务发送当前题的任务、实现、测试、最近一次验题状态和输出摘要，以及本题最近三轮对话。对话保存在本次 TUI 会话中。导师会围绕一个可观察的现象提出问题、小实验和修改方向，由你改代码并运行测试。命令行也支持单次提问，例如 `go run . ask L3-11 如何验证同时在工作的数量`。
+使用 API 时，按 `a` 并提交问题会向所选服务发送当前题的任务、实现、测试、最近一次验题状态和输出摘要，以及本题最近三轮对话。对话保存在本次 TUI 会话中。导师会围绕一个可观察的现象提出问题、小实验和修改方向，由你改代码并运行测试。命令行也支持使用该 API 单次提问，例如 `go run . ask L3-11 如何验证同时在工作的数量`。
+
+选题、编辑、本地测试和三级提示均可离线使用。TUI 首次构建需要取得 Go 模块依赖。
 
 ## 分层路线
 
@@ -134,16 +147,30 @@ go run .
 
 ## 怎样动手与自测
 
-每张题卡都有本地练习入口。在相应目录里先读 `README.md` 的本地任务和 `exercise_test.go` 的断言，然后改 `exercise.go`。练习在独立的 `practice` Go 模块里；在仓库根目录运行 `go test ./...` 检查训练工具，在练习目录运行下面的命令检查自己写的实现。
+在 TUI 中按 `o` 阅读任务，按 `v` 查看断言，按 `e` 编辑答案。验题器从本次提交取出答案，在临时 Go 模块里与题库登记的测试、辅助代码一同运行。修改或增添测试会阻止验题，原因可以在日志里查看。
 
-下面的超时适用于单题。L7 末尾的 MIT 系列分别把任务租约、条件写入、投票、快照、请求去重和分片安装提取为本地里程碑。原课程的多进程和多节点验收，以及完整项目的后续要求，保留在对应题源。
+下面两条命令针对单题运行。L7 末尾的 MIT 系列分别把任务租约、条件写入、投票、快照、请求去重和分片安装提取为本地里程碑。原课程的多进程和多节点验收，以及完整项目的后续要求，保留在对应题源。
 
 ```sh
-go test -timeout=30s .
-go test -race -count=10 -timeout=2m .
+go run . test L3-11
+go run . test L3-11 --race
 ```
 
 测试时可以先让一个 worker 停在可控制的 channel 上，断言此刻的状态，再放行并等待退出。竞态检测只覆盖实际跑到的路径，顺序、是否漏项和能否退出还要独立断言。旧题涉及循环变量捕获时要检查 go.mod 的语言版本，虚拟时间题按 Go 1.25 及以上的 testing/synctest API 编写。 [竞态检测器](https://go.dev/doc/articles/race_detector) · [Go 1.22 循环变量](https://go.dev/blog/loopvar-preview) · [testing/synctest](https://go.dev/blog/testing-time)
+
+## 扩展题库与工具
+
+添加 Go 题时，按贡献约定提交题面、初始答案和验收文件。人工贡献和后续出题 skill 可以使用同一套格式和校验命令。[题型接口与贡献格式](docs/exercise-format.md)
+
+| 代码位置 | 职责 |
+| --- | --- |
+| `internal/tui`、`internal/cli` | 终端界面、按键和命令行入口。 |
+| `internal/ide` | 打开文件和定位行列、在支持的 Agent 中打开提问草稿。 |
+| `internal/camp` | 定义题型和验收接口，管理答题工作文件和恢复操作。`main.go` 负责注册启用的题型。 |
+| `internal/history`、`internal/ent/schema` | 读写 SQLite 中的答案版本、验题结果和日志，以及对应的 Ent 模型。 |
+| `internal/tutor` | 组装经校验的学习材料，调用配置的 AI 服务。 |
+
+在仓库根目录运行 `go test ./...` 可检查训练工具与题库基准。修改 Ent 模型后运行 `go generate ./internal/ent`。当前生成代码使用 Go 1.25.11 和 Ent v0.14.5。
 
 ## 收录口径
 
