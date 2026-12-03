@@ -4,7 +4,7 @@ English · [Simplified Chinese](ide-and-tutor.zh-CN.md)
 
 ## Local editors
 
-On macOS or Linux, run one of these commands from the repository root. In Windows PowerShell, set the editor first (for example, `$env:CAMP_EDITOR = 'code'`) and then run `go run . tui L1-01`. The launcher must be available in the terminal running the camp.
+On macOS or Linux, run one of these commands from the repository root. In Windows PowerShell, set the editor first (for example, `$env:CAMP_EDITOR = 'code'`) and then run `go run . tui L1-01`. The camp looks for the launcher on the terminal’s `PATH`. On macOS, if `zed` is missing there, it uses the CLI bundled in `Zed.app` under `~/Applications` or `/Applications`.
 
 | Editor | Open L1-01 |
 | --- | --- |
