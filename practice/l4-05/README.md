@@ -1,19 +1,21 @@
-# L4-05　多个结束信号合成一个
+# L4-05 Combine completion signals
 
-接受若干 channel，只要其中一个可读或关闭，就关闭聚合输出。明确空列表和单输入的行为。
+Close a combined output when any input channel becomes readable or closes. Define what happens for zero or one input.
 
-## 本地任务
+## Local task
 
-Any 在任一输入可读或关闭时关闭输出。无输入时返回 nil，以便在 select 中禁用这个分支。
+Any closes the output when any input becomes readable or closes. With no inputs, return nil so select can disable this case.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-05)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-05)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 胜者出现后，监听其他输入的协程怎样退出？
-2. 只关闭最后一路，其余输入永远沉默。
-3. 用共同结束信号，或让一处等待覆盖全部输入。
+## Hints
+
+1. After one input wins, how do the goroutines watching the others exit?
+2. Close only the last input and leave the others silent.
+3. Use a shared completion signal or wait for all inputs in a single place.

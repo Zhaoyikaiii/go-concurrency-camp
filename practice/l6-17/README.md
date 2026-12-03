@@ -1,19 +1,21 @@
-# L6-17　四人过河
+# L6-17 Four passengers cross a river
 
-两类乘客合乘四人船，允许同类四人或各两人。选出一位船长，所有同船乘客登船后才能开船。
+Two kinds of passengers share a four-seat boat. Each boat can carry four of one kind or two of each. Select a captain and wait until everyone in the group has boarded before rowing.
 
-## 本地任务
+## Local task
 
-Boat.Board(kind,board,row) 让四人配成 4+0、0+4 或 2+2。每组四次 board 之后一名船长调用 row，再允许下一组登船。kind 为 A 或 B。
+Boat.Board(kind,board,row) forms groups of 4+0, 0+4, or 2+2 passengers of kinds A and B. After all four board callbacks, one captain calls row. Only then may the next group board.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-17)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-17)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 选好四人和四人都已登船是同一时刻吗？
-2. 把每次开船也记作一个事件。
-3. 先确定组员，再用组内集合点选出唯一船长。
+## Hints
+
+1. Is choosing the four passengers the same as knowing all four have boarded?
+2. Record departures as events too.
+3. Choose the group members first, then use a rendezvous within the group to designate a single captain.

@@ -1,19 +1,21 @@
-# L2-07　并发读写的 I/O 用量表
+# L2-07 Meter concurrent I/O
 
-给 io.Reader 和 io.Writer 加计量层，分别统计成功传输的字节数与调用次数。按 Go 题面的接口实现读取统计。
+Wrap io.Reader and io.Writer to count bytes transferred and calls made for reads and writes separately. Implement the read statistics interface from the Go exercise.
 
-## 本地任务
+## Local task
 
-NewMeter 包装 io.Writer，Write 透传底层 n 和 err，Stats 一致地返回已写字节数、调用次数。读端是原题的对称扩展。
+NewMeter wraps an io.Writer. Write forwards the underlying n and err. Stats returns a consistent pair of bytes written and calls made. Reader metering is the corresponding extension from the original exercise.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-07)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-07)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 短写发生时计的是请求长度还是实际字节数？
-2. 让底层每次只写两个字节。
-3. 把本次调用产生的两项统计一起提交。
+## Hints
+
+1. Should a short write count requested or transferred bytes?
+2. Have the underlying writer accept only two bytes at a time.
+3. Commit both statistics from each call together.

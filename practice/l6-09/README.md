@@ -1,19 +1,21 @@
-# L6-09　从自旋锁推广到计数信号量
+# L6-09 Extend a spinlock into a counting semaphore
 
-用原子计数协调多个许可的竞争，尝试获取时要防止可用数变成负数。
+Use an atomic counter to coordinate callers competing for several permits. Acquisition must never drive the available count below zero.
 
-## 本地任务
+## Local task
 
-SpinSemaphore 以原子计数提供 TryAcquire、Acquire 和 Release。TryAcquire 只尝试获取正的可用余额。
+Implement TryAcquire, Acquire, and Release for SpinSemaphore with an atomic counter. TryAcquire may take a permit only when the balance is positive.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-09)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-09)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 先读计数再单独减一能防止透支吗？
-2. 在只剩一份许可时并发争夺。
-3. 把余额检查和递减放在同一次有条件的更新里。
+## Hints
+
+1. Can reading the count and then separately decrementing it prevent overdrawing?
+2. Have several callers compete for the last permit.
+3. Check the balance and decrement it in the same conditional update.

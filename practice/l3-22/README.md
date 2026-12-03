@@ -1,19 +1,21 @@
-# L3-22　只显示最新温度
+# L3-22 Display only the latest temperature
 
-把高频传感器接到低频显示器。显示器就绪时取最近已接收的读数，中间样本可以跳过。
+Connect a high-frequency sensor to a low-frequency display. When the display is ready, deliver the most recently received sample. Intermediate readings may be skipped.
 
-## 本地任务
+## Local task
 
-Latest 接收测量值，显示器就绪时交付最近已接收的值；在观察到首个测量前不输出。输入关闭后关闭输出，不再重复显示。
+Latest receives measurements and delivers the most recently received value when the display is ready. Produce no output before the first measurement. Close the output when input closes and stop redisplaying values.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-22)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-22)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 没有首读数时输出分支可以就绪吗？
-2. 让传感器连续更新三次，再启动显示器。
-3. 把最新测量保存在中继里，按状态启用发送。
+## Hints
+
+1. Can the output case be ready before the first reading?
+2. Let the sensor update three times before starting the display.
+3. Keep the latest measurement in the relay and enable sending according to its state.

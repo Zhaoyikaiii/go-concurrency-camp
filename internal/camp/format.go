@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"concurrency.camp/internal/i18n"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -22,21 +23,21 @@ func RevisionSummary(r Revision) string {
 	kind := r.Kind
 	switch kind {
 	case "initial":
-		kind = "初始答案"
+		kind = i18n.Text("history.kind.initial")
 	case "save":
-		kind = "保存"
+		kind = i18n.Text("history.kind.save")
 	case "restore":
-		kind = "恢复"
+		kind = i18n.Text("history.kind.restore")
 	case "before-restore":
-		kind = "恢复前的草稿"
+		kind = i18n.Text("history.kind.beforeRestore")
 	case "test", "blocked":
-		kind = "验题"
+		kind = i18n.Text("history.kind.test")
 	case "legacy":
-		kind = "旧验题记录"
+		kind = i18n.Text("history.kind.legacy")
 	}
 	if r.Result != nil {
 		if r.Result.Race {
-			kind = "竞态"
+			kind = i18n.Text("history.kind.race")
 		}
 		kind += " · " + Label(*r.Result)
 	}

@@ -8,11 +8,12 @@ import (
 	"time"
 
 	"concurrency.camp/internal/history"
+	"concurrency.camp/internal/i18n"
 )
 
 func Run(ctx context.Context, root string, l Lesson, race bool) (Result, error) {
 	if race && !l.SupportsRace() {
-		return Result{}, fmt.Errorf("题目 %s 不支持竞态检测", l.ID)
+		return Result{}, fmt.Errorf(i18n.Text("test.race.unsupported"), l.ID)
 	}
 	answer, err := EnsureAnswer(ctx, root, l)
 	if err != nil {
@@ -37,7 +38,7 @@ func Run(ctx context.Context, root string, l Lesson, race bool) (Result, error) 
 		r.At = time.Now()
 	}
 	if err := recordAttempt(ctx, root, l, source, r); err != nil {
-		return r, fmt.Errorf("记录测试结果：%w", err)
+		return r, fmt.Errorf(i18n.Text("test.result.record"), err)
 	}
 	return checkCurrentResult(root, l, r), nil
 }

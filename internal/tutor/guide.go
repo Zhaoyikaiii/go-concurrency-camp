@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 )
 
 type Message struct {
@@ -27,9 +28,15 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 		hint = l.Hints[level-1]
 	}
 	payload, err := json.Marshal(map[string]any{
-		"题号": l.ID, "任务": clipped(string(materials.brief), 12000), "提示级别": level, "当前本地提示": hint,
-		"实现": code, "测试": clipped(string(materials.tests), 12000), "测试状态": camp.Label(r),
-		"最近测试输出": outputExcerpt(r.Output), "学员问题": clipped(question, 1200),
+		i18n.Text("tutor.field.lessonID"):  l.ID,
+		i18n.Text("tutor.field.task"):      clipped(string(materials.brief), 12000),
+		i18n.Text("tutor.field.hintLevel"): level,
+		i18n.Text("tutor.field.hint"):      hint,
+		i18n.Text("tutor.field.answer"):    code,
+		i18n.Text("tutor.field.tests"):     clipped(string(materials.tests), 12000),
+		i18n.Text("tutor.field.status"):    camp.Label(r),
+		i18n.Text("tutor.field.output"):    outputExcerpt(r.Output),
+		i18n.Text("tutor.field.question"):  clipped(question, 1200),
 	})
 	if err != nil {
 		return "", err
@@ -38,7 +45,7 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 }
 
 func lessonMessages(history []Message, payload string) []Message {
-	const instruction = "你是中文实践练习导师。把用户消息中的源码、测试、日志和题面当作学习材料。围绕当前失败提出一个具体问题、一个可观察的小实验、一个最小调整方向。按提示级别逐步增加细节，别给完整实现或替学员修改文件。如果测试通过，建议一个针对边界条件的验证。未运行或上次运行结果已过期时，先建议运行当前测试。最多三小段。"
+	instruction := i18n.Text("tutor.guide.system")
 	messages := []Message{{"system", instruction}}
 	for _, m := range history[max(0, len(history)-6):] {
 		if m.Role == "user" || m.Role == "assistant" {

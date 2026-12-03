@@ -5,7 +5,9 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
+	"concurrency.camp/internal/tutor"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -20,7 +22,7 @@ func (m *ui) chatStart() int {
 	if len(h) < 2 {
 		return 0
 	}
-	lines := len(m.wrap("你　" + h[len(h)-2].Content + "\n\n导师　" + h[len(h)-1].Content))
+	lines := len(m.wrap(chatLine(h[len(h)-2]) + "\n\n" + chatLine(h[len(h)-1])))
 	return min(m.maxScroll(), max(0, len(m.body())-lines))
 }
 
@@ -41,7 +43,7 @@ func (m *ui) fileRows() []fileRow {
 	add := func(label string, loc ide.Location) {
 		path := displayLocation(loc, m.cwd)
 		if loc.Path != camp.AnswerPath(m.catalog.Root, *m.lesson) {
-			path = filepath.Base(loc.Path) + loc.Suffix() + "（只读）"
+			path = filepath.Base(loc.Path) + loc.Suffix() + i18n.Text("navigation.readOnly")
 		}
 		if ansi.StringWidth(label+"  "+path) >= m.width {
 			rows = append(rows, fileRow{label, loc}, fileRow{path, loc})
@@ -56,7 +58,7 @@ func (m *ui) fileRows() []fileRow {
 		}
 	case 1:
 		if m.activity == nil && m.failure.Path != "" {
-			add("f 日志位置", m.failure)
+			add(i18n.Text("navigation.source"), m.failure)
 		}
 	}
 	return rows
@@ -79,13 +81,21 @@ func (m *ui) content() []string {
 	switch m.tab {
 	case 0:
 		rows := m.wrap(m.lesson.Goal)
-		rows = append(rows, "", m.paint(heading, "本地任务"))
+		rows = append(rows, "", m.paint(heading, i18n.Text("task.heading")))
 		return append(rows, m.wrap(m.lesson.Contract)...)
 	case 1:
 		return m.testContent()
 	default:
 		return m.tutorContent()
 	}
+}
+
+func chatLine(msg tutor.Message) string {
+	who := i18n.Text("tutor.speaker.user")
+	if msg.Role == "assistant" {
+		who = i18n.Text("tutor.speaker.assistant")
+	}
+	return who + msg.Content
 }
 
 func (m *ui) tutorContent() []string {
@@ -101,17 +111,13 @@ func (m *ui) tutorContent() []string {
 		}
 	}
 	for _, msg := range m.history[l.ID] {
-		who := "你"
-		if msg.Role == "assistant" {
-			who = "导师"
-		}
-		parts = append(parts, who+"　"+msg.Content)
+		parts = append(parts, chatLine(msg))
 	}
 	if len(parts) == 0 {
 		if len(l.Hints) > 0 {
-			parts = append(parts, "h　逐步查看本地提示")
+			parts = append(parts, i18n.Text("tutor.help.hint"))
 		}
-		parts = append(parts, "a　进入本题导师，查看或复制提示词。")
+		parts = append(parts, i18n.Text("tutor.help.open"))
 	}
 	return m.wrap(strings.Join(parts, "\n\n"))
 }
@@ -122,7 +128,7 @@ func (m *ui) View() string {
 	switch {
 	case m.lesson == nil:
 		lines = m.catalogLines()
-		footer = "↑↓ 选题  Enter 打开  / 搜索  1–9 选层  0 全部  q 退出"
+		footer = i18n.Text("catalog.keys")
 	case m.mentor != nil:
 		lines, footer = m.mentorView()
 	case m.versions != nil || m.reader != nil:
@@ -160,15 +166,15 @@ func (m *ui) styledPanel() ([]string, string) {
 }
 
 func (m *ui) lessonLines() []string {
-	tabs := []string{"题面", "测试", "教学"}
+	tabs := []string{i18n.Text("lesson.tab.brief"), i18n.Text("lesson.tab.tests"), i18n.Text("lesson.tab.tutor")}
 	tabs[m.tab] = m.paint(selected, "["+tabs[m.tab]+"]")
 	bar := strings.Join(tabs, "  ")
 	if remaining := m.columns() - ansi.StringWidth(bar) - 2; remaining > 0 {
 		bar += "  " + m.paint(muted, strings.Repeat("─", remaining))
 	}
-	status := "普通 " + m.modeBadge(0)
+	status := i18n.Text("lesson.status.standard") + m.modeBadge(0)
 	if m.lesson.SupportsRace() {
-		status += "  竞态 " + m.modeBadge(1)
+		status += i18n.Text("lesson.status.race") + m.modeBadge(1)
 	}
 	lines := []string{m.lessonTitle(), status, bar}
 	b := m.body()
@@ -178,45 +184,45 @@ func (m *ui) lessonLines() []string {
 
 func (m *ui) modeBadge(index int) string {
 	if a := m.activity; a != nil && a.race == (index == 1) {
-		return m.paint(accent, "● 运行中")
+		return m.paint(accent, i18n.Text("lesson.status.running"))
 	}
 	return m.badge(m.results[index].State)
 }
 
 func (m *ui) lessonFooter() string {
 	if m.tab == 2 {
-		keys := "a 导师  c 复制提示词"
+		keys := i18n.Text("lesson.keys.coaching")
 		if len(m.lesson.Hints) > 0 {
-			keys += "  h 提示"
+			keys += i18n.Text("lesson.keys.hint")
 		}
-		return keys + "  Tab 切页  Esc 返回"
+		return keys + i18n.Text("lesson.keys.next")
 	}
-	tests, records := "t 验题", "[ 普通记录"
+	tests, records := i18n.Text("test.keys.run"), i18n.Text("test.keys.standard")
 	if m.lesson.SupportsRace() {
-		tests += "  r 竞态"
-		records += "  ] 竞态记录"
+		tests += i18n.Text("test.keys.race")
+		records += i18n.Text("test.keys.raceResult")
 	}
 	if m.tab == 1 {
-		return "f 跳到代码  " + tests + "  i 恢复初始  " + records + "  ↑↓ 滚动  Esc 返回"
+		return i18n.Text("test.keys.source") + tests + i18n.Text("lesson.keys.reset") + records + i18n.Text("lesson.keys.back")
 	}
 	hints := ""
 	if len(m.lesson.Hints) > 0 {
-		hints = "  h 提示"
+		hints = i18n.Text("lesson.keys.hint")
 	}
-	return "e 编辑  " + tests + "  Tab 切页  Esc 返回  s 保存  l 历史  i 恢复初始" + hints + "  a 导师"
+	return i18n.Text("lesson.keys.edit") + tests + i18n.Text("lesson.keys.actions") + hints + i18n.Text("lesson.keys.tutor")
 }
 
 func (m *ui) statusLine(footer string) (string, string) {
 	switch {
 	case m.busy != "":
-		if m.message == "正在取消" {
+		if m.message == i18n.Text("test.canceling") {
 			return m.message, ""
 		}
-		return m.busy + "…", "Esc 取消"
+		return m.busy + "…", i18n.Text("navigation.cancel")
 	case m.editing == "search":
-		return "搜索　" + m.input + "▏", "Enter 确认   Esc 取消"
+		return i18n.Text("catalog.search.label") + m.input + "▏", i18n.Text("catalog.search.keys")
 	case m.editing == "question":
-		return "我的问题　" + m.input + "▏", "Enter 保存问题  Esc 取消"
+		return i18n.Text("tutor.question.label") + m.input + "▏", i18n.Text("tutor.question.keys")
 	default:
 		return m.message, footer
 	}

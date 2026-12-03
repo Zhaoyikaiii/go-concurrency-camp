@@ -1,19 +1,21 @@
-# L7-09　目录的单一稳定指纹
+# L7-09 A stable fingerprint for a directory
 
-并行计算各文件摘要，再以确定的文件顺序合成目录的一个摘要值。
+Hash the files in parallel, then combine their digests in a deterministic file order to obtain a single directory digest.
 
-## 本地任务
+## Local task
 
-Fingerprint 并发取得文件的内容，以路径字典序拼接每个文件的原始 16 字节 MD5，再对拼接结果计算一次 MD5。空输入定义为 MD5(nil)。
+Fingerprint retrieves file contents concurrently. In lexicographic path order, concatenate each file's raw 16-byte MD5 digest, then hash the concatenation once with MD5. Empty input yields MD5(nil).
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-09)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-09)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 先写出串行聚合顺序。
-2. 读取完成的顺序可能和路径顺序不同，为每个结果保留路径或位置。
-3. 传给最终哈希的是二进制摘要，注意和十六进制字符串区分。
+## Hints
+
+1. Write down the sequential aggregation order first.
+2. Read completion order may differ from path order. Retain the path or position for each result.
+3. The final hash takes binary digests. Check that you are not feeding it hexadecimal text.

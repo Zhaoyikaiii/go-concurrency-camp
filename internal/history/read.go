@@ -8,6 +8,7 @@ import (
 	"concurrency.camp/internal/ent"
 	"concurrency.camp/internal/ent/predicate"
 	"concurrency.camp/internal/ent/revision"
+	"concurrency.camp/internal/i18n"
 	entsql "entgo.io/ent/dialect/sql"
 )
 
@@ -21,7 +22,7 @@ func decodeRevision(row *ent.Revision) (Revision, error) {
 	}
 	if row.Result != nil {
 		if err := json.Unmarshal(row.Result, &r.Result); err != nil {
-			return Revision{}, fmt.Errorf("答题记录 #%d 的测试结果无效：%w", row.ID, err)
+			return Revision{}, fmt.Errorf(i18n.Text("history.result.invalid"), row.ID, err)
 		}
 	}
 	return r, nil
@@ -71,7 +72,7 @@ func Get(ctx context.Context, root, lessonID string, id int) (Revision, error) {
 			return Revision{}, err
 		}
 	}
-	return Revision{}, fmt.Errorf("题目 %s 没有编号为 %d 的记录", lessonID, id)
+	return Revision{}, fmt.Errorf(i18n.Text("history.revision.unknown"), lessonID, id)
 }
 
 // LatestSource returns the newest recoverable working copy.

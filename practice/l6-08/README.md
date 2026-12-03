@@ -1,19 +1,21 @@
-# L6-08　用原子指令做自旋锁与 TryLock
+# L6-08 Build a spinlock and TryLock with atomics
 
-用原子布尔状态实现 Lock、Unlock，再添加只尝试一次的 TryLock。
+Implement Lock and Unlock with an atomic boolean, then add TryLock, which makes only one attempt.
 
-## 本地任务
+## Local task
 
-用原子操作实现零值可用的 SpinLock。TryLock 持有时必须立即失败。
+Implement a SpinLock with atomics and make its zero value ready to use. TryLock must fail immediately when the lock is held.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-08)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-08)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 从未持有变为持有时，哪个步骤要原子完成？
-2. 先从同一 goroutine 连续尝试两次。
-3. 区分一次尝试与循环等待的实现。
+## Hints
+
+1. Which step in the transition from free to held needs to be atomic?
+2. Make two consecutive attempts from the same goroutine.
+3. Distinguish a single acquisition attempt from a loop that waits for the lock.

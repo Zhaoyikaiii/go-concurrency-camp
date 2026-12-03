@@ -1,19 +1,21 @@
-# L6-22　寿司吧满座后整桌离场
+# L6-22 A full sushi bar waits for the whole table to leave
 
-五个座位未满时可以补人，一旦坐满五人，直到这桌所有人离开才接待下一批。
+Fill vacancies while fewer than five people are seated. Once the table fills, wait for everyone at that table to leave before seating the next group.
 
-## 本地任务
+## Local task
 
-Bar.TrySeat 在可能时接纳一名顾客。座位一旦坐满，这一桌必须全部离开后才能再接纳。Leave 对应已占用的一席。
+Bar.TrySeat admits one customer if possible. Once the seats fill, everyone from that table must leave before anyone new can be seated. Leave releases one occupied seat.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-22)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-22)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 只知道当前人数能区分曾经满座与没有满过吗？
-2. 对比第一次只坐四人和五人走掉一人。
-3. 保存本桌是否已封席的状态。
+## Hints
+
+1. Can the current count distinguish a table that was full from one that has never filled?
+2. Compare a table with its first four diners to a table of five after one leaves.
+3. Remember whether this table has closed to new diners.

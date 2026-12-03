@@ -1,19 +1,21 @@
-# L4-03　取消一个被阻塞的生成器
+# L4-03 Cancel a blocked generator
 
-让生成器返回消息流，调用方拿到所需数据后取消。然后把生成与平方两级都改成感知 context。
+Return a stream from a generator and let the caller cancel after receiving enough values. Make both the generator and the squaring stage respect the context.
 
-## 本地任务
+## Local task
 
-Generate 和 Square 是可取消的两级流水线，每级拥有自己的输出，即使读者停止读取也需关闭退出。
+Generate and Square form a cancellable two-stage pipeline. Each owns and closes its output and must exit even if the reader stops consuming.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-03)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-03)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 卡在发送上时能否走到循环顶部检查取消？
-2. 启动两个阶段后先不给它们读者。
-3. 在实际会阻塞的边界监听 Done。
+## Hints
+
+1. Can a sender blocked mid-send reach a cancellation check at the top of its loop?
+2. Start both stages with no downstream reader.
+3. Listen to Done where the operation can actually block.

@@ -1,19 +1,21 @@
-# L6-20　分组共用容量有限的通道
+# L6-20 Groups share a passage with limited capacity
 
-同一时段只允许同类进入卫生间，容量为三。再为另一类持续排队的情况加入防饥饿策略。另做容量为五的双向绳桥变体。
+Model a bathroom with capacity three that only one group may use at a time. Add a policy to prevent starvation when the other group keeps waiting. Also try a two-way rope bridge with capacity five.
 
-## 本地任务
+## Local task
 
-Passage.Use 限同一组并发占用且人数最多 capacity。两组分别为 0 和 1，回调返回时释放。持续流量时的公平性作为扩展。
+Passage.Use admits only members of one group at a time, up to capacity. Groups are numbered 0 and 1. Release a place when the callback returns. Fairness under continuous traffic is an extension.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-20)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-20)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 当前组的名额与下一组的等待分别由什么状态表示？
-2. 让同组二人协作，再加入另一组。
-3. 先验证容量和互斥，再明确换组策略。
+## Hints
+
+1. What state represents remaining places for the current group and waiters from the next group?
+2. Have two members of one group cooperate, then add someone from the other group.
+3. Check capacity and mutual exclusion first, then define the handoff policy.

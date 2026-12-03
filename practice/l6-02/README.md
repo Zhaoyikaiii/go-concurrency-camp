@@ -1,19 +1,21 @@
-# L6-02　可尝试获取的读写锁
+# L6-02 A reader-writer lock with nonblocking acquisition
 
-从自制读写锁出发，给写者和读者分别实现立即返回的 TryWriteLock、TryReadLock。
+Extend a reader-writer lock of your own with TryWriteLock and TryReadLock. Both methods must return immediately.
 
-## 本地任务
+## Local task
 
-TryRW 的零值可用。TryRead 与 TryWrite 只尝试一次，成功者必须调用对应的释放方法。
+Make the zero value of TryRW usable. TryRead and TryWrite each make one attempt. A caller that succeeds must call the corresponding release method.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-02)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-02)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 需要把哪几种持有状态区分开？
-2. 两个读者分别退出时，每一步尝试写锁。
-3. 尝试与登记成功必须是一个不可分割的动作。
+## Hints
+
+1. Which lock ownership states do you need to distinguish?
+2. As two readers exit one at a time, try to acquire the write lock after each exit.
+3. Check availability and record successful acquisition in one indivisible step.

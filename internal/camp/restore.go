@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"concurrency.camp/internal/history"
+	"concurrency.camp/internal/i18n"
 )
 
 // Changed reports whether the restore replaced the contents of the working answer.
@@ -48,7 +49,7 @@ func restoreFrom(ctx context.Context, root string, l Lesson, lookup func() (Revi
 		return RestoreResult{}, err
 	}
 	if target.Source == nil {
-		return RestoreResult{}, fmt.Errorf("记录 #%d 没有可恢复的答案源码", target.ID)
+		return RestoreResult{}, fmt.Errorf(i18n.Text("history.restore.noSource"), target.ID)
 	}
 	if err := materializeAnswer(ctx, root, l, path); err != nil {
 		return RestoreResult{}, err

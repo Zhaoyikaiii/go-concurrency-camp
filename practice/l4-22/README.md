@@ -1,19 +1,21 @@
-# L4-22　按键限流
+# L4-22 Rate-limit by key
 
-给不同客户端独立分配配额。再做中文变体，同一个 IP 在三分钟窗口内只能成功一次。
+Give each client an independent quota. In the IP-address variant, one IP may succeed only once in a three-minute window.
 
-## 本地任务
+## Local task
 
-Limiter.Allow(key,now) 在一个窗口内每键仅成功一次，从该键上次获准时起计时。不同键独立。
+Limiter.Allow(key,now) admits each key once per window, measured from its last successful request. Keys are independent.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-22)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-22)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 查最近时间和记录新时间之间是否允许插队？
-2. 让所有请求共享同一个假时间。
-3. 给每个键的判断与更新提供单一生效点。
+## Hints
+
+1. Can another request intervene between checking and recording the last time?
+2. Give every request the same fake time.
+3. Make the check and update take effect together for each key.

@@ -1,19 +1,21 @@
-# L5-24　排查共享倒计时
+# L5-24 Diagnosing a shared countdown
 
-读者显示剩余秒数，后台 goroutine 对同一变量递减。找出读写之间缺失的同步。
+A reader displays the seconds remaining while a background goroutine decrements the same variable. Find the missing synchronization between them.
 
-## 本地任务
+## Local task
 
-Countdown 将初值和每个节拍递减后的剩余值依次发出，到 0 关闭。提前关闭 ticks 时结束。
+Countdown emits the initial value, followed by the remaining value after each tick, and closes at zero. It ends early if ticks is closed.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-24)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-24)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 读者与递减者是否需要共享一个可变整数？
-2. 手动发两个节拍，观察每次的值。
-3. 明确倒计时状态的唯一拥有者。
+## Hints
+
+1. Do the reader and the goroutine decrementing the count need to share a mutable integer?
+2. Send two ticks manually and observe each value.
+3. Make one goroutine responsible for the countdown state.

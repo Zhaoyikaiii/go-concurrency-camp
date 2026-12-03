@@ -1,19 +1,21 @@
-# L2-11　记住初始化失败
+# L2-11 Remember initialization failures
 
-实现 Lazy.Get，让首次载入产生的值与错误一起被后续调用复用。
+Implement Lazy.Get so later calls reuse both the value and the error from the first load.
 
-## 本地任务
+## Local task
 
-Lazy 接受可能失败的加载函数，返回可并发调用的 Get 闭包，首次产生的值与错误都记住。
+Lazy takes a loader that can fail and returns a concurrency-safe Get closure. Retain both the value and the error from the first call.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-11)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-11)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 错误也属于初始化的结果吗？
-2. 把加载器替换成每次都会失败的函数。
-3. 保证所有调用者在首次加载返回之后读取同一组结果。
+## Hints
+
+1. Is an error part of the initialization result?
+2. Replace the loader with one that always fails.
+3. Ensure every caller reads the same pair after the first load returns.

@@ -1,19 +1,21 @@
-# L6-12　三种原料的配对
+# L6-12 Match pairs of ingredients
 
-供应者每轮放出两种不同的原料，缺少这两种的角色才可消费。进阶版允许供应者继续投放并积累库存。
+In each round the supplier puts out two different ingredients. Only the participant who lacks those two ingredients may consume them. In the extension, the supplier can keep adding to the inventory.
 
-## 本地任务
+## Local task
 
-本地实现并发安全的原料匹配器。Offer 每次接收一种 A/B/C，尽可能消耗两种不同库存并返回拥有第三种原料的角色。无法配对时保存库存。
+Build a concurrency-safe ingredient matcher. Each Offer receives one of A, B, or C. Whenever possible, consume two different ingredients and return the participant who owns the third. Keep unmatched ingredients in stock.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-12)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-12)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 库存需要布尔标志，还是需要计数？
-2. 连续投放两份相同原料。
-3. 每次成功配对后只消耗实际使用的两份。
+## Hints
+
+1. Does the inventory need flags or counts?
+2. Offer two portions of the same ingredient in succession.
+3. After a match, consume only the two portions actually used.

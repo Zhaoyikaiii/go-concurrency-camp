@@ -1,19 +1,21 @@
-# L3-17　多时区时钟墙
+# L3-17 A wall of clocks across time zones
 
-GoPL 8.1 要求让 clockwall 同时读取多个时钟服务器，把每个地区的时间更新到自己的显示位置。
+In GoPL 8.1, clockwall reads several clock servers concurrently and updates a distinct display position for each region.
 
-## 本地任务
+## Local task
 
-Wall 并发读取各时区输入并输出带 Zone 与 Time 的 Tick，单一时区停顿时其他时区仍可更新，全部关闭后退出。
+Wall concurrently reads time-zone inputs and emits Tick values with Zone and Time. A paused zone leaves other zones free to update. Exit after all close.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-17)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-17)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 一个时区不出读数，谁还应该可以前进？
-2. 只让一个数据源更新两次。
-3. 在合并前给每条读数附上来源。
+## Hints
+
+1. If one zone stops reporting, who should still be able to proceed?
+2. Have only one source update twice.
+3. Attach the source to each reading before merging.

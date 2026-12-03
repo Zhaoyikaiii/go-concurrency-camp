@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/tutor"
 )
 
@@ -18,7 +19,7 @@ func (s session) show(l camp.Lesson, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(s.out, "%s　%s\n\n%s\n\n%s\n\n题面  %s\n我的答案  %s\n验收标准  %s\n", l.ID, l.Title, l.Goal, l.Contract, filepath.Join(l.Dir, l.BriefFile()), p, filepath.Join(l.Dir, l.TestFile()))
+	fmt.Fprintf(s.out, i18n.Text("cli.lesson.details"), l.ID, l.Title, l.Goal, l.Contract, filepath.Join(l.Dir, l.BriefFile()), p, filepath.Join(l.Dir, l.TestFile()))
 	return nil
 }
 

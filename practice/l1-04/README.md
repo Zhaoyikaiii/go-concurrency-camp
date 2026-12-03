@@ -1,19 +1,21 @@
-# L1-04　容量刚好是多少
+# L1-04 Find the exact buffer capacity
 
-在同一个 goroutine 中先发送 N 个数，再读回。改变缓冲容量，解释哪一次发送必须等待读者。
+Send N numbers from one goroutine before reading them back. Vary the buffer capacity and identify the first send that must wait for a reader.
 
-## 本地任务
+## Local task
 
-Fill 依次写入调用者提供的缓冲通道并在写完后返回。out 仍归调用者所有。
+Fill writes to the caller's buffered channel in order and returns after the final write. The caller retains ownership of out.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-04)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-04)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 哪一次写入首次超出当前空位？
-2. 在第三次写入时停止读取，然后只读走一个值。
-3. 先让缓冲区表达等待条件，另起无限后台任务会改变 Fill 的返回语义。
+## Hints
+
+1. Which write first exceeds the available space?
+2. Pause reads at the third write, then read exactly one value.
+3. Let the buffer determine when to wait. An unbounded background task changes when Fill returns.

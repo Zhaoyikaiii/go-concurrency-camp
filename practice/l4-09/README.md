@@ -1,19 +1,21 @@
-# L4-09　把取消传到请求的最深处
+# L4-09 Propagate request cancellation into storage
 
-编写调用慢存储的 HTTP handler，将请求的 context 交给存储。使存储能主动放弃工作。
+Write an HTTP handler backed by a slow store. Pass the request context to the store so it can abandon its work.
 
-## 本地任务
+## Local task
 
-Handler 把请求 context 交给 store。成功时写正文，存储返回错误且请求已取消时结束并保持正文为空。
+Handler passes the request context to store and writes the response body on success. If the store returns an error after cancellation, leave the body empty and return.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-09)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-09)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 存储收到的是请求上下文还是全新的上下文？
-2. 让假存储在 Done 上等候，再取消请求。
-3. 从 HTTP 边界一路把同一个取消关系传下去。
+## Hints
+
+1. Does the store get the request context or a new context?
+2. Have a fake store wait on Done and then cancel the request.
+3. Trace cancellation from the HTTP boundary through every call.

@@ -1,19 +1,21 @@
-# L5-18　不同大小的缓冲区共用 sync.Pool
+# L5-18 Sharing a sync.Pool across buffer sizes
 
-检查偶发的大请求和频繁的小请求共同复用 bytes.Buffer 会怎样。为大对象设置单独的归还策略。
+Examine what happens when occasional large requests and frequent small ones reuse bytes.Buffer values. Define a separate policy for returning large buffers.
 
-## 本地任务
+## Local task
 
-实现 BufferPool。Put 拒绝容量超过 max 的缓冲，返回值表示是否接纳。Get 始终交付长度 0 的可用缓冲。
+Implement BufferPool. Put rejects buffers with capacity greater than max and reports whether it accepted the buffer. Get always returns a usable buffer of length zero.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-18)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-18)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 复用的是长度还是底层容量？
-2. 向同一池交替归还很大和很小的缓冲。
-3. 把接纳策略和复用后的清理分别验证。
+## Hints
+
+1. What is retained for reuse: the length or the underlying capacity?
+2. Alternate returning very large and very small buffers to the same pool.
+3. Test the admission policy separately from resetting a buffer for reuse.

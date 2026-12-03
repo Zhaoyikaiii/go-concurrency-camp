@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 var zedLauncher = launcher{
@@ -32,10 +34,10 @@ func (localZed) Name() string { return "Zed Agent" }
 func (z localZed) OpenDraft(ctx context.Context, d Draft) error {
 	bin, err := z.executable()
 	if err != nil {
-		return fmt.Errorf("找不到 Zed 启动器 %q。请安装 Zed CLI，或设置 CAMP_AI_MODEL 使用 API 导师", z.name)
+		return fmt.Errorf(i18n.Text("ide.zed.launcherMissing"), z.name)
 	}
 	if err := exec.CommandContext(ctx, bin, draftURL(d)).Run(); err != nil {
-		return fmt.Errorf("向 Zed 投递 Agent 草稿：%w", err)
+		return fmt.Errorf(i18n.Text("ide.zed.sendDraft"), err)
 	}
 	return nil
 }

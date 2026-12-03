@@ -2,6 +2,7 @@ package ide
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -10,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"concurrency.camp/internal/i18n"
 )
 
 func useZedSSH(setting string) bool {
@@ -50,12 +53,12 @@ func (z remoteZed) OpenDraft(ctx context.Context, d Draft) error {
 
 func (z remoteZed) send(ctx context.Context, request string) error {
 	if len(request)+1 > maxRelayLine {
-		return fmt.Errorf("Zed SSH 请求超过 4 MiB")
+		return errors.New(i18n.Text("ide.zed.sshSize"))
 	}
 	dialer := net.Dialer{Timeout: 2 * time.Second}
 	conn, err := dialer.DialContext(ctx, "unix", filepath.Join(z.root, ".camp", "zed-open.sock"))
 	if err != nil {
-		return fmt.Errorf("无法连接 Zed SSH 助手，请先按 README 在本机 PowerShell 启动连接：%w", err)
+		return fmt.Errorf(i18n.Text("ide.zed.sshUnavailable"), err)
 	}
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
@@ -77,7 +80,7 @@ func (z remoteZed) send(ctx context.Context, request string) error {
 func expectForwarded(conn io.Reader) error {
 	var ack [len(forwardedReceipt)]byte
 	if _, err := io.ReadFull(conn, ack[:]); err != nil || string(ack[:]) != forwardedReceipt {
-		return fmt.Errorf("未收到 Zed SSH 助手的转发回执，请更新两端的助手并重新连接")
+		return errors.New(i18n.Text("ide.zed.sshUnconfirmed"))
 	}
 	return nil
 }

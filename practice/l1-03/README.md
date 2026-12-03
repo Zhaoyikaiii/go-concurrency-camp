@@ -1,19 +1,21 @@
-# L1-03　从 0 发到 5，然后收尾
+# L1-03 Send 0 through 5 and finish
 
-生产者依次发送六个数，消费者用 range 接收。再把输入换成空切片。
+Have a producer send six numbers in order and a consumer receive them with range. Then try an empty input slice.
 
-## 本地任务
+## Local task
 
-SendAll 把传入顺序保留到 out，最后关闭 out，由调用者启动发送 goroutine。
+SendAll writes the input values to out in order and closes out. The caller starts the sending goroutine.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-03)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-03)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 接收端如何识别空输入已经结束？
-2. 分别把空切片和包含一个 0 的切片送入程序。
-3. 在发送循环的共同出口关闭通道。
+## Hints
+
+1. How does the receiver learn that empty input has ended?
+2. Try an empty slice and then a slice containing one zero.
+3. Close the channel where both paths exit the send loop.

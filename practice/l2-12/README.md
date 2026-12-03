@@ -1,19 +1,21 @@
-# L2-12　条件满足再提款
+# L2-12 Wait until a withdrawal is possible
 
-存款者每次加 10，提款者每次需要 50。让提款者在余额不足时等待，并在醒来后重新判断。
+A depositor adds 10 at a time and a withdrawing goroutine needs 50. Wait while funds are insufficient and recheck after waking.
 
-## 本地任务
+## Local task
 
-Wallet 初始余额为 0。Deposit 存入正数，Take 在余额不足时等待，成功时一次扣除所需金额。
+Wallet starts at 0. Deposit adds a positive amount. Take waits for sufficient funds and deducts the requested amount in one operation.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-12)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-12)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 被唤醒是否保证余额一定足够？
-2. 分两次存入 40 和 10，观察提款完成时刻。
-3. 等待条件的检查和扣款需要在同一保护区内。
+## Hints
+
+1. Does waking guarantee a sufficient balance?
+2. Deposit 40 and then 10, observing when the withdrawal completes.
+3. Check the condition and deduct the balance under the same protection.

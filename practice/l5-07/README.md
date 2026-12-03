@@ -1,19 +1,21 @@
-# L5-07　等待组与满队列互等
+# L5-07 A WaitGroup and a full results channel
 
-让 worker 向无缓冲或小容量结果队列发送，主程序先 Wait 再接收。用等待关系解释为何在某些容量下会卡住。
+Workers send to an unbuffered or small results channel. The main goroutine calls Wait before receiving. Trace the dependencies that cause some capacities to deadlock.
 
-## 本地任务
+## Local task
 
-CollectWorkers 让每个 worker 把自己的 ID 送入容量 capacity 的结果队列，全部收齐后返回。允许无缓冲。
+In CollectWorkers, each worker sends its ID to a results channel of the specified capacity. Return all the results, including when capacity is zero.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-07)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-07)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 主程序在等 worker 时，谁在从结果队列里收？
-2. 把容量依次调成 0、1、2。
-3. 让收集与发送重叠，最后一个发送者结束后再封口。
+## Hints
+
+1. Who receives results while the main goroutine waits for the workers?
+2. Try capacities of 0, 1, and 2 in turn.
+3. Let collection overlap with sending. Close the channel once the last sender finishes.

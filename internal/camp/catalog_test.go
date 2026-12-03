@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"concurrency.camp/internal/i18n"
 )
 
 func TestCatalogMatchesAllIndexedExercises(t *testing.T) {
@@ -17,6 +19,20 @@ func TestCatalogMatchesAllIndexedExercises(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	settings := t.TempDir()
+	defer i18n.Load(t.TempDir())
+	for _, lang := range []string{"en", "zh-CN"} {
+		t.Run(lang, func(t *testing.T) {
+			if err := i18n.Set(settings, lang); err != nil {
+				t.Fatal(err)
+			}
+			checkIndexedExercises(t, root)
+		})
+	}
+}
+
+func checkIndexedExercises(t *testing.T, root string) {
+	t.Helper()
 	catalog, err := Load(root)
 	if err != nil {
 		t.Fatal(err)
@@ -25,9 +41,12 @@ func TestCatalogMatchesAllIndexedExercises(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	heading := regexp.MustCompile("(?m)^### (L[1-9][0-9]*-[0-9]{2,})　([^\r\n]+)")
+	heading := regexp.MustCompile("(?m)^### (L[1-9][0-9]*-[0-9]{2,})[ 　]+([^\r\n]+)")
 	expected := map[string]string{}
 	for _, file := range files {
+		if strings.HasSuffix(file, ".zh-CN.md") != (i18n.Current() == "zh-CN") {
+			continue
+		}
 		b, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -37,7 +56,11 @@ func TestCatalogMatchesAllIndexedExercises(t *testing.T) {
 				t.Errorf("duplicate %s", m[1])
 			}
 			expected[m[1]] = m[2]
-			link := "../practice/" + strings.ToLower(m[1]) + "/README.md"
+			name := "README.md"
+			if i18n.Current() == "zh-CN" {
+				name = "README.zh-CN.md"
+			}
+			link := "../practice/" + strings.ToLower(m[1]) + "/" + name
 			if !strings.Contains(string(b), "("+link+")") {
 				t.Errorf("%s has no local practice link", m[1])
 			}
@@ -47,6 +70,15 @@ func TestCatalogMatchesAllIndexedExercises(t *testing.T) {
 		t.Fatalf("catalog %d, indexed %d", len(catalog.Lessons), len(expected))
 	}
 	for _, l := range catalog.Lessons {
+		wantBrief := "README.md"
+		if i18n.Current() == "zh-CN" {
+			wantBrief = "README.zh-CN.md"
+		}
+		if l.BriefFile() != wantBrief {
+			t.Errorf("%s: expected %s, got %s", l.ID, wantBrief, l.BriefFile())
+		} else if _, err := l.VerifyReference(wantBrief); err != nil {
+			t.Error(err)
+		}
 		if expected[l.ID] != l.Title || l.Goal == "" || l.Contract == "" || len(l.Hints) != 3 {
 			t.Errorf("incomplete or unmatched lesson %s", l.ID)
 		}
@@ -103,7 +135,7 @@ func writeFile(t *testing.T, path, content string) {
 
 func TestOfflineHintUsesEvidence(t *testing.T) {
 	_, l := fixture(t)
-	for _, tc := range []struct{ log, want string }{{"panic: TODO: Next", "待实现"}, {"WARNING: DATA RACE", "调用栈"}, {"panic: test timed out", "仍在等待"}, {"[build failed]", "编译错误"}, {"got 1, want 2", "期望与实际"}} {
+	for _, tc := range []struct{ log, want string }{{"panic: TODO: Next", "unfinished function"}, {"WARNING: DATA RACE", "stack traces"}, {"panic: test timed out", "still waiting"}, {"[build failed]", "compiler error"}, {"got 1, want 2", "expected and actual"}} {
 		h := Hint(l, 2, Result{State: "red", Output: tc.log})
 		if !strings.Contains(h, tc.want) || !strings.Contains(h, l.Hints[1]) {
 			t.Errorf("hint for %q: %s", tc.log, h)

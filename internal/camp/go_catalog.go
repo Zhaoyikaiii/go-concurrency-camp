@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 var goLessonID = regexp.MustCompile(`^L[1-9][0-9]*-[0-9]{2,}$`)
@@ -24,6 +26,7 @@ func (goProvider) Discover(root string) ([]Lesson, error) {
 	}
 	lessons := make([]Lesson, 0, len(paths))
 	for _, path := range paths {
+		path = i18n.Doc(path)
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
@@ -38,22 +41,22 @@ func (goProvider) Discover(root string) ([]Lesson, error) {
 }
 
 func parseGoLesson(p string, data []byte) (Lesson, error) {
-	l := Lesson{ID: strings.ToUpper(filepath.Base(filepath.Dir(p))), Dir: filepath.Dir(p)}
+	l := Lesson{ID: strings.ToUpper(filepath.Base(filepath.Dir(p))), Dir: filepath.Dir(p), brief: filepath.Base(p)}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	prefix := "# " + l.ID + "　"
-	if !goLessonID.MatchString(l.ID) || !strings.HasPrefix(lines[0], prefix) {
-		return Lesson{}, fmt.Errorf("题面编号错误 %s", p)
+	heading := strings.Fields(lines[0])
+	if !goLessonID.MatchString(l.ID) || len(heading) < 2 || heading[0] != "#" || heading[1] != l.ID {
+		return Lesson{}, fmt.Errorf(i18n.Text("catalog.brief.invalidID"), p)
 	}
 	level, _, _ := strings.Cut(l.ID[1:], "-")
 	var err error
 	l.Tier, err = strconv.Atoi(level)
 	if err != nil {
-		return Lesson{}, fmt.Errorf("题目等级超出范围 %s", p)
+		return Lesson{}, fmt.Errorf(i18n.Text("catalog.brief.level"), p)
 	}
-	l.Title = strings.TrimSpace(strings.TrimPrefix(lines[0], prefix))
+	l.Title = strings.Join(heading[2:], " ")
 	readGoSections(&l, lines[1:])
 	if l.Title == "" || l.Goal == "" || l.Contract == "" || len(l.Hints) != 3 {
-		return Lesson{}, fmt.Errorf("题面缺少标题、目标、任务或三级提示 %s", p)
+		return Lesson{}, fmt.Errorf(i18n.Text("catalog.brief.incomplete"), p)
 	}
 	return l, nil
 }
@@ -72,9 +75,9 @@ func readGoSections(l *Lesson, lines []string) {
 		switch section {
 		case "":
 			l.Goal = strings.TrimSpace(l.Goal + " " + line)
-		case "本地任务":
+		case "Local task", "本地任务":
 			l.Contract = strings.TrimSpace(l.Contract + " " + line)
-		case "分步提示":
+		case "Hints", "分步提示":
 			if _, v, ok := strings.Cut(line, ". "); ok {
 				l.Hints = append(l.Hints, v)
 			}

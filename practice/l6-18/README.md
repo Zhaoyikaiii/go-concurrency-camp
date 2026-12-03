@@ -1,19 +1,21 @@
-# L6-18　单车到多车过山车
+# L6-18 From one roller-coaster car to several
 
-先让一辆容量 C 的车满员发车、全员下车后再装客。再允许多车同时在轨道行驶。
+Start with a car of capacity C. Dispatch it only when full and load it again only after everyone gets off. Then allow several cars on the track at once.
 
-## 本地任务
+## Local task
 
-本地模拟多车站台。Board 装满一辆车才登记它的发车顺序。Unload 只允许最早发车的车卸客，并返回该车人数；拒绝时返回 0。
+Model a station with several cars. Board records a car's departure order only when the car fills up. Unload may unload only the earliest car to depart and returns its passenger count. It returns zero if refused.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-18)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-18)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 入轨道的顺序如何影响下客？
-2. 让第二辆先申请卸客。
-3. 记录发车顺序与每辆车的单独状态。
+## Hints
+
+1. How does track entry order affect unloading?
+2. Have the second car ask to unload first.
+3. Track both the departure order and each car's state.

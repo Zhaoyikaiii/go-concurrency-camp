@@ -1,19 +1,21 @@
-# L2-04　事件计数与独立快照
+# L2-04 Count events and take independent snapshots
 
-按键累计事件，Snapshot 返回一份可由调用者修改的计数表。
+Count events by key. Snapshot returns a table of counts that the caller may modify.
 
-## 本地任务
+## Local task
 
-Stats 的零值可用，Inc 按键计数，Snapshot 返回可被调用者自由修改的独立快照。
+Stats is ready to use at its zero value. Inc increments a key. Snapshot returns an independent copy that the caller can modify freely.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-04)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-04)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 锁解除后，返回的 map 由谁拥有？
-2. 修改一个旧快照，再读取当前计数。
-3. 为快照划一段边界一致的复制区间。
+## Hints
+
+1. Who owns the returned map after the lock is released?
+2. Modify an old snapshot, then read the current counts.
+3. Keep the entire snapshot copy within a consistent interval.

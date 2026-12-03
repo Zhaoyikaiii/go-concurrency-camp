@@ -1,19 +1,21 @@
-# L6-06　由读者与写者共享资料室
+# L6-06 Readers and writers share a room
 
-设计多个读者可同时读、写者独占的协议，然后尝试在连续读流下保证已排队的写者取得机会。
+Design a protocol that allows several readers to read together and gives writers exclusive access. Then try to give a queued writer a turn even when readers keep arriving.
 
-## 本地任务
+## Local task
 
-实现 Room 的 Read、Write 回调入口。多个读者可同时执行，写者独占；在题解笔记中说明持续有读者时的公平性。
+Implement Room.Read and Room.Write to run callbacks. Readers may run concurrently and writers require exclusive access. In your solution notes, discuss fairness under a steady stream of readers.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 只用一把独占锁能满足读者并行吗？
-2. 让第二个读者在回调内放行第一个读者。
-3. 将权限授予与实际读写区间对应起来。
+## Hints
+
+1. Can a single exclusive lock let readers run concurrently?
+2. Have a second reader release the first reader from inside its callback.
+3. Match the duration of the permission to the interval in which the actual read or write occurs.

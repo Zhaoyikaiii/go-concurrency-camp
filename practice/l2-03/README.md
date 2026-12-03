@@ -1,19 +1,21 @@
-# L2-03　只增不减的最大值
+# L2-03 Maintain a monotonic maximum
 
-实现 UpdateMax。多个写者向同一对象提交候选值，读者随时能读取目前的最大值。
+Implement UpdateMax. Multiple writers submit candidates to one object and readers can retrieve the current maximum at any time.
 
-## 本地任务
+## Local task
 
-实现零值为 0 的 Max，Update 只接受更大的值，Load 可随时读取。
+Implement Max with initial value 0. Update accepts only larger values. Load can read at any time.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-03)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-03)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 看到旧值后，写回时旧值还一定是它吗？
-2. 让很多小值与一个大值竞争。
-3. 如果用 CAS，观察比较失败后应从哪个值重新开始。
+## Hints
+
+1. Will the old value you read necessarily still be current when you write?
+2. Let many small values compete with a large one.
+3. If using CAS, consider which value to start from after a comparison fails.

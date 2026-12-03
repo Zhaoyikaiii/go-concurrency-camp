@@ -1,19 +1,21 @@
-# L7-08　受限并发的文件摘要树
+# L7-08 A file digest tree with bounded concurrency
 
-将遍历、文件散列和收集拆成流水线，限制同时工作的散列器数量，允许出错时整条流水线收尾。
+Split traversal, hashing, and result collection into a pipeline. Limit the number of active hashers and allow the whole pipeline to shut down on error.
 
-## 本地任务
+## Local task
 
-Digests 用最多 limit 个并发读取处理路径，成功时返回每个路径的 MD5。limit 为正数。遇到读取错误或取消时返回错误并收回已启动的工作。读取函数由测试注入。
+Digests processes paths with at most limit concurrent reads, where limit is positive. On success it returns each path's MD5. On a read error or cancellation, return an error and wait for work already started to stop. The tests supply the reader.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-08)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-08)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 先计算单文件摘要，明确空输入。
-2. 把并发名额放在读取之前，用被阻塞的读取数测量上限。
-3. 错误路径也需要等待所有已启动的 worker 停止。
+## Hints
+
+1. Calculate one file's digest first and determine the empty-input result.
+2. Acquire a concurrency slot before reading. Measure the bound by counting blocked reads.
+3. On an error, still wait for every worker you started to stop.

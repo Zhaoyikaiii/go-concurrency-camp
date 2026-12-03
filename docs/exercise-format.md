@@ -1,50 +1,57 @@
-# 题包与评测接口
+# Exercise packs and grading
 
-## 新增一道 Go 题
+English · [Simplified Chinese](exercise-format.zh-CN.md)
 
-内置题包使用 `go/v1`。每题一个目录，例如 `practice/l8-01/`，题号为 `L8-01`，等级为 8。同一个题号在整个题库中必须唯一。把题目添加到相应的 `exercises/*.md` 章节，使用 `### L8-01　标题` 并链接到本地题面。
+## Add a Go exercise
 
-| 文件 | 用途 |
+The built-in pack uses the `go/v1` format. Give each exercise a directory such as `practice/l8-01/`, corresponding to ID `L8-01` and level 8. IDs must be unique across all packs. Add the exercise to the English and Chinese versions of the appropriate chapter under `exercises/`. Use a heading such as `### L8-01 Title` and link to the brief in the same language.
+
+| File | Contents |
 | --- | --- |
-| `README.md` | 第一行使用 `# L8-01　标题`，题号与标题之间用全角空格。接着写目标，在 `## 本地任务` 下写验收要求，在 `## 分步提示` 下写三个编号提示。可参考 [L1-01 题面](../practice/l1-01/README.md)。 |
-| `exercise.go` | 答案初始模板，提供题目接口。训练营首次打开该题时将其复制为工作答案。 |
-| `exercise_test.go` | 必需的验收测试，应当有能在正确实现上通过的 Go 测试。 |
-| 其他 `*_test.go` | 可选的额外测试或基准，逐个登记。 |
+| `README.md` | Start with `# L8-01 Title` and the goal. Put the acceptance requirements under `## Local task` and three numbered hints under `## Hints`. See [the L1-01 brief](../practice/l1-01/README.md). |
+| `README.zh-CN.md` | Use the same ID and a Chinese title, separated by a full-width space. Follow the goal with the local task and three numbered hints under the headings used in [the Chinese L1-01 brief](../practice/l1-01/README.zh-CN.md). |
+| `exercise.go` | Starter answer defining the exercise interface. The camp copies this file to the working answer when a learner first opens it. |
+| `exercise_test.go` | Required acceptance tests. They should pass for a correct implementation. |
+| Other `*_test.go` files | Optional extra tests or benchmarks. Register each file individually. |
 
-评测把工作答案、当前题已登记的材料、`practice/go.mod` 和已登记的 `practice/internal/check/` 公共辅助代码复制到临时目录，再运行 `go test`。启用竞态检测时额外传入 `-race`。评测记录关联实际送测的源码字节，测试可以读取本机用户有权访问的资源。
+The grader copies the submitted answer, registered exercise materials, `practice/go.mod`, and registered `practice/internal/check/` helpers to a temporary directory and runs `go test`. Race mode adds `-race`. The result is associated with the exact bytes submitted. Tests can access resources available to the local user.
 
-## 登记题库材料
+## Register grading material
 
-提交并审阅题面和测试后，运行以下命令。将 `<commit>` 替换为审阅过的提交。路径相对于 `practice/`。
+After committing and reviewing the briefs and tests, run the following commands. Replace `<commit>` with the reviewed revision. Paths are relative to `practice/`.
 
-```shell
-python tools/update_grading.py --commit <commit> l8-01/README.md l8-01/exercise_test.go
+```sh
+python tools/update_grading.py --commit <commit> l8-01/README.md l8-01/README.zh-CN.md l8-01/exercise_test.go
 go test ./internal/camp -run 'TestCatalogMatchesAllIndexedExercises|TestShippedGradingManifest'
 ```
 
-改动公共辅助代码或增加基准测试时，同样显式列出每个文件。脚本从指定的 Git 提交读取内容，生成按 LF 计算的 SHA-256。审阅并提交 `internal/camp/grading.sha256`，重新构建后生效。运行训练营和恢复历史均可离线进行。
+List each file explicitly when changing common helpers or adding benchmarks. The script reads files from the specified Git commit and calculates SHA-256 with LF line endings. Review and commit `internal/camp/grading.sha256`, then rebuild. Running exercises and restoring revisions works offline.
 
-## 添加其他题型
+## Add an exercise format
 
-应用在入口用 `camp.NewRegistry` 注册所支持的 `camp.ExerciseProvider` 实例，内置实现由 `camp.GoExercises()` 提供。每个 provider 负责以下四件事。
+The entry point registers supported `camp.ExerciseProvider` instances with `camp.NewRegistry`. The built-in provider is `camp.GoExercises()`. Each provider implements four operations.
 
-1. `Format` 声明带版本的类型标识、题面、可编辑答案、主测试文件名，以及是否支持竞态检测。三个文件名必须是互不相同的单个本地文件名。
-2. `MatchesRoot` 和 `Discover` 发现题包，返回题号、等级、题名、目标、验收要求、提示和题目目录。题号可包含英文字母、数字、横线和下划线。注册表统一转为大写。
-3. `VerifyReference` 验证并读取题面和测试资料，供导师和只读查看器使用。
-4. `Prepare` 接收此次提交的答案字节，校验并固定全部评测输入，返回 `Assessment`。`Digest` 随答案或评测规则变化。`Run` 执行这一份输入，返回状态、逐项结果和输出，并响应上下文取消。
+1. `Format` declares a versioned format ID, distinct local filenames for the brief, editable answer, and main test, and whether the format supports race detection.
+2. `MatchesRoot` and `Discover` identify the exercise pack and return IDs, levels, titles, goals, acceptance criteria, hints, and directories. IDs can contain letters, digits, hyphens, and underscores. The registry normalizes them to uppercase.
+3. `VerifyReference` verifies and reads briefs and test materials for the tutor and read-only viewer.
+4. `Prepare` takes the submitted bytes, verifies and fixes the grading inputs for this run, and returns an `Assessment`. Its `Digest` changes when the answer or grading rules change. `Run` executes those inputs, reports status, individual cases, and output, and respects context cancellation.
 
-`Run`、`ReadResult`、SQLite 版本记录和恢复共用同一份题目定义。扩展题型时可以参考 `internal/camp/provider_test.go`，其中的纯文本评测覆盖了发现、保存成绩、识别过期成绩和恢复版本。
+`Run`, `ReadResult`, SQLite revisions, and restores share the exercise definition. The plain-text provider in `internal/camp/provider_test.go` demonstrates discovery, saving results, detecting stale results, and restoring a revision.
 
-## 维护训练工具
+## Maintain the training tool
 
-| 代码位置 | 职责 |
+| Code | Responsibility |
 | --- | --- |
-| `internal/tui`、`internal/cli` | 终端界面、按键和命令行入口。 |
-| `internal/ide` | 打开文件和定位行列、在支持的 Agent 中打开提问草稿。 |
-| `internal/camp` | 定义题型和验收接口，管理答题工作文件和恢复操作。`main.go` 负责注册启用的题型。 |
-| `internal/history`、`internal/ent/schema` | 读写 SQLite 中的答案版本、验题结果和日志，以及对应的 Ent 模型。 |
-| `internal/tutor` | 组装经校验的学习材料，调用配置的 AI 服务。 |
+| `internal/tui`, `internal/cli` | Terminal UI, key bindings, and command-line entry points. |
+| `internal/ide` | Open files at a line and column and prepare question drafts in supported agents. |
+| `internal/camp` | Define exercise formats and grading, manage working files, and restore answers. `main.go` registers enabled formats. |
+| `internal/history`, `internal/ent/schema` | Read and write answer revisions, test results, and logs in SQLite using Ent models. |
+| `internal/tutor` | Assemble verified learning material and call the configured AI service. |
 
-在仓库根目录运行 `make test` 可测试主模块，`make check` 还会执行 `go vet ./...`。修改题目后可用 `make check-catalog` 单独核对索引和评测清单。
+Run `make test` from the repository root to test the main module. Run `make check` to run both tests and `go vet ./...`. After editing the exercise bank, `make check-catalog` checks the index and grading manifest.
 
-修改 Ent schema 后运行 `make generate`。该目标使用 Go 1.25.11 执行 `go generate ./internal/ent`，与仓库中的 Ent v0.14.5 生成代码一致。首次使用时，Go 可能需要下载该工具链。
+Run `make generate` after editing the Ent schema. This runs `go generate ./internal/ent` with Go 1.25.11, the toolchain used for the checked-in Ent v0.14.5 code. Go may download that toolchain on first use.
+
+## Translate interface text
+
+Add both translations to the `messages` map in `internal/i18n/messages.go`. Group dot-separated keys by feature, for example `history.kind.restore`. Application code looks up text with `i18n.Text("history.kind.restore")`. Preserve the corresponding Go format arguments when translating a message with placeholders.

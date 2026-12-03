@@ -1,19 +1,21 @@
-# L3-18　抓取带环的链接图
+# L3-18 Crawl a cyclic link graph
 
-将 Tour 提供的假 Fetcher 改为并发遍历，每个 URL 最多抓取一次。再按 GoPL 8.6 的要求实现以起点为 0 的最大跳数。
+Traverse the Tour's fake Fetcher concurrently and fetch each URL at most once. Then implement GoPL 8.6's maximum hop count, counting the start as depth 0.
 
-## 本地任务
+## Local task
 
-Crawl 在注入的邻接表查询上并发遍历，起点深度为 0。返回在 maxDepth 内访问的节点，每个节点最多 fetch 一次。
+Crawl traverses an injected adjacency lookup concurrently starting at depth 0. Return nodes visited within maxDepth and fetch each node at most once.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-18)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-18)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 同一节点通过较长路径先到达，会不会耗尽它的剩余深度？
-2. 画出长短两条路都到达 x、x 后还有 y 的图。
-3. 按层推进，或把发现节点与扩展剩余深度分开记录。
+## Hints
+
+1. If a longer path reaches a node first, might that use up its remaining depth?
+2. Draw two paths of different lengths to x, with y just beyond x.
+3. Advance one level at a time, or track node discovery separately from the depth remaining for expansion.

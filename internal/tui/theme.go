@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -57,19 +58,19 @@ type indicator struct {
 func outcome(state string) indicator {
 	switch state {
 	case "green", "pass":
-		return indicator{"✓", "通过", good}
+		return indicator{"✓", i18n.Text("test.status.passed"), good}
 	case "red", "fail":
-		return indicator{"×", "失败", bad}
+		return indicator{"×", i18n.Text("test.status.failed"), bad}
 	case "changed":
-		return indicator{"↻", "已改待测", warning}
+		return indicator{"↻", i18n.Text("test.status.modified"), warning}
 	case "blocked":
-		return indicator{"!", "验题受阻", stopped}
+		return indicator{"!", i18n.Text("test.status.blocked"), stopped}
 	case "skip":
-		return indicator{"–", "跳过", muted}
+		return indicator{"–", i18n.Text("test.status.skipped"), muted}
 	case "interrupted":
-		return indicator{"!", "中断", stopped}
+		return indicator{"!", i18n.Text("test.status.interrupted"), stopped}
 	default:
-		return indicator{"○", "待练", muted}
+		return indicator{"○", i18n.Text("test.status.unrun"), muted}
 	}
 }
 

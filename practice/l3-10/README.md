@@ -1,19 +1,21 @@
-# L3-10　扇出到不同速度的消费者
+# L3-10 Fan out to consumers of different speeds
 
-用不同策略把一个流分给多个输出。一种按轮次分发，一种交给当前就绪者。
+Distribute one stream among several outputs. Try round-robin distribution and distribution to whichever consumer is ready.
 
-## 本地任务
+## Local task
 
-Dispatch 将值送往两个接收端。roundRobin 为真时先左后右轮转，否则送到任一就绪者。调用者拥有输出通道。
+Dispatch sends values to two receivers. With roundRobin true, alternate starting on the left. Otherwise, send to either ready receiver. The caller owns the output channels.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-10)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-10)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 两种分发策略分别允许哪个发送分支就绪？
-2. 把一个输出设为 nil，另一个留有缓冲。
-3. 在有序分发和就绪分发中分别保留必要状态。
+## Hints
+
+1. Which send cases can each distribution policy enable?
+2. Set one output to nil and leave buffer space on the other.
+3. Track the state required by each distribution policy.

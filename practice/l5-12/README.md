@@ -1,19 +1,21 @@
-# L5-12　双重检查能否发布完整对象
+# L5-12 Can double-checked locking publish a complete object?
 
-检查自制 Once 的标志、互斥锁与初始化函数的顺序。分别分析对标志的数据竞争和提前返回。
+Inspect the order of operations on the flag, the mutex, and the initializer in a custom Once. Analyze the data race on the flag and the possibility of returning early.
 
-## 本地任务
+## Local task
 
-Once.Do 让首个 f 完整返回后才允许其他调用返回，且同一实例只运行一次 f。
+Once.Do runs f only once per instance. Other calls may return only after the first call to f has finished.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-12)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-12)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. “已经开始”能代表“初始化完成”吗？
-2. 卡住初始化的中间一步，再让第二个读者启动。
-3. 发布结束标志前先让初始化效果对读者可见。
+## Hints
+
+1. Does knowing that initialization started tell you that it finished?
+2. Pause midway through initialization, then start a second reader.
+3. Make the effects of initialization visible before publishing the completion flag.

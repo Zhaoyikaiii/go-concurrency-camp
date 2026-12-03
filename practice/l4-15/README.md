@@ -1,19 +1,21 @@
-# L4-15　给 WaitGroup 的等待加超时
+# L4-15 Add a timeout to a WaitGroup wait
 
-包装 Wait，区分任务都完成和等待超时。另说明超时之后已登记任务的生命周期。
+Wrap Wait to distinguish completion from timeout. Explain what happens to registered tasks after the wait times out.
 
-## 本地任务
+## Local task
 
-WaitFor 返回 true 表示等待组已结束，false 表示本次等待超时。原任务继续执行并最终释放辅助等待者。
+WaitFor returns true when the group finishes and false when the wait times out. The tasks continue and eventually release the helper waiter.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-15)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-15)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 超时会不会自动帮调用者完成任务？
-2. 先超时，再显式 Done。
-3. 给等待完成的通知选一个不会因调用方离开而卡住的方式。
+## Hints
+
+1. Does a timeout complete the tasks on the caller's behalf?
+2. Let the wait time out, then call Done explicitly.
+3. Signal completion in a way that still works after the caller leaves.

@@ -1,19 +1,21 @@
-# L6-05　给 channel 建一个条件变量模型
+# L6-05 Model a channel with condition variables
 
-用锁、条件变量和队列实现 Send、Receive，在正容量下支持缓冲，容量为零时进行收发交接。
+Implement Send and Receive with a lock, condition variables, and a queue. A positive capacity allows buffering. At zero capacity the sender must hand the value to a receiver.
 
-## 本地任务
+## Local task
 
-用条件变量实现整数 Channel。正容量提供 FIFO 缓冲，容量 0 时 Send 必须和一次 Receive 会合。
+Implement an integer Channel with condition variables. A positive capacity provides a FIFO buffer. At zero capacity each Send must rendezvous with a Receive.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-05)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-05)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 容量 0 时条件“队列未满”会成立吗？
-2. 只启动发送者，确认在接收者出现前不能返回。
-3. 缓冲模式和握手模式需要分别定义完成条件。
+## Hints
+
+1. Can the condition “the queue is not full” ever hold at zero capacity?
+2. Start only a sender and check that it cannot return before a receiver arrives.
+3. Define the completion condition separately for buffered operations and for a rendezvous.

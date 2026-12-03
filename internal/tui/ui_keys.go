@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -19,7 +20,7 @@ func (m *ui) key(k tea.KeyMsg) tea.Cmd {
 	if m.busy != "" {
 		if key == "esc" && m.cancel != nil {
 			m.cancel()
-			m.message = "正在取消"
+			m.message = i18n.Text("test.canceling")
 		}
 		return nil
 	}
@@ -43,7 +44,7 @@ func (m *ui) key(k tea.KeyMsg) tea.Cmd {
 
 func (m *ui) lessonKey(key string) tea.Cmd {
 	if (key == "r" || key == "]") && !m.lesson.SupportsRace() {
-		m.message = "此题只支持普通验题"
+		m.message = i18n.Text("test.race.onlyStandard")
 		return nil
 	}
 	switch key {
@@ -109,13 +110,13 @@ func (m *ui) nextHint() {
 	m.tab, m.scroll = 2, 0
 	count := len(m.lesson.Hints)
 	if count == 0 {
-		m.message = "这道题没有离线提示"
+		m.message = i18n.Text("hint.offline.unavailable")
 		return
 	}
 	m.refresh()
 	id := m.lesson.ID
 	m.hints[id] = min(count, m.hints[id]+1)
-	m.message = fmt.Sprintf("离线提示 %d/%d", m.hints[id], count)
+	m.message = fmt.Sprintf(i18n.Text("hint.offline.level"), m.hints[id], count)
 }
 
 func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
@@ -155,6 +156,8 @@ func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
 }
 func (m *ui) listKey(k string) tea.Cmd {
 	switch k {
+	case "L":
+		m.switchLanguage()
 	case "/":
 		m.editing = "search"
 		m.input = m.query

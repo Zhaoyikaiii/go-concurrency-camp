@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"io"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 // Keep the start of a trace and its final diagnostics, even for noisy exercises.
@@ -34,7 +36,7 @@ func (w *boundedLog) Write(p []byte) (int, error) {
 func (w *boundedLog) String() string {
 	middle := ""
 	if w.truncated {
-		middle = "\n…省略中间的测试输出…\n"
+		middle = i18n.Text("test.output.omitted")
 	}
 	return strings.ToValidUTF8(string(w.head)+middle+string(w.tail), "�")
 }

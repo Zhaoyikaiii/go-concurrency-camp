@@ -1,19 +1,21 @@
-# L3-07　整数流水线
+# L3-07 An integer pipeline
 
-串接生成、变换和归约三个阶段，先做平方求和，再换成筛选加映射。
+Connect generation, transformation and reduction stages. Start with a sum of squares, then introduce filtering before mapping.
 
-## 本地任务
+## Local task
 
-SquareSum 建立筛选、平方、求和流水线。evenOnly 决定是否只保留偶数。
+SquareSum builds a pipeline that filters, squares and sums. evenOnly selects whether to retain only even inputs.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-07)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-07)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 空输入时谁会先关闭输出？
-2. 把过滤器设成拒绝全部元素。
-3. 逐段标明输入端、输出端以及关闭责任。
+## Hints
+
+1. Which stage closes its output first on empty input?
+2. Set the filter to reject every element.
+3. Identify each stage's input, output and responsibility for closing.

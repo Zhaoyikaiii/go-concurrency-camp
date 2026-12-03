@@ -1,19 +1,21 @@
-# L2-01　并发计数器
+# L2-01 Concurrent counter
 
-给计数器提供 Inc 和 Value，使用互斥锁，允许许多 goroutine 同时访问。
+Provide Inc and Value on a counter protected by a mutex and allow many goroutines to access it concurrently.
 
-## 本地任务
+## Local task
 
-Counter 的零值可使用。Inc 加一，Value 可在写入同时调用。
+The zero value of Counter is ready to use. Inc increments by one. Value can be called during a write.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-01)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-01)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 所有访问保护的是同一个计数器吗？
-2. 运行 -race，对照 Inc 和 Value 两条访问路径。
-3. 让读和写遵循同一种互斥约定。
+## Hints
+
+1. Do all access paths protect the same counter?
+2. Run with -race and compare the access paths in Inc and Value.
+3. Use the same locking convention for reads and writes.

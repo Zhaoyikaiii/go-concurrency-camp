@@ -7,6 +7,7 @@ import (
 	"concurrency.camp/internal/ent"
 	"concurrency.camp/internal/ent/legacydeletion"
 	"concurrency.camp/internal/ent/revision"
+	"concurrency.camp/internal/i18n"
 )
 
 // Delete removes one lesson's revision and any source and grading output it held.
@@ -15,7 +16,7 @@ func Delete(ctx context.Context, root, lessonID string, id int) error {
 	if err != nil {
 		return err
 	}
-	missing := fmt.Errorf("题目 %s 没有编号为 %d 的记录", lessonID, id)
+	missing := fmt.Errorf(i18n.Text("history.revision.unknown"), lessonID, id)
 	if client == nil {
 		return missing
 	}

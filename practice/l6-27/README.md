@@ -1,19 +1,21 @@
-# L6-27　餐厅里的最后一位用餐者
+# L6-27 The last diner at the table
 
-离席者须避免让一名仍在用餐的人独坐。进阶版在取餐后也要和别人协调入座。
+A departing diner must avoid leaving someone who is still eating alone. In the extension, diners also coordinate taking their seats after collecting food.
 
-## 本地任务
+## Local task
 
-本地完成离席阶段。Enter 开始用餐；Finish 代表已吃完并等待离席。离席不能留下恰好一名仍在用餐的同桌独坐，已吃完的人可以一起离开。
+Implement the departure phase. Enter marks the start of a meal. Finish marks the diner as finished and waits for permission to leave. A departure must not leave a single diner eating alone. Diners who have finished may leave together.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-27)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-27)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 仍在吃与已经吃完但在陪伴，需要分开计数吗？
-2. 三人变两人可离开，之后谁要等谁？
-3. 用剩余用餐者和等待离席者共同决定放行。
+## Hints
+
+1. Do you need separate counts for people still eating and those who have finished but are waiting to keep someone company?
+2. With three diners, one may leave two behind. Who has to wait next?
+3. Use the remaining diners and the people waiting to leave to decide whom to release.

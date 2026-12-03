@@ -1,19 +1,21 @@
-# L6-28　红绿灯路口
+# L6-28 A traffic-light intersection
 
-两条路共用一个路口，初始为第一条路绿灯。用回调控制切灯与通行，仅在必要时切换。
+Two roads share an intersection. The light starts green for road one. Use callbacks to change the light and let cars pass. Switch the light only when necessary.
 
-## 本地任务
+## Local task
 
-Light 初始为道路 1 绿灯。Cross(road,turn,pass) 协调切灯和过路，仅换道路时调用 turn。
+Light starts green for road 1. Cross(road,turn,pass) coordinates changing the light and crossing. Call turn only when switching roads.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-28)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-28)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 判断灯色、切灯和进入路口之间可以被别人穿插吗？
-2. 按 1、1、2、2、1 的道路顺序测试。
-3. 先界定一次通行的完整保护区间。
+## Hints
+
+1. Could another car intervene between checking the light, changing it, and entering the intersection?
+2. Test cars from roads 1, 1, 2, 2, 1 in that order.
+3. Define the entire interval that must be protected for one crossing.

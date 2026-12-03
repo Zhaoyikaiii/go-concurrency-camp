@@ -1,19 +1,21 @@
-# L1-18　收齐并发生成的 100 个数
+# L1-18 Collect 100 concurrently generated numbers
 
-让 100 个 goroutine 各生成一个数，先让所有发送者完成，再由主程序收集，缓冲区容量取满足条件的最小值。
+Have each of 100 goroutines generate a number. Let every sender finish before main collects the results. Use the smallest buffer that permits this.
 
-## 本地任务
+## Local task
 
-FanOut 接受 n 个计算的索引函数，每个索引独立调用一次。返回容量刚好为 n 的 channel，任务全完成后关闭。
+FanOut takes n and an indexed computation. Call it independently once for each index. Return a channel with capacity exactly n and close it once every task finishes.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-18)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-18)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 如果主程序最后才开始接收，会积累多少条消息？
-2. 发送者各得到不同编号，暂停读端再观察完成数。
-3. 计算缓冲需求时，按消息数量而非不同值的数量计。
+## Hints
+
+1. How many messages can accumulate before main begins reading?
+2. Assign distinct indices to the senders, pause reads and observe the completion count.
+3. Count messages when calculating buffer capacity, including repeated values.

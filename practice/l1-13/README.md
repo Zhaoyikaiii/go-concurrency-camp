@@ -1,19 +1,21 @@
-# L1-13　尝试一次收发
+# L1-13 Attempt a single send or receive
 
-编写 TrySend 和 TryReceive。此刻无法完成就返回状态，并保留值类型的零值作为合法数据。
+Write TrySend and TryReceive. Return a status immediately if the operation cannot proceed, preserving the element type's zero value as valid data.
 
-## 本地任务
+## Local task
 
-TrySend 和 TryReceive 都立即返回。未收到业务值时 TryReceive 返回 (0,false)。
+TrySend and TryReceive return immediately. TryReceive returns (0,false) when it receives no data value.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-13)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-13)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 未就绪和收到了零值如何区分？
-2. 填满容量为 1 的通道后再写一次。
-3. 在阻塞操作之外保留一条立即返回的路径。
+## Hints
+
+1. How can you distinguish an unavailable value from a received zero?
+2. Fill a capacity-one channel and attempt one more write.
+3. Provide an immediate return path alongside the potentially blocking operation.

@@ -1,19 +1,21 @@
-# L4-06　从无限流只取 n 项
+# L4-06 Take n items from an infinite stream
 
-实现 repeatFn 和 take。前者按需调用函数，后者最多交付 n 项，调用方负责结束剩余工作。
+Implement repeatFn and take. The former calls a function on demand and the latter delivers at most n items. The caller stops any remaining work.
 
-## 本地任务
+## Local task
 
-Repeat 连续调用 fn 产生值，Take 最多交付 n 个值；调用者在拿够后显式取消上游。
+Repeat calls fn repeatedly to produce values. Take delivers at most n values. The caller explicitly cancels upstream after collecting enough.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 拿够三条后，谁知道上游还在生产？
-2. 先对永不来值的输入取零项。
-3. 分别定义下游停止消费和上游停止生成的时刻。
+## Hints
+
+1. Who knows the producer is still working after three items arrive?
+2. Take zero items from an input that never produces a value.
+3. Identify when downstream consumption ends and when upstream generation stops.

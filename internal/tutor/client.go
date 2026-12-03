@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 func (t Client) complete(ctx context.Context, messages []Message) (string, error) {
@@ -29,11 +31,11 @@ func (t Client) complete(ctx context.Context, messages []Message) (string, error
 	}
 	resp, err := t.httpClient.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("连接 AI 服务：%w", err)
+		return "", fmt.Errorf(i18n.Text("tutor.api.connect"), err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("AI 服务返回 HTTP %d，请检查地址、模型与凭据", resp.StatusCode)
+		return "", fmt.Errorf(i18n.Text("tutor.api.status"), resp.StatusCode)
 	}
 	var parsed struct {
 		Choices []struct {
@@ -41,10 +43,10 @@ func (t Client) complete(ctx context.Context, messages []Message) (string, error
 		} `json:"choices"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 256*1024)).Decode(&parsed); err != nil {
-		return "", fmt.Errorf("读取 AI 回复：%w", err)
+		return "", fmt.Errorf(i18n.Text("tutor.api.read"), err)
 	}
 	if len(parsed.Choices) == 0 || strings.TrimSpace(parsed.Choices[0].Message.Content) == "" {
-		return "", errors.New("AI 服务返回了空回复")
+		return "", errors.New(i18n.Text("tutor.api.empty"))
 	}
 	return clipped(strings.TrimSpace(parsed.Choices[0].Message.Content), 8000), nil
 }

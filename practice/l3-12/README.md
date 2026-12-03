@@ -1,19 +1,21 @@
-# L3-12　分批并行计算
+# L3-12 Compute in parallel batches
 
-将输入划成定长批次。批内并行，等整批完成再启动下一批。
+Divide the input into fixed-size batches. Process a batch in parallel and wait for it to finish before starting the next.
 
-## 本地任务
+## Local task
 
-Batches 每批最多 n 项，批内并行。整批都结束后才能开始下一批，并按输入顺序交付结果。
+Batches processes at most n items per batch in parallel. Finish the whole batch before starting another and deliver results in input order.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-12)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-12)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 有一个初始任务慢下来，下一批何时允许开始？
-2. 用五项工作和批大小二查看最后一批。
-3. 每批需要自己的完成边界。
+## Hints
+
+1. If an initial task slows down, when can the next batch start?
+2. Use five jobs and a batch size of two to inspect the final batch.
+3. Give each batch its own completion boundary.

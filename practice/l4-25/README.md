@@ -1,19 +1,21 @@
-# L4-25　按数量或等待时间攒批
+# L4-25 Batch by size or elapsed time
 
-满 size 项立即发送一批，从本批第一项开始计时，超时则发送不足一批的项目。
+Send a batch as soon as it reaches size. Start the timer with its first item and flush a partial batch when time runs out.
 
-## 本地任务
+## Local task
 
-Batch 从每批首项起计时，满 n 项、超时或输入关闭时输出非空批，ctx 取消时结束。
+Batch starts a timer with the first item of each batch. Emit a nonempty batch on reaching n items, timeout, or input closure. Stop on ctx cancellation.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-25)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-25)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 这一批的时钟从哪条消息开始？
-2. 空闲一小时后只送一项，观察何时结批。
-3. 输出后重置计时和切片所有权，避免下一批覆盖上一批。
+## Hints
+
+1. Which message starts the clock for this batch?
+2. After an hour of idle time, send one item and observe when its batch closes.
+3. Reset the timer and give the emitted slice independent storage before building the next batch.

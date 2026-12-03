@@ -1,19 +1,21 @@
-# L5-05　复制已经加锁的结构体
+# L5-05 Copying a struct with a locked mutex
 
-阅读包含计数器和嵌入 Mutex 的结构体，预测按值复制后再 Lock 的结果。
+Consider a struct that contains a counter and an embedded Mutex. Predict what happens when it is copied by value and Lock is called on the copy.
 
-## 本地任务
+## Local task
 
-CounterHandle 可以按值复制。由 NewHandle 创建的所有副本应共享同一份计数和同步状态。
+CounterHandle can be copied by value. All copies of a handle created by NewHandle must share both the count and its synchronization state.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-05)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-05)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 复制句柄时究竟复制了锁还是共享状态的引用？
-2. 先加一次再复制，然后从两个副本分别更新。
-3. 让数据和保护它的锁具有相同的共享范围。
+## Hints
+
+1. What gets copied with the handle: the lock or a reference to shared state?
+2. Increment once, copy the handle, then update the count through both copies.
+3. Give the data and the lock that protects it the same sharing scope.

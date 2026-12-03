@@ -1,19 +1,21 @@
-# L4-23　漏桶与过载
+# L4-23 Handle overload with a leaky bucket
 
-实现定速处理的有界队列。在短时间收到大量请求时，明确排队容量和溢出返回值。
+Implement a bounded queue that drains at a fixed rate. Define its capacity and the return value for an overflowing burst.
 
-## 本地任务
+## Local task
 
-Leaky 使用外部 ticks 驱动按节拍出队。Offer 满时返回 false，每个节拍至多处理一项，Close 终止后台工作。
+Leaky uses external ticks to drain the queue. Offer returns false when full. Process at most one item per tick. Close stops background work.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-23)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-23)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 有空位和有出队节拍是同一条件吗？
-2. 先不发送任何节拍，连续提交三项。
-3. 把接纳策略和实际处理速度分别测试。
+## Hints
+
+1. Is having room in the queue the same as having a tick to drain it?
+2. Submit three items before sending any ticks.
+3. Test admission separately from processing rate.

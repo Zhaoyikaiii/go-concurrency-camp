@@ -1,19 +1,21 @@
-# L6-11　拼出一分子水
+# L6-11 Assemble a water molecule
 
-两类 goroutine 分别调用氢、氧回调。每组三个回调必须恰好配成一个水分子。
+Two kinds of goroutines run hydrogen and oxygen callbacks. Each group of three callbacks must form exactly one water molecule.
 
-## 本地任务
+## Local task
 
-Water 的 H 与 O 方法分别提交一个原子回调。任意连续三个输出必须恰好有两个 H 和一个 O。
+Water.H and Water.O each submit a callback for one atom. Each group of three consecutive outputs must contain exactly two H and one O.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-11)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-11)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 何时可以发放下一分子的第一张许可？
-2. 先让所有氧到达，再加入氢。
-3. 同时处理配比和组与组之间的边界。
+## Hints
+
+1. When can you issue the first permit for the next molecule?
+2. Let all the oxygen atoms arrive before adding hydrogen.
+3. Enforce both the ratio within a group and the boundary between groups.

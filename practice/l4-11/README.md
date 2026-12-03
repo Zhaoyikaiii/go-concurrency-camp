@@ -1,19 +1,21 @@
-# L4-11　分片查找，命中就停
+# L4-11 Stop a partitioned search on the first match
 
-把一个无序整数切片划分给多个 goroutine，同时监听总超时和命中信号。
+Divide an unsorted slice of integers among goroutines. Watch both the overall timeout and the signal that a match was found.
 
-## 本地任务
+## Local task
 
-Find 分片查找 target，n>=1。命中返回 true，正常查完返回 false，已取消的 context 返回其错误。
+Find searches partitions for target with n>=1. Return true on a match, false on normal exhaustion, and the context error on cancellation.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-11)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-11)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 哪个事件能让所有查找者一起退出？
-2. 把命中值放在末片，再试一次调用前已取消。
-3. 分别表示找到、查完、外部取消三种结局。
+## Hints
+
+1. What event can stop all the searchers?
+2. Place the target in the last partition, then try a context cancelled before the call.
+3. Distinguish finding a match, exhausting the input, and external cancellation.

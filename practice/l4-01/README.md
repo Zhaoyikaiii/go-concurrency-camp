@@ -1,19 +1,21 @@
-# L4-01　给接收操作加期限
+# L4-01 Set a deadline for receiving
 
-实现带超时的接收，再写一个连续接收直到绝对截止时间的版本。
+Implement a receive with a timeout, then receive repeatedly until an absolute deadline.
 
-## 本地任务
+## Local task
 
-ReceiveUntil 收取输入直到 channel 关闭或绝对截止时间到达。持续来值不会延长期限。
+ReceiveUntil collects input until the channel closes or the absolute deadline expires. Incoming values do not extend the deadline.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-01)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-01)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 期限属于每个值还是整次调用？
-2. 在截止前两次发值，检查返回时刻。
-3. 从同一个绝对时刻计算剩余预算。
+## Hints
+
+1. Does the deadline apply to each value or the whole call?
+2. Send twice before the deadline and check when the call returns.
+3. Calculate the remaining time from the same absolute deadline.

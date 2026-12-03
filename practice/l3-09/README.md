@@ -1,19 +1,21 @@
-# L3-09　多路汇入一个出口
+# L3-09 Merge multiple inputs into one output
 
-实现 Merge，把任意多个输入 channel 的消息转发到一个输出。所有输入结束后才能关闭输出。
+Implement Merge to forward messages from any number of input channels to one output. Close the output after every input ends.
 
-## 本地任务
+## Local task
 
-Merge 同时转发所有输入，保留每个输入内部的顺序。全部耗尽后关闭输出，支持零个输入。
+Merge forwards all inputs concurrently, retaining order within each input. Close the output when all are drained. Support zero inputs.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-09)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-09)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 慢的第一路是否会挡住已就绪的第二路？
-2. 只向最后一个输入发送，其他输入保持打开。
-3. 多名转发者共用出口时需要单一的关闭者。
+## Hints
+
+1. Can a slow first input block a ready second input?
+2. Send only on the last input and leave the others open.
+3. When several forwarders share an output, designate one closer.

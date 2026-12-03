@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -79,10 +80,10 @@ func (m *ui) previewRevision(id int) {
 	}
 	body := string(r.Source)
 	if r.Source == nil {
-		body = "这条记录没有保存答案源码。"
+		body = i18n.Text("history.preview.noSource")
 	}
 	if r.Result != nil {
-		body += "\n\n验题输出\n" + r.Result.Output
+		body += i18n.Text("history.preview.output") + r.Result.Output
 	}
 	m.reader = &lessonReader{title: camp.RevisionSummary(r), text: body}
 	m.message = ""
@@ -139,26 +140,26 @@ func (m *ui) panelKey(key string) tea.Cmd {
 func (m *ui) panelView() ([]string, string) {
 	h := m.versions
 	lines := []string{m.lesson.ID + "   " + m.lesson.Title}
-	footer := "↑↓ 滚动  Esc 返回"
+	footer := i18n.Text("navigation.scrollBack")
 	if r := m.reader; r != nil {
-		lines = append(lines, r.title+"（只读）", "")
+		lines = append(lines, r.title+i18n.Text("navigation.readOnly"), "")
 		body := m.wrap(r.text)
 		start := min(r.scroll, max(0, len(body)-m.visible()))
 		lines = append(lines, body[start:min(len(body), start+m.visible())]...)
 		if h != nil {
-			footer = "r 恢复此版  d 删除  i 恢复初始  e 打开工作文件  ↑↓ 滚动  Esc 返回历史"
+			footer = i18n.Text("history.preview.keys")
 		}
 	} else {
-		lines = append(lines, "答题历史", "")
+		lines = append(lines, i18n.Text("history.title"), "")
 		if len(h.rows) == 0 {
-			lines = append(lines, m.wrap("还没有答题记录。返回后按 s 保存答案，或按 t 验题。")...)
-			footer = "i 恢复初始  e 打开工作文件  Esc 返回"
+			lines = append(lines, m.wrap(i18n.Text("history.emptyHelp"))...)
+			footer = i18n.Text("history.emptyKeys")
 		} else {
 			start := h.pageStart(m.visible())
 			for i := start; i < min(len(h.rows), start+m.visible()); i++ {
 				lines = append(lines, h.rowText(i))
 			}
-			footer = "r 恢复此版  d 删除  i 恢复初始  e 打开工作文件  Enter 查看  ↑↓/单击选版本  Esc 返回"
+			footer = i18n.Text("history.list.keys")
 		}
 	}
 	return lines, footer

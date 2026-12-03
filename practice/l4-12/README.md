@@ -1,19 +1,21 @@
-# L4-12　最先返回的镜像请求
+# L4-12 Race mirror requests
 
-并发访问多个镜像，取最先返回的结果并取消其余请求。另做双站点竞速，加上全局超时。
+Contact several mirrors concurrently, take the first result, and cancel the other requests. Also race two sites under a shared timeout.
 
-## 本地任务
+## Local task
 
-Fastest 启动所有镜像查询，返回最先完成的值，同时取消其他接受 context 的调用。空列表或父 context 取消返回错误。
+Fastest starts every mirror query, returns the first value to finish, and cancels the other context-aware calls. An empty list or cancelled parent context returns an error.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-12)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-12)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 一个返回值能使其他请求放弃什么工作？
-2. 让快端先确认慢端已经启动。
-3. 为本轮镜像查询派生共同的取消信号。
+## Hints
+
+1. What work can the remaining requests abandon once a result arrives?
+2. Have the fast site wait until the slow site has started.
+3. Derive one cancellation signal for this group of mirror queries.

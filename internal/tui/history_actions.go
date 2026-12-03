@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 )
 
 func (m *ui) restoreInitialAnswer() {
@@ -12,11 +13,11 @@ func (m *ui) restoreInitialAnswer() {
 		m.message = err.Error()
 		return
 	}
-	status := "磁盘答案已是初始答案"
+	status := i18n.Text("history.restore.alreadyInitial")
 	if result.Changed {
-		status = fmt.Sprintf("已恢复初始答案，记录 #%d", result.Revision.ID)
+		status = fmt.Sprintf(i18n.Text("history.restore.initial"), result.Revision.ID)
 	}
-	status += "　" + displayLocation(m.lessonLocation(m.lesson.AnswerFile()), m.cwd)
+	status += "  " + displayLocation(m.lessonLocation(m.lesson.AnswerFile()), m.cwd)
 	if m.versions != nil {
 		m.refreshHistory(status, 0)
 		return
@@ -32,9 +33,9 @@ func (m *ui) restoreHistoryVersion(id int) {
 		return
 	}
 	path := displayLocation(m.lessonLocation(m.lesson.AnswerFile()), m.cwd)
-	status := fmt.Sprintf("磁盘答案已与 #%d 相同　%s", id, path)
+	status := fmt.Sprintf(i18n.Text("history.restore.identical"), id, path)
 	if result.Changed {
-		status = fmt.Sprintf("已从 #%d 恢复为 #%d　%s", id, result.Revision.ID, path)
+		status = fmt.Sprintf(i18n.Text("history.restore.success"), id, result.Revision.ID, path)
 	}
 	if result.Revision.ID == id {
 		m.refresh()
@@ -49,14 +50,14 @@ func (m *ui) deleteHistoryVersion(id int) {
 		m.message = err.Error()
 		return
 	}
-	m.refreshHistory(fmt.Sprintf("已删除记录 #%d", id), m.versions.index)
+	m.refreshHistory(fmt.Sprintf(i18n.Text("history.delete.success"), id), m.versions.index)
 }
 
 func (m *ui) refreshHistory(status string, selected int) {
 	m.refresh()
 	m.openAnswerHistory()
 	if m.message != "" {
-		m.message = status + "　" + m.message
+		m.message = status + "  " + m.message
 		return
 	}
 	m.versions.index = max(0, min(selected, len(m.versions.rows)-1))

@@ -1,19 +1,21 @@
-# L3-27　并行映射再归约
+# L3-27 Map in parallel and reduce
 
-将输入分给 N 个 worker 执行 map，再用给定函数从初始值累积成单个结果。
+Distribute input among N workers to apply a map operation. Use the supplied reduction function to accumulate a single result from an initial value.
 
-## 本地任务
+## Local task
 
-MapReduce 用 n>=1 个 worker 运行 mapper，然后把所有结果与初始整数相加。
+MapReduce runs mapper with n>=1 workers, then adds every result to the initial integer.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-27)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-27)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 初始值应在每个 worker 里加一次还是总共一次？
-2. 给空输入提供非零初始值。
-3. 让局部计算与全局归约分别拥有数据。
+## Hints
+
+1. Should each worker add the initial value, or should it be added only once overall?
+2. Give empty input a nonzero initial value.
+3. Give local computation and global reduction separate ownership of their data.

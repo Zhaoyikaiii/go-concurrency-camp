@@ -1,19 +1,21 @@
-# L5-13　意外共享的错误变量
+# L5-13 An accidentally shared error variable
 
-从官方竞态检测文档的文件写入例子出发，找出两个 goroutine 对同一 err 的操作，重写各自的错误路径。
+In the file-writing example from the Go race detector documentation, find both goroutines' accesses to the same err variable. Rewrite each error-handling path.
 
-## 本地任务
+## Local task
 
-WriteBoth 并发写入两个 io.Writer，对每个返回独立的错误，保持输入顺序。
+WriteBoth writes concurrently to two io.Writer values. Return a separate error for each writer, in input order.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-13)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-13)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 闭包里的 err 属于哪次写入？
-2. 使两次写入逆序完成，并返回不同错误。
-3. 为每项工作保留独立的局部结果。
+## Hints
+
+1. Which write owns the err used inside the closure?
+2. Make the two writes finish in reverse order and return different errors.
+3. Keep a separate local result for each operation.

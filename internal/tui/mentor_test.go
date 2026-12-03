@@ -34,7 +34,7 @@ func TestMentorCopiesThePreviewAndDeliversTheSameDraft(t *testing.T) {
 		t.Fatal("copy did not use the preview or unexpectedly opened the IDE")
 	}
 	m.Update(press(m, "a")())
-	if agent.draft.Prompt() != copied || !strings.Contains(m.message, "草稿") {
+	if agent.draft.Prompt() != copied || !strings.Contains(m.message, "draft") {
 		t.Fatal("dispatched draft differs from the clipboard", m.message)
 	}
 	special(m, tea.KeyEsc)
@@ -43,7 +43,7 @@ func TestMentorCopiesThePreviewAndDeliversTheSameDraft(t *testing.T) {
 	}
 	special(m, tea.KeyTab)
 	special(m, tea.KeyTab)
-	if !strings.Contains(m.View(), "复制提示词") {
+	if !strings.Contains(m.View(), "Copy prompt") {
 		t.Fatal("missing copy shortcut on the teaching tab", m.View())
 	}
 	m.Update(press(m, "c")())
@@ -75,7 +75,7 @@ func TestMentorFileTargetAndUnidentifiedTerminal(t *testing.T) {
 	}
 	m.ide = ide.Services{}
 	press(m, "a")
-	if !strings.Contains(m.message, "CAMP_EDITOR") || !strings.Contains(m.View(), "复制提示词") {
+	if !strings.Contains(m.message, "CAMP_EDITOR") || !strings.Contains(m.View(), "Copy prompt") {
 		t.Fatal(m.View())
 	}
 	m.copyPrompt = func(context.Context, string) (string, error) {

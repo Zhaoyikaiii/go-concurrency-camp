@@ -1,19 +1,21 @@
-# L7-03　聊天室的成员与昵称
+# L7-03 Chat room membership and nicknames
 
-给聊天服务器加入成员名册和登录昵称。处理用户进入、发言、离开与重复查询。
+Add a membership roster and login nicknames to the chat server. Handle arrivals, messages, departures, and repeated queries.
 
-## 本地任务
+## Local task
 
-零值 Chat 可用。Join 注册唯一昵称并返回加入后的有序名册，Say 把在线成员的发言格式化为“昵称: 消息”，Leave 注销成员，Roster 返回有序快照。
+Make the zero value of Chat usable. Join registers a unique nickname and returns the sorted roster after entry. Say formats an online member's message as “nickname: message”. Leave removes the member and Roster returns a sorted snapshot.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-03)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-03)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 区分成员身份和一次发言。
-2. 构建名册时取同一时刻的快照，再按昵称排序。
-3. 检查重名判断和登记是否放在一个不可分割的操作内。
+## Hints
+
+1. Distinguish membership from an individual message.
+2. Take a roster snapshot at one instant, then sort it by nickname.
+3. Check that testing a nickname for uniqueness and registering it form one indivisible operation.

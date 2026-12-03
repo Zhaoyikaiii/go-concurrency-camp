@@ -1,19 +1,21 @@
-# L1-09　三个回调按序执行
+# L1-09 Run three callbacks in order
 
-分别从三个 goroutine 调用 first、second、third。设计协调方式，无论先启动谁都按指定顺序执行回调。
+Call first, second and third from separate goroutines. Coordinate them so their callbacks run in that order regardless of startup order.
 
-## 本地任务
+## Local task
 
-NewOrder 返回三个方法可并发调用的协调器。每个方法在前序回调完成后才执行自己的回调，每场每种角色各调用一次。
+NewOrder returns a coordinator with three methods that may be called concurrently. Each runs its callback after the preceding callback finishes. Each role is called once per round.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-09)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-09)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 哪个事件说明前一步的回调已经执行完？
-2. 先启动第三个方法，验证它此刻不能写日志。
-3. 为相邻步骤传递完成通知。
+## Hints
+
+1. Which event marks completion of the preceding callback?
+2. Start the third method first and check that it cannot log anything yet.
+3. Pass a completion notification between each pair of adjacent steps.

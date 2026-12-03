@@ -1,19 +1,21 @@
-# L2-20　两端排队配成舞伴
+# L2-20 Pair dance partners from two queues
 
-用两个等待队列配对领舞与跟舞。每人只能入场一次，缺少另一种角色时等待。
+Pair leaders and followers from two waiting queues. Each person enters once and waits while no opposite role is available.
 
-## 本地任务
+## Local task
 
-Dance.Match(kind) 等到一个相反角色，双方才返回。kind 为 0 或 1，每次调用只配一对。
+Dance.Match(kind) waits for an opposite role before both return. kind is 0 or 1. Each call participates in one pair.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-20)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-20)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 某一方来了三人时可以发放几张入场券？
-2. 先只安排同类，再逐个加入另一类。
-3. 为每个配对只消耗两边各一名等待者。
+## Hints
+
+1. How many admission tickets can you issue if three people of just one role have arrived?
+2. Schedule only one role first, then add opposite roles one at a time.
+3. Consume exactly one waiter from each side per pair.

@@ -1,19 +1,21 @@
-# L6-25　公交到站时封闭本轮队列
+# L6-25 Close a bus queue when the bus arrives
 
-一班车最多载 50 人。到站时已经等候的人可上车，开始登车后到达的人留给下一班。
+A bus carries at most 50 people. Only passengers waiting at arrival may board. Anyone arriving after boarding starts must wait for the next bus.
 
-## 本地任务
+## Local task
 
-Stop.Arrive 登记乘客。Board(capacity, board) 在车辆到站时截取一批已经等待的乘客，依次回调；登车期间来的乘客留给下次。
+Stop.Arrive registers a passenger. On arrival, Board(capacity, board) selects a batch of waiting passengers and calls board for each in order. Passengers arriving during boarding wait for the next bus.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-25)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-25)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 登车回调运行时排队的人，属于哪一班？
-2. 让第一个登车回调中再加入一名乘客。
-3. 在一个确定的到站时刻划定本班名单。
+## Hints
+
+1. Which bus serves someone who joins the queue during a boarding callback?
+2. Add another passenger from the first boarding callback.
+3. Fix the passenger list at a well-defined arrival instant.

@@ -59,7 +59,7 @@ func TestTUILinksRespectScrollingAndSelectedRun(t *testing.T) {
 				t.Fatalf("e did not open the working answer: %#v, %s", loc, m.message)
 			}
 		} else {
-			if loc.Path != filepath.Join(l.Dir, f.name) || cmd != nil || m.reader == nil || !strings.Contains(m.View(), "只读") {
+			if loc.Path != filepath.Join(l.Dir, f.name) || cmd != nil || m.reader == nil || !strings.Contains(m.View(), "read-only") {
 				t.Fatalf("key %s did not show a read-only file: %s", f.key, m.View())
 			}
 			special(m, tea.KeyEsc)
@@ -131,7 +131,7 @@ func TestTamperedTestIsRejectedByTheReadonlyViewer(t *testing.T) {
 	m := newUI(context.Background(), c, c.Root)
 	m.open(l)
 	writeFile(t, filepath.Join(l.Dir, l.TestFile()), "package exercise\n")
-	if cmd := press(m, "v"); cmd != nil || m.reader != nil || !strings.Contains(m.message, "已被修改") {
+	if cmd := press(m, "v"); cmd != nil || m.reader != nil || !strings.Contains(m.message, l.TestFile()) {
 		t.Fatalf("modified test opened or missing verification error: %s", m.message)
 	}
 }

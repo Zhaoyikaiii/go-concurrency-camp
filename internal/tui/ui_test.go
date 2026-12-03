@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	"concurrency.camp/internal/tutor"
 	tea "github.com/charmbracelet/bubbletea"
@@ -25,6 +26,35 @@ func special(m *ui, key tea.KeyType) tea.Cmd {
 	_, cmd := m.Update(tea.KeyMsg{Type: key})
 	return cmd
 }
+
+func TestLanguageShortcutReloadsCatalogAndBrief(t *testing.T) {
+	c, l := fixture(t)
+	t.Cleanup(func() {
+		if err := i18n.Set(c.Root, "en"); err != nil {
+			t.Error(err)
+		}
+	})
+	m := newUI(t.Context(), c, c.Root)
+	if view := camp.Plain(m.View()); !strings.Contains(view, "Exercise catalog") || !strings.Contains(view, "L Language") {
+		t.Fatal(m.View())
+	}
+	press(m, "L")
+	if len(m.rows) != 1 || m.rows[0].ID != l.ID || m.rows[0].Title == l.Title || !strings.Contains(m.View(), "练习题库") {
+		t.Fatal(m.View())
+	}
+	special(m, tea.KeyEnter)
+	press(m, "o")
+	if m.reader == nil || m.reader.title != "README.zh-CN.md" || !strings.Contains(m.reader.text, m.lesson.Title) {
+		t.Fatal(m.View())
+	}
+	special(m, tea.KeyEsc)
+	special(m, tea.KeyEsc)
+	press(m, "L")
+	if m.rows[0].Title != l.Title || !strings.Contains(m.View(), "Exercise catalog") {
+		t.Fatal(m.View())
+	}
+}
+
 func TestLessonNavigationAndHints(t *testing.T) {
 	t.Setenv("CAMP_AI_MODEL", "")
 	c, l := fixture(t)
@@ -84,12 +114,12 @@ func TestLessonNavigationAndHints(t *testing.T) {
 	}
 	writeFile(t, workfile, "package exercise\n")
 	special(m, tea.KeyEsc)
-	if m.results[0].State != "changed" || !strings.Contains(m.View(), "已改待测") {
+	if m.results[0].State != "changed" || !strings.Contains(m.View(), "Modified") {
 		t.Fatal(m.View())
 	}
 	special(m, tea.KeyEnter)
 	press(m, "a")
-	if m.mentor == nil || !strings.Contains(m.View(), "复制提示词") {
+	if m.mentor == nil || !strings.Contains(m.View(), "Copy prompt") {
 		t.Fatal("missing mentor page", m.View())
 	}
 	press(m, "e")
@@ -160,7 +190,7 @@ func TestTutorConversationStaysWithItsLesson(t *testing.T) {
 	if err := json.Unmarshal([]byte(first.Messages[1].Content), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload["题号"] != l.ID || !strings.Contains(payload["实现"].(string), "answer for l1-01") || !strings.Contains(payload["测试"].(string), "TestTwoSequences") || payload["学员问题"] != "第一问" {
+	if payload["lesson_id"] != l.ID || !strings.Contains(payload["implementation"].(string), "answer for l1-01") || !strings.Contains(payload["tests"].(string), "TestTwoSequences") || payload["question"] != "第一问" {
 		t.Fatalf("bad lesson payload %v", payload)
 	}
 	second := ask("继续问")
@@ -200,7 +230,7 @@ func TestHistoryRestoreFromPreviewPreservesWork(t *testing.T) {
 		t.Fatal("missing persisted history", m.View())
 	}
 	special(m, tea.KeyEnter)
-	if !strings.Contains(m.View(), "first answer") || !strings.Contains(m.View(), "只读") {
+	if !strings.Contains(m.View(), "first answer") || !strings.Contains(m.View(), "read-only") {
 		t.Fatal(m.View())
 	}
 	press(m, "r")
@@ -239,7 +269,7 @@ func TestHistoryShowsSourceAndOutputFromTheSameRun(t *testing.T) {
 	m := newUI(ctx, c, c.Root)
 	m.open(l)
 	press(m, "l")
-	if !strings.Contains(m.View(), "验题") || !strings.Contains(m.View(), "红灯") {
+	if !strings.Contains(m.View(), camp.RevisionSummary(m.versions.rows[0])) || m.versions.rows[0].Result == nil || m.versions.rows[0].Result.State != "red" {
 		t.Fatal(m.View())
 	}
 	special(m, tea.KeyEnter)
@@ -275,7 +305,7 @@ func TestAgentReceivesLessonSnapshots(t *testing.T) {
 		t.Fatal(m.View())
 	}
 	m.Update(cmd())
-	if agent.draft.LessonID != l.ID || agent.draft.Question != "如何验证？" || !strings.Contains(m.message, "已请求") {
+	if agent.draft.LessonID != l.ID || agent.draft.Question != "如何验证？" || !strings.Contains(m.message, "Requested") {
 		t.Fatal("incorrect draft or dispatch feedback", agent.draft, m.message)
 	}
 	for i, want := range []string{l.ID, "answer for l1-01", "TestTwoSequences"} {

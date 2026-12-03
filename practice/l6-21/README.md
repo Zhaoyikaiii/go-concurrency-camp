@@ -1,19 +1,21 @@
-# L6-21　按多数切换通行组
+# L6-21 Give passage to the majority
 
-两组共享一条路径，同组可以共用。等待一方占多数时，关闭当前组的入口，排空后交接。
+Two groups share a path that several members of one group can use together. When the waiting side becomes the majority, close admission for the current side, drain the path, and hand it over.
 
-## 本地任务
+## Local task
 
-本地实现按多数交接的门。Queue 登记等待；TryEnter 只处理已排队者。当前组在场时，若对方等待数超过本组在场及等待总数，就停止本组的新入场。排空后人数多的一方先入场。
+Implement a gate that hands off to the majority. Queue registers a waiter and TryEnter serves only registered waiters. While one group is inside, stop admitting it if the other group's waiters outnumber its occupants and waiters combined. Once empty, admit the larger waiting group first.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-21)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-21)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 停止新入场和让新组马上入场之间还要等什么？
-2. 让等待方人数刚刚反超。
-3. 换组过程中要保留一个排空阶段。
+## Hints
+
+1. After stopping admissions, what must happen before the new group can enter?
+2. Make the waiting side outnumber the current side by just one.
+3. Keep an explicit draining phase during the handoff.

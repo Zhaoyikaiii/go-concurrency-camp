@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "internal/camp/grading.sha256"
 MATERIAL = re.compile(
     r"go\.mod|internal/check/[\w-]+\.go|"
-    r"l[1-9][0-9]*-[0-9]{2,}/(?:README\.md|[\w-]+_test\.go)"
+    r"l[1-9][0-9]*-[0-9]{2,}/(?:README(?:\.zh-CN)?\.md|[\w-]+_test\.go)"
 )
 
 

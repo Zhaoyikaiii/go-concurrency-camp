@@ -1,19 +1,21 @@
-# L7-20　多个机器人共享一个房间
+# L7-20 Multiple robots in one room
 
-完成 Exercism Go 的第 2、3 步。让房间与机器人分别运行，通过 channel 报告移动、碰撞、日志和最终位置。
+Complete steps 2 and 3 of the Exercism Go exercise. Run the room and robots separately and use channels to report moves, collisions, logs, and final positions.
 
-## 本地任务
+## Local task
 
-Room 是宽×高的方格。Add 把唯一名称放到合法空位，Move 将机器人移动一个单位（上下左右）并原子检查边界与占用。Position 返回位置和是否存在。
+Room is a rectangular grid of the given width and height. Add places a uniquely named robot in a valid empty square. Move advances one orthogonal step and atomically checks bounds and occupancy. Position returns a robot's location and whether it exists.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-20)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-20)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 把移动写成读取旧位置、验证目标、提交两个占用变化。
-2. 两台机器人可能同时看见中间格是空的。
-3. 为检查和提交取得同一个排他权，失败时保留原位置。
+## Hints
+
+1. Break a move into reading the old position, checking the target, and committing both occupancy changes.
+2. Two robots may simultaneously see an empty square between them.
+3. Use the same exclusive access for validation and commit. Retain the old position on failure.

@@ -1,19 +1,21 @@
-# L3-05　按名称查找并稳定输出路径
+# L3-05 Find filenames and return paths in stable order
 
-并行遍历目录，匹配文件名，等所有子目录完成后排序输出。
+Traverse directories in parallel, match filenames and sort the output after every subdirectory finishes.
 
-## 本地任务
+## Local task
 
-FindName 在 fs.FS 中递归查找文件名含 fragment 的普通文件，返回按路径排序的结果。
+FindName recursively searches an fs.FS for regular files whose names contain fragment. Return the paths in sorted order.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-05)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-05)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 文件名和文件内容哪一个参与匹配？
-2. 交换两个目录的创建顺序。
-3. 所有结果收齐后再决定对外顺序。
+## Hints
+
+1. Which participates in matching, the filename or the contents?
+2. Reverse the order in which you create the two directories.
+3. Determine the public result order after collecting every match.

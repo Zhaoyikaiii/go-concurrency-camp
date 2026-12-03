@@ -1,19 +1,21 @@
-# L1-02　用 channel 取回计算结果
+# L1-02 Return a sum through a channel
 
-让子 goroutine 计算两个整数的和，通过无缓冲 channel 交给调用方。
+Have a goroutine add two integers and send the sum to its caller over an unbuffered channel.
 
-## 本地任务
+## Local task
 
-Sum 立即返回一个无缓冲的只读 channel，后台发送一次整数和后关闭。
+Sum immediately returns an unbuffered, receive-only channel. In the background, send the integer sum once and close the channel.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-02)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-02)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 调用者何时才有机会接收？
-2. 如果在 Sum 返回前就发送，无缓冲通道的另一端此时在哪里？
-3. 让创建通道的一方返回读端，发送与关闭放在同一项后台工作中。
+## Hints
+
+1. When can the caller begin receiving?
+2. If Sum sends before returning, who can receive on the unbuffered channel?
+3. Return the receiving end from the function that creates the channel. Put the send and close in one background task.

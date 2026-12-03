@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 // Pass only the prompt on stdin, preserving Unicode, quotes and line breaks.
@@ -16,7 +18,7 @@ const windowsCopy = "$ErrorActionPreference='Stop'; [Console]::InputEncoding=[Sy
 
 func Write(ctx context.Context, text string) error {
 	if Remote() {
-		return errors.New("SSH 会话需要客户端终端接收剪贴板请求")
+		return errors.New(i18n.Text("clipboard.ssh.clientRequired"))
 	}
 	for _, args := range commands(runtime.GOOS) {
 		bin, err := exec.LookPath(args[0])
@@ -29,11 +31,11 @@ func Write(ctx context.Context, text string) error {
 			cmd.Env = append(os.Environ(), "LC_ALL=en_US.UTF-8")
 		}
 		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("%s 复制失败：%w", args[0], err)
+			return fmt.Errorf(i18n.Text("clipboard.copy.failed"), args[0], err)
 		}
 		return nil
 	}
-	return errors.New("找不到可用的剪贴板命令。Windows 或 WSL 可使用 PowerShell，macOS 可使用 pbcopy，Linux 图形会话可使用 wl-copy、xclip 或 xsel")
+	return errors.New(i18n.Text("clipboard.command.missing"))
 }
 
 func commands(goos string) [][]string {

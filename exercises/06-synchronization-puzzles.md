@@ -1,349 +1,349 @@
-# L6　经典同步问题与原语实现
+# L6 Synchronization puzzles and primitives
 
-[总目录](../README.md) · [上一层](05-debugging-and-measurement.md) · [下一层](07-projects-and-labs.md) · [题源索引](../SOURCES.md)
+[Course overview](../README.md) · [Previous level](05-debugging-and-measurement.md) · [Next level](07-projects-and-labs.md) · [Source index](../SOURCES.md) · [Simplified Chinese](06-synchronization-puzzles.zh-CN.md)
 
-**先修**　熟悉 Mutex、Cond、channel 与原子操作，能区分互斥、死锁和饥饿。
+**Prerequisites**  Work with Mutex, Cond, channels and atomic operations. Distinguish mutual exclusion, deadlock and starvation.
 
-**通关标准**　能用事件轨迹验证容量、次序和互斥，并在说明调度假设后论证等待者如何取得进展。
+**Completion criteria**  Verify capacity, ordering and mutual exclusion using event traces. State your scheduling assumptions and explain how waiters make progress.
 
-**先做这 5 题**　[可重复使用的屏障](#l6-01) → [哲学家就餐](#l6-10) → [拼出一分子水](#l6-11) → [四人过河](#l6-17) → [公交到站时封闭本轮队列](#l6-25)
+**Start with these 5 exercises**  [A reusable barrier](#l6-01) → [Dining philosophers](#l6-10) → [Assemble a water molecule](#l6-11) → [Four passengers cross a river](#l6-17) → [Close a bus queue when the bus arrives](#l6-25)
 
-## 从一轮同步到多轮协议
+## From one synchronization round to reusable protocols
 
 <a id="l6-01"></a>
 
-### L6-01　可重复使用的屏障
+### L6-01 A reusable barrier
 
-让固定的 N 个参与者重复执行多轮任务，每轮开始下一阶段前都要等本轮所有人。
+Have a fixed group of N participants repeat a task over several rounds. Before starting the next stage, each participant must wait for everyone to finish the current round.
 
-**验收**　记录 50 轮到达与放行事件。提前到达下一轮的参与者不能拿上一轮的信号让本轮提前完成。
+**Acceptance criteria**  Record arrivals and releases over 50 rounds. A participant that reaches the next round early must not use a signal from the previous round to finish it early.
 
-[打开本地 TDD 练习](../practice/l6-01/README.md)
+[Open the local TDD exercise](../practice/l6-01/README.md)
 
-[信号量谜题 · Reusable barrier](https://allendowney.github.io/LittleBookOfSemaphores/sections/reusable-barrier.html)
+[Semaphore puzzles · Reusable barrier](https://allendowney.github.io/LittleBookOfSemaphores/sections/reusable-barrier.html)
 
 <a id="l6-02"></a>
 
-### L6-02　可尝试获取的读写锁
+### L6-02 A reader-writer lock with nonblocking acquisition
 
-从自制读写锁出发，给写者和读者分别实现立即返回的 TryWriteLock、TryReadLock。
+Extend a reader-writer lock of your own with TryWriteLock and TryReadLock. Both methods must return immediately.
 
-**验收**　读锁在手时可再加读锁，尝试写锁应失败。写锁在手时两类尝试都失败，释放后可成功。
+**Acceptance criteria**  While a read lock is held, another read lock must succeed and a write attempt must fail. While a write lock is held, both attempts must fail. After release, either can succeed.
 
-[打开本地 TDD 练习](../practice/l6-02/README.md)
+[Open the local TDD exercise](../practice/l6-02/README.md)
 
-[Cutajar 4.2 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter4/exercise4.2/readtrywritemutex.go) · [Cutajar 4.3 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter4/exercise4.3/tryreadwritemutex.go)
+[Cutajar 4.2 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter4/exercise4.2/readtrywritemutex.go) · [Cutajar 4.3 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter4/exercise4.3/tryreadwritemutex.go)
 
 <a id="l6-03"></a>
 
-### L6-03　只用 channel 实现一次执行
+### L6-03 Run a function once using only channels
 
-为多个调用者实现 Do(f)，协调原语只用 channel。考虑 f 正在执行时新调用者看见的状态。
+Implement Do(f) for concurrent callers, with channels as the only synchronization primitive. Consider what a new caller sees while f is still running.
 
-**验收**　让首个 f 等待测试信号，并发调用均须等其完成。高并发下计数为 1。
+**Acceptance criteria**  Block the first f on a test signal. Concurrent callers must wait until it finishes. Under heavy concurrency, the execution count must be one.
 
-[打开本地 TDD 练习](../practice/l6-03/README.md)
+[Open the local TDD exercise](../practice/l6-03/README.md)
 
 [Go Concurrency Quizzes · channel once](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Channel-Based%20Implementation%20of%20%3Conce%3E/README.md)
 
 <a id="l6-04"></a>
 
-### L6-04　只用 channel 等待任务组
+### L6-04 Wait for a task group using only channels
 
-按给定接口实现登记数量、Done 和 Wait 的单轮 Group，明确等待者与最后一个完成者之间的同步。
+Implement a single-use Group with the given interface for registering tasks, calling Done, and waiting. Define how the last task synchronizes with waiting callers.
 
-**验收**　先登记三项，完成两项时 Wait 仍等待，补上最后一项才返回。空任务组也能完成。
+**Acceptance criteria**  Register three tasks. Wait must still block after two finish and return once the third finishes. An empty group must also complete.
 
-[打开本地 TDD 练习](../practice/l6-04/README.md)
+[Open the local TDD exercise](../practice/l6-04/README.md)
 
 [Go Concurrency Quizzes · group](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Custom%20WaitGroup%20with%20Channel%20Synchronization/README.md)
 
 <a id="l6-05"></a>
 
-### L6-05　给 channel 建一个条件变量模型
+### L6-05 Model a channel with condition variables
 
-用锁、条件变量和队列实现 Send、Receive，在正容量下支持缓冲，容量为零时进行收发交接。
+Implement Send and Receive with a lock, condition variables, and a queue. A positive capacity allows buffering. At zero capacity the sender must hand the value to a receiver.
 
-**验收**　容量 2 时第三次写等待空位。容量 0 时先到的发送方要等到配对的接收方，依次核对消息顺序。
+**Acceptance criteria**  With capacity two, the third send must wait for space. At zero capacity, a sender that arrives first must wait for a matching receiver. Check the order of the messages received.
 
-[打开本地 TDD 练习](../practice/l6-05/README.md)
+[Open the local TDD exercise](../practice/l6-05/README.md)
 
-[Cutajar 7.4 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter7/exercise7.4/channelcondvar.go)
+[Cutajar 7.4 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter7/exercise7.4/channelcondvar.go)
 
 <a id="l6-06"></a>
 
-### L6-06　由读者与写者共享资料室
+### L6-06 Readers and writers share a room
 
-设计多个读者可同时读、写者独占的协议，然后尝试在连续读流下保证已排队的写者取得机会。
+Design a protocol that allows several readers to read together and gives writers exclusive access. Then try to give a queued writer a turn even when readers keep arriving.
 
-**验收**　用事件记录检查所有互斥约束。给出持续有读者到来时，写者最终可以进入的理由及调度假设。
+**Acceptance criteria**  Use an event log to check every exclusion rule. Explain why a writer eventually gets in under a continuous stream of readers, and state the scheduling assumptions you need.
 
-[打开本地 TDD 练习](../practice/l6-06/README.md)
+[Open the local TDD exercise](../practice/l6-06/README.md)
 
-[信号量谜题 · Readers-writers problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/readers-writers-problem.html)
+[Semaphore puzzles · Readers-writers problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/readers-writers-problem.html)
 
 <a id="l6-07"></a>
 
-### L6-07　不会无限插队的互斥门
+### L6-07 A mutual-exclusion gate with bounded waiting
 
-用书中的信号量假设设计有界等待的互斥机制，将“同一时刻最多一人”与“等待者终会轮到”分别论证。
+Using the book's assumptions about semaphores, design mutual exclusion with bounded waiting. Argue separately that at most one participant is inside and that each waiter eventually gets a turn.
 
-**验收**　在有限参与者和明确调度假设下说明等待界限。安排一个频繁重新申请的 goroutine，检查其他等待者的进度。
+**Acceptance criteria**  For finitely many participants, state the scheduling assumptions and give a bound on waiting. Have one goroutine repeatedly request reentry and check that the other waiters make progress.
 
-[打开本地 TDD 练习](../practice/l6-07/README.md)
+[Open the local TDD exercise](../practice/l6-07/README.md)
 
-[信号量谜题 · No-starve mutex](https://allendowney.github.io/LittleBookOfSemaphores/sections/no-starve-mutex.html)
+[Semaphore puzzles · No-starve mutex](https://allendowney.github.io/LittleBookOfSemaphores/sections/no-starve-mutex.html)
 
 <a id="l6-08"></a>
 
-### L6-08　用原子指令做自旋锁与 TryLock
+### L6-08 Build a spinlock and TryLock with atomics
 
-用原子布尔状态实现 Lock、Unlock，再添加只尝试一次的 TryLock。
+Implement Lock and Unlock with an atomic boolean, then add TryLock, which makes only one attempt.
 
-**验收**　竞争状态下同时进入临界区的数量最多为 1。持锁期间 TryLock 及时失败，释放后能成功。
+**Acceptance criteria**  Under contention, at most one caller may be in the critical section. TryLock must fail promptly while the lock is held and succeed after release.
 
-[打开本地 TDD 练习](../practice/l6-08/README.md)
+[Open the local TDD exercise](../practice/l6-08/README.md)
 
-[Cutajar 12.1 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter12/exercise12.1/spinlockbool.go) · [Cutajar 12.2 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter12/exercise12.2/spinlockbooltry.go)
+[Cutajar 12.1 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter12/exercise12.1/spinlockbool.go) · [Cutajar 12.2 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter12/exercise12.2/spinlockbooltry.go)
 
 <a id="l6-09"></a>
 
-### L6-09　从自旋锁推广到计数信号量
+### L6-09 Extend a spinlock into a counting semaphore
 
-用原子计数协调多个许可的竞争，尝试获取时要防止可用数变成负数。
+Use an atomic counter to coordinate callers competing for several permits. Acquisition must never drive the available count below zero.
 
-**验收**　容量设为 2，让第三个调用者等待，前两个释放后它能取得许可。用事件验证峰值和最终可用数。
+**Acceptance criteria**  Set the capacity to two and make a third caller wait. It must be able to acquire a permit after the first two release theirs. Use events to verify peak usage and the final available count.
 
-[打开本地 TDD 练习](../practice/l6-09/README.md)
+[Open the local TDD exercise](../practice/l6-09/README.md)
 
-[Cutajar 12.3 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter12/exercise12.3/spinsemaphore.go)
+[Cutajar 12.3 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter12/exercise12.3/spinsemaphore.go)
 
-## 多种角色共享资源
+## Sharing resources among different roles
 
 <a id="l6-10"></a>
 
-### L6-10　哲学家就餐
+### L6-10 Dining philosophers
 
-五个 goroutine 各需要左右两把叉子才能吃饭，协调拿取、进餐和归还。
+Each of five goroutines needs both its left and right forks to eat. Coordinate picking up the forks, eating, and putting them back.
 
-**验收**　记录每把叉子的占用者。同一把叉子始终只归一人，五人都能完成指定轮数，并说明如何避免循环等待。
+**Acceptance criteria**  Record the owner of each fork. Each fork has at most one owner, all five philosophers finish the requested number of rounds, and you can explain how the protocol prevents circular wait.
 
-[打开本地 TDD 练习](../practice/l6-10/README.md)
+[Open the local TDD exercise](../practice/l6-10/README.md)
 
-[力扣 1226 · Go 移植](https://leetcode.cn/problems/the-dining-philosophers/) · [UCI · 模块 4](https://www.coursera.org/learn/golang-concurrency) · [信号量谜题 · Dining philosophers](https://allendowney.github.io/LittleBookOfSemaphores/sections/dining-philosophers.html) · [鸟窝研讨课 · Go 例程](https://github.com/smallnest/dive-to-gosync-workshop/blob/1980cede07ea857df8a1845a08291f16deafbf53/11.classical_problems/dining_philosophers_problem1/main.go)
+[LeetCode 1226 · Go port](https://leetcode.cn/problems/the-dining-philosophers/) · [UCI · Module 4](https://www.coursera.org/learn/golang-concurrency) · [Semaphore puzzles · Dining philosophers](https://allendowney.github.io/LittleBookOfSemaphores/sections/dining-philosophers.html) · [Smallnest workshop · Go example](https://github.com/smallnest/dive-to-gosync-workshop/blob/1980cede07ea857df8a1845a08291f16deafbf53/11.classical_problems/dining_philosophers_problem1/main.go)
 
 <a id="l6-11"></a>
 
-### L6-11　拼出一分子水
+### L6-11 Assemble a water molecule
 
-两类 goroutine 分别调用氢、氧回调。每组三个回调必须恰好配成一个水分子。
+Two kinds of goroutines run hydrogen and oxygen callbacks. Each group of three callbacks must form exactly one water molecule.
 
-**验收**　打乱足量 H 和 O 的到达次序，每连续三个输出都有两个 H、一个 O。组内次序允许变化。
+**Acceptance criteria**  Shuffle the arrival order of enough H and O atoms. Each successive group of three outputs must contain two H and one O, in any order within the group.
 
-[打开本地 TDD 练习](../practice/l6-11/README.md)
+[Open the local TDD exercise](../practice/l6-11/README.md)
 
-[力扣 1117 · Go 移植](https://leetcode.cn/problems/building-h2o/) · [信号量谜题 · Building H₂O](https://allendowney.github.io/LittleBookOfSemaphores/sections/building-ho.html) · [鸟窝研讨课 · Go 例程](https://github.com/smallnest/dive-to-gosync-workshop/blob/1980cede07ea857df8a1845a08291f16deafbf53/7.orchestration/water/water_test.go)
+[LeetCode 1117 · Go port](https://leetcode.cn/problems/building-h2o/) · [Semaphore puzzles · Building H₂O](https://allendowney.github.io/LittleBookOfSemaphores/sections/building-ho.html) · [Smallnest workshop · Go example](https://github.com/smallnest/dive-to-gosync-workshop/blob/1980cede07ea857df8a1845a08291f16deafbf53/7.orchestration/water/water_test.go)
 
 <a id="l6-12"></a>
 
-### L6-12　三种原料的配对
+### L6-12 Match pairs of ingredients
 
-供应者每轮放出两种不同的原料，缺少这两种的角色才可消费。进阶版允许供应者继续投放并积累库存。
+In each round the supplier puts out two different ingredients. Only the participant who lacks those two ingredients may consume them. In the extension, the supplier can keep adding to the inventory.
 
-**验收**　逐轮版本每次只唤醒正确角色。积累版核对每种原料的投放、剩余与消耗数量。
+**Acceptance criteria**  In the round-based version, wake only the correct participant each time. In the accumulating version, reconcile the quantities supplied, left over, and consumed for each ingredient.
 
-[打开本地 TDD 练习](../practice/l6-12/README.md)
+[Open the local TDD exercise](../practice/l6-12/README.md)
 
-[信号量谜题 · Cigarette smokers problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/cigarette-smokers-problem.html) · [信号量谜题 · Generalized Smokers Problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/generalized-smokers-problem.html)
+[Semaphore puzzles · Cigarette smokers problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/cigarette-smokers-problem.html) · [Semaphore puzzles · Generalized Smokers Problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/generalized-smokers-problem.html)
 
 <a id="l6-13"></a>
 
-### L6-13　空锅只叫一次厨师
+### L6-13 Call the cook once for an empty pot
 
-多名用餐者轮流从锅里取一份，锅空时请求厨师一次补足 M 份。
+Several diners each take a serving from a common pot. When the pot is empty, ask the cook once to replenish it with M servings.
 
-**验收**　让多名用餐者同时遇到空锅。一次补锅只触发一次请求，食用和剩余量与总供给相符。
+**Acceptance criteria**  Have several diners encounter the empty pot at the same time. Each refill must trigger only one request. The total consumed plus the remainder must match the supply.
 
-[打开本地 TDD 练习](../practice/l6-13/README.md)
+[Open the local TDD exercise](../practice/l6-13/README.md)
 
-[信号量谜题 · The dining savages problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-dining-savages-problem.html)
+[Semaphore puzzles · The dining savages problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-dining-savages-problem.html)
 
 <a id="l6-14"></a>
 
-### L6-14　会睡觉的理发师
+### L6-14 The sleeping barber
 
-为一位理发师、有限等候位及陆续到达的顾客建模，满员时允许离开。再要求按入队先后服务。
+Model one barber, a limited waiting area, and arriving customers. Customers may leave when the shop is full. Then require service in arrival order.
 
-**验收**　空店时理发师等待，首位顾客能唤醒他。检查入店、放弃和完成的记录，FIFO 版还要核对服务顺序。
+**Acceptance criteria**  The barber waits in an empty shop and the first customer can wake the barber. Check who enters, leaves without service, and finishes. In the FIFO version also check service order.
 
-[打开本地 TDD 练习](../practice/l6-14/README.md)
+[Open the local TDD exercise](../practice/l6-14/README.md)
 
-[信号量谜题 · The barbershop problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-barbershop-problem.html) · [信号量谜题 · The FIFO barbershop](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-fifo-barbershop.html)
+[Semaphore puzzles · The barbershop problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-barbershop-problem.html) · [Semaphore puzzles · The FIFO barbershop](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-fifo-barbershop.html)
 
 <a id="l6-15"></a>
 
-### L6-15　多理发师、沙发与收银
+### L6-15 Multiple barbers, a sofa, and a cash register
 
-处理 Hilzer 理发店的三把理发椅、四个沙发位和单个收银环节。顾客经历站立、候座、理发和付款。
+Model Hilzer's barbershop with three barber chairs, four sofa seats, and a single checkout. Customers progress from standing to the sofa, a haircut, and payment.
 
-**验收**　店内人数不超过 20，各位置容量符合题意。按沙发和站立区的排队规则服务，同一时间最多处理一笔付款。
+**Acceptance criteria**  No more than 20 people may be in the shop. Respect the capacity of each area and the queue order at the sofa and in the standing area. Process at most one payment at a time.
 
-[打开本地 TDD 练习](../practice/l6-15/README.md)
+[Open the local TDD exercise](../practice/l6-15/README.md)
 
-[信号量谜题 · Hilzer's Barbershop problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/hilzers-barbershop-problem.html)
+[Semaphore puzzles · Hilzer's Barbershop problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/hilzers-barbershop-problem.html)
 
 <a id="l6-16"></a>
 
-### L6-16　驯鹿和精灵同时找圣诞老人
+### L6-16 Santa, the reindeer, and the elves
 
-九头驯鹿就绪或三名精灵成组时唤醒协调者，两种条件同时满足时按原题优先级处理。
+Wake the coordinator when nine reindeer are ready or three elves form a group. When both conditions hold, apply the priority specified in the original puzzle.
 
-**验收**　先让两种请求都准备好，验证驯鹿先得到服务。当前三名精灵的问题未解决时，下一组留在等待区。
+**Acceptance criteria**  Make both requests ready, then verify that the reindeer are served first. While the current three elves are still being helped, the next group stays in the waiting area.
 
-[打开本地 TDD 练习](../practice/l6-16/README.md)
+[Open the local TDD exercise](../practice/l6-16/README.md)
 
-[信号量谜题 · The Santa Claus problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-santa-claus-problem.html)
+[Semaphore puzzles · The Santa Claus problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-santa-claus-problem.html)
 
 <a id="l6-17"></a>
 
-### L6-17　四人过河
+### L6-17 Four passengers cross a river
 
-两类乘客合乘四人船，允许同类四人或各两人。选出一位船长，所有同船乘客登船后才能开船。
+Two kinds of passengers share a four-seat boat. Each boat can carry four of one kind or two of each. Select a captain and wait until everyone in the group has boarded before rowing.
 
-**验收**　记录每一船的组成和开船事件。没有 3+1 配比，每船恰有一次开船，前后两船的登船事件不交叉。
+**Acceptance criteria**  Record each boat's composition and departure. No boat has a 3+1 split, each departs exactly once, and boarding events for successive boats never interleave.
 
-[打开本地 TDD 练习](../practice/l6-17/README.md)
+[Open the local TDD exercise](../practice/l6-17/README.md)
 
-[信号量谜题 · River crossing problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/river-crossing-problem.html)
+[Semaphore puzzles · River crossing problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/river-crossing-problem.html)
 
 <a id="l6-18"></a>
 
-### L6-18　单车到多车过山车
+### L6-18 From one roller-coaster car to several
 
-先让一辆容量 C 的车满员发车、全员下车后再装客。再允许多车同时在轨道行驶。
+Start with a car of capacity C. Dispatch it only when full and load it again only after everyone gets off. Then allow several cars on the track at once.
 
-**验收**　单车每轮载客数恰为 C。多车能同时行驶，每次仅一车上客，且按上客车次顺序完成下客。
+**Acceptance criteria**  The single car carries exactly C passengers per trip. Multiple cars may run simultaneously. Only one loads at a time, and cars finish unloading in loading order.
 
-[打开本地 TDD 练习](../practice/l6-18/README.md)
+[Open the local TDD exercise](../practice/l6-18/README.md)
 
-[信号量谜题 · The roller coaster problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-roller-coaster-problem.html) · [信号量谜题 · Multi-car Roller Coaster problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/multi-car-roller-coaster-problem.html)
+[Semaphore puzzles · The roller coaster problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-roller-coaster-problem.html) · [Semaphore puzzles · Multi-car Roller Coaster problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/multi-car-roller-coaster-problem.html)
 
 <a id="l6-19"></a>
 
-### L6-19　搜索、插入与删除并存
+### L6-19 Concurrent searches, insertions, and deletions
 
-在链表上允许多名搜索者、一名插入者与搜索者共存。删除者必须独占。
+On a linked list, allow several searchers to coexist with a single inserter. A deleter needs exclusive access.
 
-**验收**　构造各角色两两相遇的测试，检查允许的重叠确实发生，并验证删除时没有其他角色活动。用 -race 检查链表访问。
+**Acceptance criteria**  Test every pair of roles. Check that permitted overlaps actually occur and that no other role is active during deletion. Run -race on accesses to the list.
 
-[打开本地 TDD 练习](../practice/l6-19/README.md)
+[Open the local TDD exercise](../practice/l6-19/README.md)
 
-[信号量谜题 · The search-insert-delete problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-search-insert-delete-problem.html)
+[Semaphore puzzles · The search-insert-delete problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-search-insert-delete-problem.html)
 
 <a id="l6-20"></a>
 
-### L6-20　分组共用容量有限的通道
+### L6-20 Groups share a passage with limited capacity
 
-同一时段只允许同类进入卫生间，容量为三。再为另一类持续排队的情况加入防饥饿策略。另做容量为五的双向绳桥变体。
+Model a bathroom with capacity three that only one group may use at a time. Add a policy to prevent starvation when the other group keeps waiting. Also try a two-way rope bridge with capacity five.
 
-**验收**　用事件检查容量和同类约束。持续喂入当前方向的请求时，说明什么时候停止放行、何时切换。
+**Acceptance criteria**  Use events to check capacity and group membership. Keep feeding requests from the current direction and explain when admission stops and when the direction changes.
 
-[打开本地 TDD 练习](../practice/l6-20/README.md)
+[Open the local TDD exercise](../practice/l6-20/README.md)
 
-[信号量谜题 · The unisex bathroom problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-unisex-bathroom-problem.html) · [信号量谜题 · No-starve unisex bathroom problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/no-starve-unisex-bathroom-problem.html) · [信号量谜题 · Baboon crossing problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/baboon-crossing-problem.html)
+[Semaphore puzzles · The unisex bathroom problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-unisex-bathroom-problem.html) · [Semaphore puzzles · No-starve unisex bathroom problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/no-starve-unisex-bathroom-problem.html) · [Semaphore puzzles · Baboon crossing problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/baboon-crossing-problem.html)
 
 <a id="l6-21"></a>
 
-### L6-21　按多数切换通行组
+### L6-21 Give passage to the majority
 
-两组共享一条路径，同组可以共用。等待一方占多数时，关闭当前组的入口，排空后交接。
+Two groups share a path that several members of one group can use together. When the waiting side becomes the majority, close admission for the current side, drain the path, and hand it over.
 
-**验收**　构造等候人数反超的场景，记录停止入场、最后一人离开和另一组获准的顺序。
+**Acceptance criteria**  Arrange for the waiting group to overtake the current group. Record when admission stops, when the last occupant leaves, and when the other group gets permission.
 
-[打开本地 TDD 练习](../practice/l6-21/README.md)
+[Open the local TDD exercise](../practice/l6-21/README.md)
 
-[信号量谜题 · The Modus Hall Problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-modus-hall-problem.html)
+[Semaphore puzzles · The Modus Hall Problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-modus-hall-problem.html)
 
 <a id="l6-22"></a>
 
-### L6-22　寿司吧满座后整桌离场
+### L6-22 A full sushi bar waits for the whole table to leave
 
-五个座位未满时可以补人，一旦坐满五人，直到这桌所有人离开才接待下一批。
+Fill vacancies while fewer than five people are seated. Once the table fills, wait for everyone at that table to leave before seating the next group.
 
-**验收**　满座后只离开四人时，新到顾客仍等待。第五人离开后按空位接人，同时在座最多五人。
+**Acceptance criteria**  After a full table loses four diners, a newcomer must still wait. Once the fifth leaves, admit diners up to the number of vacancies. At most five may sit at once.
 
-[打开本地 TDD 练习](../practice/l6-22/README.md)
+[Open the local TDD exercise](../practice/l6-22/README.md)
 
-[信号量谜题 · The sushi bar problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-sushi-bar-problem.html)
+[Semaphore puzzles · The sushi bar problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-sushi-bar-problem.html)
 
 <a id="l6-23"></a>
 
-### L6-23　托育中心的动态配额
+### L6-23 Dynamic staffing ratios at a childcare center
 
-成人和儿童各自可以进入或离开，始终保持儿童人数不超过成人数的三倍。
+Adults and children enter and leave independently. Always keep the number of children at or below three times the number of adults.
 
-**验收**　两名成人同时想离开时，验证剩余容量。一位成人进入后，原来被挡住的儿童能继续。
+**Acceptance criteria**  Check the remaining capacity when two adults try to leave together. Admitting an adult must allow a previously blocked child to enter.
 
-[打开本地 TDD 练习](../practice/l6-23/README.md)
+[Open the local TDD exercise](../practice/l6-23/README.md)
 
-[信号量谜题 · The child care problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-child-care-problem.html)
+[Semaphore puzzles · The child care problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-child-care-problem.html)
 
 <a id="l6-24"></a>
 
-### L6-24　巡查中的房间
+### L6-24 A room under inspection
 
-协调学生与管理员。管理员可在空房或超过 50 名学生时进入，在房内时阻止新学生，并在学生离开后再离开。
+Coordinate students and a dean. The dean may enter an empty room or one with over 50 students. While inside, the dean blocks new students and cannot leave until the students have left.
 
-**验收**　覆盖 0、50、51 三个边界。在清场过程中允许原学生离开，管理员仍在房内时无新学生进入。
+**Acceptance criteria**  Cover zero, 50, and 51 students. During an evacuation the original students may leave, and no new student may enter while the dean is present.
 
-[打开本地 TDD 练习](../practice/l6-24/README.md)
+[Open the local TDD exercise](../practice/l6-24/README.md)
 
-[信号量谜题 · The room party problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-room-party-problem.html)
+[Semaphore puzzles · The room party problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-room-party-problem.html)
 
 <a id="l6-25"></a>
 
-### L6-25　公交到站时封闭本轮队列
+### L6-25 Close a bus queue when the bus arrives
 
-一班车最多载 50 人。到站时已经等候的人可上车，开始登车后到达的人留给下一班。
+A bus carries at most 50 people. Only passengers waiting at arrival may board. Anyone arriving after boarding starts must wait for the next bus.
 
-**验收**　空站立即发车。构造 51 名先到和 1 名晚到的情形，首班最多载 50 人，晚到者不会混入。
+**Acceptance criteria**  An empty stop lets the bus depart immediately. With 51 early passengers and one late arrival, the first bus takes at most 50 and leaves the late arrival behind.
 
-[打开本地 TDD 练习](../practice/l6-25/README.md)
+[Open the local TDD exercise](../practice/l6-25/README.md)
 
-[信号量谜题 · The Senate Bus problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-senate-bus-problem.html)
+[Semaphore puzzles · The Senate Bus problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-senate-bus-problem.html)
 
 <a id="l6-26"></a>
 
-### L6-26　按阶段颁证
+### L6-26 A certificate ceremony in stages
 
-给申请者、旁听者和法官建模。法官在场时限制入场，已入场者登记完毕才能确认，确认后才可领证。
+Model applicants, spectators, and a judge. Restrict entry while the judge is present. Confirmation must wait until the applicants inside have checked in, and certificates may be collected only after confirmation.
 
-**验收**　记录入场、登记、确认、领证、离场。申请者与旁听者在法官在场时的离场权限分别符合题意。
+**Acceptance criteria**  Record entry, check-in, confirmation, certificate collection, and exit. With the judge present, verify applicants and spectators have the respective exit permissions specified by the puzzle.
 
-[打开本地 TDD 练习](../practice/l6-26/README.md)
+[Open the local TDD exercise](../practice/l6-26/README.md)
 
-[信号量谜题 · The Faneuil Hall problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-faneuil-hall-problem.html)
+[Semaphore puzzles · The Faneuil Hall problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/the-faneuil-hall-problem.html)
 
 <a id="l6-27"></a>
 
-### L6-27　餐厅里的最后一位用餐者
+### L6-27 The last diner at the table
 
-离席者须避免让一名仍在用餐的人独坐。进阶版在取餐后也要和别人协调入座。
+A departing diner must avoid leaving someone who is still eating alone. In the extension, diners also coordinate taking their seats after collecting food.
 
-**验收**　分别构造两人用餐先后吃完，以及一人先取完餐的情形。检查用餐中途与入座时的独坐约束。
+**Acceptance criteria**  Test two diners finishing one after the other, and a diner collecting food before anyone else. Check the rule against sitting alone both during the meal and when taking a seat.
 
-[打开本地 TDD 练习](../practice/l6-27/README.md)
+[Open the local TDD exercise](../practice/l6-27/README.md)
 
-[信号量谜题 · Dining Hall problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/dining-hall-problem.html) · [信号量谜题 · Extended Dining Hall problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/extended-dining-hall-problem.html)
+[Semaphore puzzles · Dining Hall problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/dining-hall-problem.html) · [Semaphore puzzles · Extended Dining Hall problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/extended-dining-hall-problem.html)
 
 <a id="l6-28"></a>
 
-### L6-28　红绿灯路口
+### L6-28 A traffic-light intersection
 
-两条路共用一个路口，初始为第一条路绿灯。用回调控制切灯与通行，仅在必要时切换。
+Two roads share an intersection. The light starts green for road one. Use callbacks to change the light and let cars pass. Switch the light only when necessary.
 
-**验收**　排列来自同路与异路的车辆，确认同路连续通行时没有冗余切灯，不同道路不会同时穿过路口。
+**Acceptance criteria**  Arrange cars from the same road and from alternating roads. Consecutive cars on one road need no extra light changes, and cars from different roads must never cross together.
 
-[打开本地 TDD 练习](../practice/l6-28/README.md)
+[Open the local TDD exercise](../practice/l6-28/README.md)
 
-[力扣 1279 · Go 移植（会员题）](https://leetcode.cn/problems/traffic-light-controlled-intersection/)
+[LeetCode 1279 · Go port (premium problem)](https://leetcode.cn/problems/traffic-light-controlled-intersection/)

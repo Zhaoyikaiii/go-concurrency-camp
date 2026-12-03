@@ -3,14 +3,17 @@ package camp
 import (
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
 	"concurrency.camp/internal/history"
+	"concurrency.camp/internal/i18n"
 )
 
 func legacyDigest(l Lesson, source []byte) (string, error) {
@@ -35,7 +38,7 @@ func legacyDigest(l Lesson, source []byte) (string, error) {
 		h.Write(data)
 	}
 	if !foundAnswer {
-		return "", fmt.Errorf("无法核对旧记录，缺少 %s", filepath.Join(l.Dir, "exercise.go"))
+		return "", fmt.Errorf(i18n.Text("history.legacy.unverified"), filepath.Join(l.Dir, "exercise.go"))
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
@@ -110,5 +113,34 @@ func matchesRecordedDigest(l Lesson, source []byte, a Assessment, digest string)
 			return err == nil && legacy == digest
 		}
 	}
-	return a.Digest() == digest
+	if a.Digest() == digest {
+		return true
+	}
+	if assessment, ok := a.(goAssessment); ok && strings.HasPrefix(digest, goFormatID+":") {
+		return assessment.matchesPreTranslation(digest)
+	}
+	return false
+}
+
+// Map each original pair of shipped translations to the pre-i18n brief hash.
+// This lets unchanged answers keep their grades after the documentation split.
+//
+//go:embed legacy_briefs.sha256
+var legacyBriefChecksums string
+
+var legacyBriefHashes = parseHashes(legacyBriefChecksums)
+
+func (a goAssessment) matchesPreTranslation(digest string) bool {
+	en, zh := path.Join(a.lesson, "README.md"), path.Join(a.lesson, "README.zh-CN.md")
+	old, ok := legacyBriefHashes[gradingHash(a.files[en])+" "+gradingHash(a.files[zh])]
+	if !ok {
+		return false
+	}
+	hashes := gradingManifest{en: old}
+	for name, data := range a.files {
+		if name != en && name != zh {
+			hashes[name] = gradingHash(data)
+		}
+	}
+	return hashes.digest(a.source) == digest
 }

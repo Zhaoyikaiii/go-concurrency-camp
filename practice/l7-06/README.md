@@ -1,19 +1,21 @@
-# L7-06　可取消的同站爬虫与离线镜像
+# L7-06 A cancellable same-host crawler and offline mirror
 
-在去重遍历的基础上约束主机、重写站内链接并接入可取消的 HTTP 请求。用同机测试站点和假解析器构造图。
+Extend a deduplicated traversal to restrict the host, rewrite internal links, and make HTTP requests cancellable. Build a graph using a local test site and a fake parser.
 
-## 本地任务
+## Local task
 
-Mirror 从绝对 URL 出发，通过注入的 fetch 获取绝对链接。只访问与起点同主机的页面，每页抓一次；返回可离线使用的邻接表，保留发现顺序，用 URL 路径代替同站链接，剔除外链。取消时将 context 传给在途请求并返回错误。测试中的 URL 无查询参数。
+Mirror starts at an absolute URL. Its injected fetch function returns absolute links. Fetch each page on the starting host once. Return an offline adjacency list, preserving discovery order, replacing same-host links with URL paths, and dropping external links. On cancellation, propagate the context to in-flight requests and return an error. Test URLs have no query parameters.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 分别考虑链接出现在页面上几次和目标页面被抓取几次。
-2. 入队前认领 URL，用起点的主机过滤链接。
-3. 把调用方的 context 传到抓取边界，返回前收回已启动的工作。
+## Hints
+
+1. Distinguish how often a link occurs on a page from how often its destination is fetched.
+2. Claim a URL before enqueueing it. Filter links against the starting host.
+3. Pass the caller's context to fetch and wait for all work you started before returning.

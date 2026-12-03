@@ -1,19 +1,21 @@
-# L2-06　使用 sync.Map 的零值
+# L2-06 Use the zero value of sync.Map
 
-用 sync.Map 存取多个 goroutine 写入的键，并解释中文小测里调用 Len 的程序能否编译。
+Use sync.Map to store and retrieve keys written by several goroutines. Explain whether the original Chinese quiz program calling Len compiles.
 
-## 本地任务
+## Local task
 
-用 sync.Map 实现零值可用的 Registry，支持 Put、Get 和 Delete，不存在时返回 (0,false)。
+Use sync.Map to implement a zero-value-ready Registry with Put, Get and Delete. Return (0,false) for missing keys.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 如何显式区分没有这个键与值等于零？
-2. 多次覆盖同一个键并删除一次。
-3. 检查 Load 的两个返回值，再决定何时做类型断言。
+## Hints
+
+1. How do you distinguish a missing key from one with value zero?
+2. Overwrite the same key several times, then delete it.
+3. Check both return values from Load before deciding when to assert the type.

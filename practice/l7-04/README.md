@@ -1,19 +1,21 @@
-# L7-04　慢订阅者的消息策略
+# L7-04 Handle slow subscribers
 
-实现广播、订阅与取消订阅。慢客户端可以丢掉本次消息，快客户端继续收到广播。
+Implement broadcast, subscription, and unsubscription. A slow client may miss a message while fast clients continue to receive broadcasts.
 
-## 本地任务
+## Local task
 
-Broker 的订阅者各有独立的有界缓冲。发布不得等待慢订阅者，缓冲满时丢弃该订阅者的新消息。取消订阅关闭对应 channel，可与发布重叠。
+Give each Broker subscriber its own bounded buffer. Publishing must never wait for a slow subscriber. Drop that subscriber's new message if its buffer is full. Unsubscribing closes the corresponding channel and may overlap with publication.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-04)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-04)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 先给每个订阅者分配独立队列。
-2. 一个队列满时，发布过程还要能走到下一个队列。
-3. 明确谁能关闭队列，避免发布取得队列后和关闭交错。
+## Hints
+
+1. Start with an independent queue for each subscriber.
+2. When one queue fills, publishing still needs to reach the next queue.
+3. Decide who may close a queue so it cannot close between a publisher obtaining it and sending.

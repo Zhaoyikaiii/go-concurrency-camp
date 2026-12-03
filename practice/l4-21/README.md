@@ -1,19 +1,21 @@
-# L4-21　带突发容量的令牌桶
+# L4-21 Build a token bucket with burst capacity
 
-为调用方实现 Wait，桶初始填满，按固定间隔补充令牌，达到容量后停止积累。
+Implement Wait on a bucket that starts full and refills at fixed intervals until it reaches capacity.
 
-## 本地任务
+## Local task
 
-Bucket 初始装满 burst 个令牌，每 interval 补一个，最多达到 burst。Wait 可取消，Close 结束后台资源。
+Bucket starts with burst tokens and adds one per interval up to burst. Wait supports cancellation. Close releases background resources.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-21)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-21)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 空闲时间能把令牌积到多高？
-2. 耗尽初始令牌，在下次补充前撤销一个等待者。
-3. 将容量、补充节拍和等待者的生命周期逐一标出。
+## Hints
+
+1. How many tokens can accumulate while the bucket is idle?
+2. Use every initial token, then cancel a waiter before the next refill.
+3. Identify the capacity, refill interval, and lifetime of each waiter.

@@ -1,19 +1,21 @@
-# L3-16　四种角色输出 FizzBuzz
+# L3-16 Four roles print FizzBuzz
 
-为普通数字、3 的倍数、5 的倍数和二者公倍数各建一个 goroutine，共同产生顺序输出。
+Assign one goroutine each to ordinary integers, multiples of 3, multiples of 5 and multiples of both. Produce one ordered sequence together.
 
-## 本地任务
+## Local task
 
-FizzBuzz 让四种角色分别处理相应整数，通过 emit 依次产生字符串。
+FizzBuzz assigns the appropriate integers to four roles and calls emit to produce the strings in order.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-16)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-16)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 同时满足两个整除条件时该谁处理？
-2. 从 14 推到 16 观察每个角色获得的权限。
-3. 每个整数只交给一个角色并等待输出后推进。
+## Hints
+
+1. Who handles an integer divisible by both numbers?
+2. Trace 14 through 16 and note which role gets permission each time.
+3. Give each integer to exactly one role and wait for its output before advancing.

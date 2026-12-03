@@ -1,19 +1,21 @@
-# L3-19　合并两条有序流
+# L3-19 Merge two sorted streams
 
-把两个已经升序的 channel 合并为一条升序流。一个输入结束后继续输出另一个的尾部。
+Merge two ascending channels into one ascending stream. When one input ends, emit the tail of the other.
 
-## 本地任务
+## Local task
 
-MergeSorted 流式归并两条递增输入，保留重复值。一边耗尽时继续读取另一边。
+MergeSorted merges two ascending inputs as streams, keeping duplicates and continuing with the other input after one is exhausted.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-19)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-19)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 每一路至少要保留几个候选值？
-2. 让两个头部都为 4，再提前关闭其中一路。
-3. 取出较小者后仅推进对应输入。
+## Hints
+
+1. How many candidate values must you keep from each input?
+2. Make both leading values 4 and close one input early.
+3. After taking the smaller value, advance only its input.

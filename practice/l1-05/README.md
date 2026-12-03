@@ -1,19 +1,21 @@
-# L1-05　关闭之后还能读到什么
+# L1-05 Read from a closed channel
 
-先向缓冲 channel 发送一个整数 0，再关闭。依次记录两次接收得到的值与 ok，并说明再次发送会怎样。
+Send an integer zero to a buffered channel, then close it. Record the value and ok flag for two successive receives. Explain what another send would do.
 
-## 本地任务
+## Local task
 
-ReadTwo 对同一整数 channel 连续接收两次，返回每次的值与 ok。
+ReadTwo receives twice from the same integer channel and returns the value and ok flag for each receive.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-05)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-05)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 数值为零能说明通道已耗尽吗？
-2. 记录刚关闭的缓冲通道前两次接收各自的 ok。
-3. 为每次接收分别保留语言返回的第二个值。
+## Hints
+
+1. Does a zero prove that the channel is drained?
+2. Record ok separately for the first two receives after closing the buffered channel.
+3. Keep the second result of each receive.

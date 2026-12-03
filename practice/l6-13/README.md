@@ -1,19 +1,21 @@
-# L6-13　空锅只叫一次厨师
+# L6-13 Call the cook once for an empty pot
 
-多名用餐者轮流从锅里取一份，锅空时请求厨师一次补足 M 份。
+Several diners each take a serving from a common pot. When the pot is empty, ask the cook once to replenish it with M servings.
 
-## 本地任务
+## Local task
 
-Pot 初始为空，每次 refill 补满 M 份。Take 消耗一份，多人同时发现空锅时只能有一人调用 refill。
+Pot starts empty. Each refill replenishes it with M servings. Take consumes one serving. When several diners find the pot empty together, only one may call refill.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-13)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-13)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 谁把“看见空锅”变成“一份补锅请求”？
-2. 让 17 个人共享容量为 4 的锅。
-3. 将补锅中与可消费两个状态区分。
+## Hints
+
+1. Who turns the observation “the pot is empty” into a single refill request?
+2. Have 17 diners share a pot with capacity four.
+3. Distinguish a refill in progress from servings ready to take.

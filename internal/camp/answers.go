@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"concurrency.camp/internal/history"
+	"concurrency.camp/internal/i18n"
 	"github.com/gofrs/flock"
 )
 
@@ -29,7 +30,7 @@ func lockAnswer(ctx context.Context, path string) (*flock.Flock, error) {
 		return nil, err
 	}
 	if !ok {
-		return nil, fmt.Errorf("答案文件正在使用")
+		return nil, errors.New(i18n.Text("answer.busy"))
 	}
 	return lock, nil
 }
@@ -69,7 +70,7 @@ func materializeAnswer(ctx context.Context, root string, l Lesson, path string) 
 	info, err := os.Lstat(path)
 	if err == nil {
 		if !info.Mode().IsRegular() {
-			return fmt.Errorf("答题工作文件必须是普通文件：%s", path)
+			return fmt.Errorf(i18n.Text("answer.file.invalid"), path)
 		}
 		return nil
 	}

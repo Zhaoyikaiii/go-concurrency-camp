@@ -1,19 +1,21 @@
-# L7-17　过载的 HTTP 工作队列
+# L7-17 An overloaded HTTP work queue
 
-限制接入队列容量，用固定数量的 worker 处理连接，队列满时返回服务忙。
+Bound the admission queue and use a fixed worker count to handle connections. Return a busy response when the queue fills.
 
-## 本地任务
+## Local task
 
-NewQueue 创建固定 worker 数和有限等待名额。TrySubmit 立即返回是否接纳；拒绝的任务从未执行。Stop 排空并关闭队列。可据此把拒绝映射到 HTTP 503。
+NewQueue creates a fixed number of workers and a bounded waiting area. TrySubmit returns immediately with an admission decision. Rejected tasks never run. Stop drains and closes the queue. As an optional extension, have an HTTP handler return 503 when TrySubmit rejects a task.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-17)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-17)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 分别数正在运行和正在排队的任务。
-2. 为入队动作写出不能立即完成时的分支。
-3. 设计停机与提交的同步顺序，防止发送到已关闭的队列。
+## Hints
+
+1. Count running and queued tasks separately.
+2. Write the branch for an enqueue that cannot complete immediately.
+3. Order shutdown and submission so a caller cannot send to a closed queue.

@@ -1,19 +1,21 @@
-# L1-16　两个出口分别关闭
+# L1-16 Close two inputs independently
 
-两个生产者各有自己的 channel。用一个 for-select 循环读取，并把来源与数字一起记录。
+Give each producer its own channel. Read both in one for-select loop and record the source alongside each number.
 
-## 本地任务
+## Local task
 
-CombineTagged 各读一个独立的输入，左侧标记 0，右侧标记 1，二者耗尽后关闭输出。
+CombineTagged reads two independent inputs, tagging the left as 0 and the right as 1. Close the output once both are drained.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-16)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-16)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 一个 channel 结束之后，它的接收分支还会就绪吗？
-2. 先关掉一边，让另一边延迟发送。
-3. 用本地状态分别记录两个输入的存活状态。
+## Hints
+
+1. Is a receive from a closed channel still ready?
+2. Close one side and delay sends on the other.
+3. Track each input's live state separately.

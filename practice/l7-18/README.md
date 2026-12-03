@@ -1,19 +1,21 @@
-# L7-18　限时排空任务处理器
+# L7-18 Drain a task processor before a deadline
 
-让 Submit 与 Shutdown 可以并发。停机后停止接单，排空已接任务，超出期限时取消仍在执行的处理函数。
+Allow Submit and Shutdown to run concurrently. On shutdown, stop accepting work, drain admitted tasks, and cancel handlers still running when the deadline expires.
 
-## 本地任务
+## Local task
 
-Processor 在后台执行接纳的任务。Submit 返回是否接纳。Shutdown 立即关闭入口，等待已接纳任务排空；若传入的 context 先结束，则取消任务的运行 context 并返回对应错误。
+Processor executes admitted tasks in the background. Submit reports admission. Shutdown immediately closes admission and waits for accepted tasks to drain. If its context finishes first, cancel the tasks' runtime context and return the corresponding error.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-18)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-18)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 分开描述停止接入、等待已接纳任务、要求任务退出三个动作。
-2. 先原子地关闭提交入口，再观察活跃数降为零。
-3. 让任务使用处理器掌管的 context，排空截止时触发它。
+## Hints
+
+1. Describe stopping admission, waiting for accepted tasks, and requesting termination as three separate actions.
+2. Atomically close admission before watching the active count fall to zero.
+3. Have tasks use a context owned by the processor and cancel it when the drain deadline expires.

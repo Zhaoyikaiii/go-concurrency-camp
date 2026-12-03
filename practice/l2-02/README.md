@@ -1,19 +1,21 @@
-# L2-02　用原子操作累加
+# L2-02 Accumulate with atomic operations
 
-实现单个整数的并发加法和读取，所有访问保持同一种同步方式。
+Implement concurrent addition and reads of one integer. Synchronize every access the same way.
 
-## 本地任务
+## Local task
 
-用 sync/atomic 实现零值可用的 Total。Add 支持负数，Load 返回当前总数。
+Use sync/atomic to implement a zero-value-ready Total. Add accepts negative numbers. Load returns the current total.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-02)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-02)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 加法是一次操作还是读、改、写三步？
-2. 把正数和负数更新交错，先计算串行总和。
-3. 统计字段的每一条读写路径都要走原子操作。
+## Hints
+
+1. Is addition a single operation or a read, a modification and a write?
+2. Interleave positive and negative updates after calculating the expected sum serially.
+3. Every read and write of the counter field must use atomic operations.

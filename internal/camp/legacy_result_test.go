@@ -17,6 +17,25 @@ func fingerprint(l Lesson) (string, error) {
 	return legacyDigest(l, data)
 }
 
+func TestPreTranslationGradeRemainsCurrent(t *testing.T) {
+	root, err := FindRoot(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := Lesson{ID: "L1-01", Dir: filepath.Join(root, "practice", "l1-01")}
+	// Recorded by go/v1 before this exercise had two pinned README files.
+	const previous = "go/v1:3bd0d77aba6a6685956ed58d41344ab8e0bcb8a12e674da042837a21d2e634ab"
+	for _, source := range []string{"original submission", "new submission"} {
+		a, err := l.backend().Prepare(t.TempDir(), l, []byte(source))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if matchesRecordedDigest(l, []byte(source), a, previous) != (source == "original submission") {
+			t.Fatalf("incorrect pre-translation result for %q", source)
+		}
+	}
+}
+
 func TestImportLegacyResultsOnlyRestoresMatchingSource(t *testing.T) {
 	c, l := fixture(t)
 	digest, err := fingerprint(l)

@@ -1,19 +1,21 @@
-# L4-10　在调用链内传递请求标识
+# L4-10 Carry a request ID through a call chain
 
-用 context 传入请求 ID，让下游读取，约定缺少标识时的默认行为。
+Use context to carry a request ID downstream and define the default when an ID is missing.
 
-## 本地任务
+## Local task
 
-WithID 派生请求上下文，ID 读取标识，缺失时返回空串。使用独立的键类型以免冲突。
+WithID derives a request context. ID reads the identifier and returns an empty string when it is absent. Use a distinct key type to avoid collisions.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-10)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-10)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 不同请求会不会读取同一个全局字符串？
-2. 同时派生两个子上下文，再查询根上下文。
-3. 把键的作用域和请求的作用域分别限定。
+## Hints
+
+1. Could two requests read the same global string?
+2. Derive two child contexts simultaneously, then query the parent.
+3. Consider the scope of the key separately from the scope of the request.

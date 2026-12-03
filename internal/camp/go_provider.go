@@ -7,6 +7,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 const goFormatID = "go/v1"
@@ -21,8 +23,8 @@ func (goProvider) Format() ExerciseFormat {
 }
 
 func (p goProvider) VerifyReference(l Lesson, name string) ([]byte, error) {
-	if filepath.Base(name) != name || (name != p.Format().Brief && !strings.HasSuffix(name, "_test.go")) {
-		return nil, fmt.Errorf("题目 %s 没有这个参考文件：%s", l.ID, name)
+	if filepath.Base(name) != name || (name != p.Format().Brief && name != "README.zh-CN.md" && !strings.HasSuffix(name, "_test.go")) {
+		return nil, fmt.Errorf(i18n.Text("catalog.reference.unknown"), l.ID, name)
 	}
 	return p.gradingFiles().verified(filepath.Dir(l.Dir), path.Join(filepath.Base(l.Dir), name))
 }
@@ -61,14 +63,14 @@ func GoExercises() ExerciseProvider { return goProvider{} }
 func (goProvider) FailureHint(r Result) string {
 	switch {
 	case strings.Contains(r.Output, "DATA RACE"):
-		return "竞态报告中，两条调用栈访问的是哪个共享值？"
+		return i18n.Text("hint.failure.race")
 	case strings.Contains(r.Output, "test timed out") || strings.Contains(r.Output, "deadlock"):
-		return "先找仍在等待的 goroutine。它要等谁发送、关闭或解锁？"
+		return i18n.Text("hint.failure.deadlock")
 	case strings.Contains(r.Output, "[build failed]") || strings.Contains(r.Output, "undefined:"):
-		return "先处理第一条编译错误，核对测试调用的参数和返回值。"
+		return i18n.Text("hint.failure.build")
 	case strings.Contains(r.Output, "TODO:"):
-		return "先读失败测试的输入与第一条断言，从它调用的待实现函数开始。"
+		return i18n.Text("hint.failure.todo")
 	default:
-		return "比较失败断言的期望与实际值，找出最早出现差异的事件。"
+		return i18n.Text("hint.failure.assertion")
 	}
 }

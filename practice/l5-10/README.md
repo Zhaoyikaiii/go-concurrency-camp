@@ -1,19 +1,21 @@
-# L5-10　两个工人领到同一编号
+# L5-10 Two workers claim the same ID
 
-从 1 开始，多个 goroutine 寻找数组中下一个空槽并填入连续编号。把“查找空槽并占有它”作为整体检查。
+Starting with 1, several goroutines find the next empty array slot and fill it with the next sequential ID. Examine the entire operation of finding and claiming a slot.
 
-## 本地任务
+## Local task
 
-Allocator 的零值从 1 开始分配整数编号，每次 Next 都须唯一且连续。
+The zero value of Allocator assigns consecutive integer IDs starting at 1. Every call to Next must return a unique ID with no gaps.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-10)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-10)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 找下一个可用编号与占用它是否是一件原子操作？
-2. 同时释放一百个领取者再核对编号。
-3. 给“领取成功”找一个所有调用者都认同的瞬间。
+## Hints
+
+1. Do finding the next available ID and claiming it form one atomic operation?
+2. Release a hundred callers together, then check their IDs.
+3. Choose a single instant at which all callers can agree that a claim took effect.

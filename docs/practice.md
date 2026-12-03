@@ -1,35 +1,37 @@
-# 做题与答题历史
+# Practice and answer history
 
-## 题目页快捷键
+English · [Simplified Chinese](practice.zh-CN.md)
 
-| 按键 | 用途 |
+## Exercise shortcuts
+
+| Key | Action |
 | --- | --- |
-| `e` | 用编辑器打开自己的答题工作文件。也可以在题面页单击答案文件。 |
-| `o` / `v` | 在 TUI 里只读查看题面 / 验收测试。Esc 返回。 |
-| `f` | 跳到失败日志里的首个本题位置。答案定位到编辑器，测试定位到只读视图。 |
-| `t` / `r` | 运行当前题普通测试 / 竞态检测。测试页用 `[` 和 `]` 查看两种模式各自最近的日志。 |
-| `i` | 在题目页、历史列表或历史预览里立即恢复本题的初始答案。 |
-| `s` / `l`（小写 L） | 保存答案 / 打开历史。用 ↑↓ 或单击选中记录，Enter 预览。在历史里按 `r` 立即恢复选中版本，按 `d` 立即删除。 |
-| `h` | 每按一次多看一级本地提示，最多三级。有失败结果时也会提示先看哪一类证据。 |
-| `a` | 进入本题导师页，预览提示词。页内再按 `a` 打开目标 IDE，`c` 复制，`e` 编辑问题，Esc 返回。在「教学」标签也可直接按 `c` 复制。 |
-| Tab、↑↓、Esc | 切换题面、测试和教学页，滚动内容，取消当前操作或返回题单。 |
+| `e` | Open your working answer in your editor. Clicking its filename in the brief also opens it. |
+| `o` / `v` | Read the brief or acceptance tests in the terminal. Press Esc to return. |
+| `f` | Jump to the first location in the failure log for this exercise. Answers open in your editor and tests open in the read-only viewer. |
+| `t` / `r` | Run the normal tests or the race detector. On the test tab, use `[` and `]` to view the latest log for each mode. |
+| `i` | Restore the initial answer immediately from the lesson, revision list, or revision preview. |
+| `s` / `l` (lowercase L) | Save an answer or open its history. Select a revision with ↑↓ or a click and press Enter to preview it. In history, `r` restores the selection immediately and `d` deletes it. |
+| `h` | Reveal the next local hint, up to three. After a failure, the hint also suggests which evidence to look at. |
+| `a` | Preview the tutor prompt. Press `a` again to open the target IDE, `c` to copy, `e` to edit your question, or Esc to return. You can also copy directly from the tutor tab with `c`. |
+| Tab, ↑↓, Esc | Switch between brief, tests, and coaching, scroll content, cancel an operation, or return to the catalog. |
 
-## 保存和恢复答案
+## Save and restore answers
 
-第一次打开答案时，工具会把 `practice/<题号>/exercise.go` 现有的内容导入为初始版本。之后请编辑 `e` 或 `show` 给出的 `.camp/answers/<题号>/exercise.go`。先在 IDE 中保存到磁盘，再按 `s` 留一个版本，或按 `t` 一边验题一边留存提交。初始模板保留了待实现的函数，第一次验题通常会看到红灯。
+The first time you open an answer, the camp imports the current `practice/<exercise-id>/exercise.go` as its initial revision. Edit the `.camp/answers/<exercise-id>/exercise.go` path shown by `e` or `show`. Save to disk in your IDE, then press `s` to keep a revision or `t` to test and record the submission. Starter functions are intentionally incomplete, so the first run will usually fail.
 
-`i` 优先恢复首次导入的答案。如果那条初始记录已被删除，工具会读取题库目录里的答案模板。恢复会保留本题的其他历史记录，被替换的磁盘内容可在历史里的“恢复前的草稿”找回。
+Press `i` to restore the first imported answer. If that revision was deleted, the camp reads the starter file in the exercise directory. Other revisions remain in history, and you can recover the previous contents of the working file from **Draft before restore**.
 
-答案版本、验题输出和普通 / 竞态结果通过 Ent 保存在本机 `.camp/answers.db`。修改答案后，旧结果会显示“已改待测”。恢复前会自动留存当前磁盘上的草稿，工作文件丢失时会从最近留存的答案重建。旧版 JSON 成绩也能查看，仅当能核对当时的答案时才提供源码恢复。
+Ent stores answer revisions, logs, and separate normal and race results in `.camp/answers.db`. Editing an answer marks its earlier result **Changed since test**. Restoring a revision backs up your current draft. If the working file goes missing, the camp recreates it from the latest saved answer. Older JSON results remain visible and can be restored when their original source can be verified.
 
-恢复前请先保存 IDE 里想保留的编辑。恢复后可在历史面板按 `e` 打开实际的答题文件。若标签仍显示旧内容，Zed 可在该标签的命令面板执行 `editor: reload file`。GoLand 在文件冲突窗口可先比较差异，再选择 **Load FS Changes**。删除历史只移除所选版本及其验题输出，当前答题文件会保留。[Zed 重载文件](https://zed.dev/docs/all-actions) · [GoLand 文件冲突](https://www.jetbrains.com/help/go/file-cache-conflict.html)
+Save any pending IDE edits before restoring. Afterwards, press `e` in history to open the working file. If Zed still shows stale text, run `editor: reload file` in that tab’s command palette. In GoLand, compare the file conflict and choose **Load FS Changes**. Deleting a revision removes its saved source and log and leaves the working file in place. [Zed reload action](https://zed.dev/docs/all-actions) · [GoLand file conflicts](https://www.jetbrains.com/help/go/file-cache-conflict.html)
 
-## 命令行操作
+## Command-line practice
 
-在普通终端也可以使用同一套操作。下面的 `12` 请换成该题历史中显示的记录号。
+The same actions are available from a shell. Replace `12` with a revision ID from the exercise’s history.
 
 ```sh
-go run . list 工作池
+go run . list worker
 go run . show L3-11
 go run . save L3-11
 go run . test L3-11
@@ -40,8 +42,8 @@ go run . hint L3-11 2
 go run . test L3-11 --race
 ```
 
-## 怎样动手与自测
+## Work on an exercise and test it
 
-在 TUI 中按 `o` 阅读任务，按 `v` 查看断言，按 `e` 编辑答案。验题器从本次提交取出答案，在临时 Go 模块里与题库登记的测试、辅助代码一同运行。修改或增添测试会阻止验题，原因可以在日志里查看。
+Press `o` to read the task, `v` to inspect assertions, and `e` to edit. The grader runs the submitted answer in a temporary Go module with the registered tests and helpers. Changing or adding tests blocks grading and puts the reason in the log.
 
-测试时可以先让一个 worker 停在可控制的 channel 上，断言此刻的状态，再放行并等待退出。竞态检测只覆盖实际跑到的路径，顺序、是否漏项和能否退出还要独立断言。旧题涉及循环变量捕获时要检查 go.mod 的语言版本，虚拟时间题按 Go 1.25 及以上的 testing/synctest API 编写。 [竞态检测器](https://go.dev/doc/articles/race_detector) · [Go 1.22 循环变量](https://go.dev/blog/loopvar-preview) · [testing/synctest](https://go.dev/blog/testing-time)
+In a test, block a worker on a channel you control, assert the intermediate state, then release it and wait for it to exit. The race detector only covers executed paths. Check order, completeness, and shutdown with separate assertions. For older loop-capture questions, inspect the language version in `go.mod`. Virtual-time exercises use the Go 1.25+ `testing/synctest` API. [Race detector](https://go.dev/doc/articles/race_detector) · [Go 1.22 loop variables](https://go.dev/blog/loopvar-preview) · [testing/synctest](https://go.dev/blog/testing-time)

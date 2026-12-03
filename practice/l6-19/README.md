@@ -1,19 +1,21 @@
-# L6-19　搜索、插入与删除并存
+# L6-19 Concurrent searches, insertions, and deletions
 
-在链表上允许多名搜索者、一名插入者与搜索者共存。删除者必须独占。
+On a linked list, allow several searchers to coexist with a single inserter. A deleter needs exclusive access.
 
-## 本地任务
+## Local task
 
-ListGate.Do 根据 search、insert、delete 协调回调。搜索可与单个插入者同时进行，删除独占，插入者之间互斥。
+ListGate.Do coordinates callbacks for search, insert, and delete. Searches may overlap a single insertion. Insertions exclude each other and a deletion excludes everyone.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-19)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-19)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 搜索和插入的兼容性可以直接用一把普通读写锁表达吗？
-2. 让搜索回调负责放行正在进行的插入。
-3. 先列出角色两两兼容表，再设计同步协议。
+## Hints
+
+1. Can an ordinary reader-writer lock directly express the compatibility of searches and insertions?
+2. Have a search callback release an insertion that is already in progress.
+3. Make a compatibility table for every pair of roles before designing the synchronization protocol.

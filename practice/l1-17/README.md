@@ -1,19 +1,21 @@
-# L1-17　等价二叉树
+# L1-17 Equivalent binary trees
 
-为二叉搜索树编写 Walk，将中序遍历结果逐个发送。再编写 Same，比对两棵树的值序列。
+Write Walk to send the in-order traversal of a binary search tree. Write Same to compare the value sequences of two trees.
 
-## 本地任务
+## Local task
 
-Walk 将二叉树的中序值写入 out 并关闭。Same 判断值序列相等，即使提前发现差异，后台遍历也应退出。
+Walk sends a binary tree's in-order values to out and closes it. Same compares value sequences and lets background traversals exit even after an early mismatch.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-17)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-17)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 比较者先发现差异时谁还可能在发送？
-2. 用一棵深树与一个首值不同的单节点比较。
-3. 选定排空或通知退出的协议，并用同一个协议结束两方。
+## Hints
+
+1. Who might still be sending when the comparison finds a difference?
+2. Compare a deep tree with a single node whose first value differs.
+3. Choose a protocol to drain or cancel the traversals and apply it to both sides.

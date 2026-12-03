@@ -1,19 +1,21 @@
-# L1-07　让生成器交付自己的输出
+# L1-07 Return a generator's output
 
-设计返回只读 channel 的函数。调用方随时可以开始 range，生产者负责结束消息流。
+Design a function that returns a receive-only channel. The caller can start ranging over it immediately and the producer ends the stream.
 
-## 本地任务
+## Local task
 
-Generate 接受任意个整数，立即交付只读输出，后台按原顺序产生所有值。
+Generate takes any number of integers and immediately returns a receive-only channel. Produce every value in the original order in the background.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-07)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-07)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 生成器可否在读者尚未取得返回值时阻塞？
-2. 试着首先调用 Generate()，直接对返回值 range。
-3. 将输出的全部发送和关闭交给同一个拥有者。
+## Hints
+
+1. Can the generator block before its reader receives the return value?
+2. Call Generate() with no arguments and range directly over its result.
+3. Give one owner responsibility for every send and the final close.

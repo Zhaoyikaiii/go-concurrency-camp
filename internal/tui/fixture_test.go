@@ -32,7 +32,7 @@ func fixture(t *testing.T) (camp.Catalog, camp.Lesson) {
 func copyLesson(t *testing.T, root, id string) camp.Lesson {
 	t.Helper()
 	dir := filepath.Join(root, "practice", id)
-	for _, name := range []string{"README.md", "exercise_test.go"} {
+	for _, name := range []string{"README.md", "README.zh-CN.md", "exercise_test.go"} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "practice", id, name))
 		if err != nil {
 			t.Fatal(err)

@@ -26,15 +26,15 @@ func TestTestActivityEndsOnCancelAndIgnoresOldTicks(t *testing.T) {
 		t.Fatal("active test did not advance its spinner")
 	}
 	view := m.View()
-	if !strings.Contains(view, "竞态检测运行中") || !strings.Contains(view, "已用时 1 秒") || strings.Contains(view, "previous") {
+	if !strings.Contains(view, "Race check running") || !strings.Contains(view, "Elapsed: 1 s") || strings.Contains(view, "previous") {
 		t.Fatal(view)
 	}
 	special(m, tea.KeyEsc)
-	if !strings.Contains(m.View(), "正在取消") {
+	if !strings.Contains(m.View(), "Canceling") {
 		t.Fatal(m.View())
 	}
 	m.Update(runDone{err: context.Canceled})
-	if _, cmd := m.Update(tick); cmd != nil || m.activity != nil || !strings.Contains(m.View(), "已取消本次测试") {
+	if _, cmd := m.Update(tick); cmd != nil || m.activity != nil || !strings.Contains(m.View(), "Test run canceled") {
 		t.Fatal(m.View())
 	}
 	press(m, "t")
@@ -55,7 +55,7 @@ func TestResultsRemainReadableWithoutColor(t *testing.T) {
 		Cases: []camp.Case{{Name: "A", State: "pass"}, {Name: "B", State: "fail"}, {Name: "C", State: "skip"}, {Name: "D", State: "interrupted"}},
 	})
 	view := m.View()
-	for _, want := range []string{"↻ 已改待测", "上次验题", "1/4 通过", "✓ 通过", "× 失败", "– 跳过", "! 中断", "example output"} {
+	for _, want := range []string{"↻ Modified", "last test run", "1/4 passed", "✓ Passed", "× Failed", "– Skipped", "! Interrupted", "example output"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("missing %q in\n%s", want, view)
 		}
