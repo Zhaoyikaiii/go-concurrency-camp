@@ -30,6 +30,9 @@ func (m *ui) key(k tea.KeyMsg) tea.Cmd {
 	if key == "q" {
 		return tea.Quit
 	}
+	if m.picker != nil {
+		return m.editorKey(key)
+	}
 	if m.lesson == nil {
 		return m.listKey(key)
 	}
@@ -161,6 +164,8 @@ func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
 }
 func (m *ui) listKey(k string) tea.Cmd {
 	switch k {
+	case "E":
+		m.chooseEditor()
 	case "L":
 		m.switchLanguage()
 	case "/":
@@ -197,7 +202,7 @@ func (m *ui) listKey(k string) tea.Cmd {
 }
 
 func (m *ui) mouse(v tea.MouseMsg) tea.Cmd {
-	if m.lesson == nil || m.busy != "" || m.editing != "" || v.Action != tea.MouseActionPress {
+	if m.lesson == nil || m.picker != nil || m.busy != "" || m.editing != "" || v.Action != tea.MouseActionPress {
 		return nil
 	}
 	if m.mentor != nil {

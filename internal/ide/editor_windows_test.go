@@ -10,7 +10,8 @@ import (
 
 func TestWindowsZedLauncher(t *testing.T) {
 	local := t.TempDir()
-	installBin := filepath.Join(local, "Programs", "Zed", "bin")
+	app := filepath.Join(local, "My Apps", "Zed.exe")
+	installBin := filepath.Join(filepath.Dir(app), "bin")
 	if err := os.MkdirAll(installBin, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -18,7 +19,6 @@ func TestWindowsZedLauncher(t *testing.T) {
 	if err := os.WriteFile(installed, nil, 0755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("LOCALAPPDATA", local)
 	pathDir := t.TempDir()
 	t.Setenv("PATH", pathDir)
 	t.Setenv("PATHEXT", ".EXE")
@@ -26,8 +26,12 @@ func TestWindowsZedLauncher(t *testing.T) {
 	loc := Location{Path: filepath.Join(local, "Go 练习", "exercise.go"), Line: 8, Column: 2}
 	check := func(wantPath string) {
 		t.Helper()
-		t.Setenv("CAMP_EDITOR", "zed --wait")
-		open, err := Configured("").Editor.OpenFile(t.Context(), loc)
+		provider := zedLauncher
+		provider.candidates = func(name string) []string {
+			return windowsZedCandidates(name, func() string { return app })
+		}
+		editor := localEditor{name: "zed", options: []string{"--wait"}, launcher: provider}
+		open, err := editor.OpenFile(t.Context(), loc)
 		if err != nil {
 			t.Fatal(err)
 		}

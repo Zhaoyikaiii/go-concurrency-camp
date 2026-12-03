@@ -295,7 +295,8 @@ func TestAgentReceivesLessonSnapshots(t *testing.T) {
 	m := newUI(context.Background(), c, c.Root)
 	m.open(l)
 	agent := &testAgent{}
-	m.ide.Agent = agent
+	m.loadEditor = func(context.Context, string, string) (ide.Services, error) { return m.ide, nil }
+	m.ide = ide.Services{Agent: agent, EditorName: "Zed"}
 	press(m, "a")
 	press(m, "e")
 	press(m, "如何验证？")

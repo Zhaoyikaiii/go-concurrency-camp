@@ -35,39 +35,49 @@ var vim = launcher{
 	locationArgs: func(loc Location) []string { return []string{"+" + strconv.Itoa(loc.Line), loc.Path} },
 }
 
-// Aliases are resolved once when constructing the editor, never in the UI.
-var fileLaunchers = map[string]launcher{
-	"zed": zedLauncher, "zed-preview": zedLauncher, "zeditor": zedLauncher,
-	"goland": goland, "goland64": goland,
-	"vscode": vscode, "code": vscode, "code-insiders": vscode, "code - insiders": vscode,
-	"vi": vim, "vim": vim, "nvim": vim,
-}
-
-func Configured(root string) Services {
-	file, mentor := editorSettings()
-	services := configuredTarget(root, mentor)
-	if services.EditorName != "" {
-		services.MentorEditor = services.Editor
+// The same registry supplies CLI discovery and the launch protocol for each alias.
+var fileLaunchers = func() map[string]launcher {
+	result := make(map[string]launcher)
+	register := func(provider launcher, id string, aliases ...string) {
+		provider.id = id
+		result[id] = provider
+		for _, alias := range aliases {
+			result[alias] = provider
+		}
 	}
-	if file != mentor {
-		services.Editor = configuredTarget(root, file).Editor
+	register(zedLauncher, "zed", "zeditor")
+	preview := zedLauncher
+	preview.label = "Zed Preview"
+	register(preview, "zed-preview")
+	register(goland, "goland", "goland64")
+	register(vscode, "code", "vscode")
+	insiders := vscode
+	insiders.label = "VS Code Insiders"
+	register(insiders, "code-insiders", "code - insiders", "vscode-insiders")
+	for _, name := range []string{"vi", "vim", "nvim"} {
+		register(vim, name)
 	}
-	return services
-}
+	return result
+}()
 
 func configuredTarget(root string, setting editorSetting) Services {
-	if useZedSSH(setting.command) {
-		z := remoteZed{root: root}
-		return Services{Editor: z, Agent: z, EditorName: "Zed", Source: setting.source}
-	}
 	words, err := editorWords(setting.command)
 	if err != nil {
 		return Services{Editor: invalidEditor{err}, Source: setting.source}
 	}
+	return commandTarget(root, words, setting.source)
+}
+
+func commandTarget(root string, words []string, source string) Services {
+	if len(words) == 1 && useZedSSH(words[0]) {
+		z := remoteZed{root: root}
+		return Services{Editor: z, MentorEditor: z, Agent: z, EditorName: "Zed", Source: source}
+	}
 	name := commandName(words[0])
 	editor := localEditor{words[0], words[1:], fileLaunchers[name]}
-	services := Services{Editor: editor, Source: setting.source}
-	if setting.source != "" {
+	services := Services{Editor: editor, Source: source}
+	if source != "" {
+		services.MentorEditor = editor
 		services.EditorName = editor.launcher.label
 		if services.EditorName == "" {
 			services.EditorName = name

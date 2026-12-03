@@ -13,6 +13,7 @@ import (
 
 // A launcher describes the small part of local file opening specific to an IDE.
 type launcher struct {
+	id           string
 	label        string
 	candidates   func(string) []string
 	locationArgs func(Location) []string

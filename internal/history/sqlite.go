@@ -13,6 +13,7 @@ import (
 
 	"concurrency.camp/internal/checkout"
 	"concurrency.camp/internal/ent"
+	"concurrency.camp/internal/ent/migrate"
 	"concurrency.camp/internal/i18n"
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -31,21 +32,36 @@ const (
 
 // Reading a fresh checkout does not create an empty database.
 func openRevisions(ctx context.Context, root string, mode OpenMode) (*ent.Client, error) {
+	db, err := openDatabase(ctx, root, mode)
+	if err != nil || db == nil {
+		return nil, err
+	}
+	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db))), nil
+}
+
+func openDatabase(ctx context.Context, root string, mode OpenMode) (*sql.DB, error) {
+	db, path, err := connectDatabase(root, mode)
+	if err != nil || db == nil {
+		return nil, err
+	}
+	if err := prepareSchema(ctx, path, db, mode); err != nil {
+		db.Close()
+		return nil, fmt.Errorf(i18n.Text("history.database.open"), path, err)
+	}
+	return db, nil
+}
+
+func connectDatabase(root string, mode OpenMode) (*sql.DB, string, error) {
 	location, err := locateDatabase(root, mode)
 	if mode != ReadWriteCreate && errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, "", nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	db := sql.OpenDB(location)
 	db.SetMaxOpenConns(1)
-	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
-	if err := prepareSchema(ctx, location.path, db, client, mode); err != nil {
-		client.Close()
-		return nil, fmt.Errorf(i18n.Text("history.database.open"), location.path, err)
-	}
-	return client, nil
+	return db, location.path, nil
 }
 
 // SQLite opens filenames itself, including when database/sql replaces a connection.
@@ -155,7 +171,7 @@ func (loc *databaseLocation) Connect(ctx context.Context) (driver.Conn, error) {
 
 const schemaVersion = 4
 
-func prepareSchema(ctx context.Context, path string, db *sql.DB, client *ent.Client, mode OpenMode) error {
+func prepareSchema(ctx context.Context, path string, db *sql.DB, mode OpenMode) error {
 	var version int
 	readVersion := func() error { return db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version) }
 	if err := readVersion(); err != nil {
@@ -172,7 +188,7 @@ func prepareSchema(ctx context.Context, path string, db *sql.DB, client *ent.Cli
 			return err
 		}
 		if version < schemaVersion {
-			if err := client.Schema.Create(ctx); err != nil {
+			if err := migrate.NewSchema(entsql.OpenDB(dialect.SQLite, db)).Create(ctx); err != nil {
 				return err
 			}
 			_, err := db.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion))

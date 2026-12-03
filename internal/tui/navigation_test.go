@@ -42,7 +42,10 @@ func TestGoDiagnosticsUseTheLessonDirectory(t *testing.T) {
 
 func TestTUILinksRespectScrollingAndSelectedRun(t *testing.T) {
 	c, l := fixture(t)
-	t.Setenv("CAMP_EDITOR", os.Args[0])
+	t.Setenv("VISUAL", os.Args[0])
+	t.Setenv("TERM_PROGRAM", "")
+	t.Setenv("ZED_TERM", "")
+	t.Setenv("TERMINAL_EMULATOR", "")
 	m := newUI(context.Background(), c, c.Root)
 	m.open(l)
 	if m.Init() == nil {

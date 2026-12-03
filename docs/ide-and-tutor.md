@@ -4,19 +4,21 @@ English · [Simplified Chinese](ide-and-tutor.zh-CN.md)
 
 ## Local editors
 
-On macOS or Linux, run one of these commands from the repository root. In Windows PowerShell, set the editor first (for example, `$env:CAMP_EDITOR = 'code'`) and then run `go run . tui L1-01`. The camp looks for the launcher on the terminal’s `PATH`. On macOS, if `zed` is missing there, it asks macOS for the CLI bundled in the registered Zed application.
+Run `go run . tui L1-01` from the repository. The camp checks which editors can open your exercise. In the catalog, press `E` to choose an editor and remember it for this checkout.
 
-| Editor | Open L1-01 |
-| --- | --- |
-| Zed | `CAMP_EDITOR=zed go run . tui L1-01` |
-| VS Code | `CAMP_EDITOR=code go run . tui L1-01` |
-| GoLand | `CAMP_EDITOR=goland go run . tui L1-01` |
+```sh
+go run . config editor        # Show the saved choice and available editor IDs
+go run . config editor zed    # Save this ID if discovery lists it
+go run . config editor auto   # Clear the preference
+```
+
+The camp stores the chosen ID and its update time in `.camp/answers.db`. It checks availability again before opening a file or a mentor draft. It tries the saved choice, the current IDE terminal, then a usable `VISUAL` or `EDITOR` setting. With one available editor it opens directly. With several and no matching preference it offers a picker. Enter saves your selection and continues the original action.
 
 Click the implementation row or press `e` to edit. Click the location in a failed test log or press `f` to jump to that line. Zed accepts `file:line:column`, VS Code uses `--goto`, and GoLand uses `--line` and `--column`. [Zed CLI](https://zed.dev/docs/reference/cli) · [VS Code CLI](https://code.visualstudio.com/docs/configure/command-line) · [GoLand launcher](https://www.jetbrains.com/help/go/opening-files.html)
 
 You can also run `go run . show L1-01` in your IDE terminal and follow its native links to the brief, implementation, or tests. This works with remote repositories when the terminal recognizes file paths. In Zed and VS Code, use ⌘+click on macOS or Ctrl+click on Linux and Windows. GoLand supports file links in its terminal as well. [Zed terminal](https://zed.dev/docs/terminal#path-hyperlinks) · [VS Code terminal](https://code.visualstudio.com/docs/terminal/basics#_links) · [GoLand terminal](https://www.jetbrains.com/help/go/terminal-emulator.html)
 
-The editor is chosen from `CAMP_EDITOR`, `VISUAL`, then `EDITOR`. When all three are empty, the camp can detect a Zed or VS Code terminal through `TERM_PROGRAM`. Set another launcher and its arguments if needed, for example `CAMP_EDITOR='hx {file}:{line}:{column}'`. Line and column numbers start at 1.
+Discovery checks the registered launcher names on the terminal’s PATH. It also asks macOS Launch Services for apps registered to edit the exercise type, Windows for the file type’s Edit action, or a Linux desktop for its registered IDEs and text editors when GIO and its Python bindings are available. Apps discovered through their file association can open files. Line jumps and native chat drafts use the corresponding CLI adapter. A custom shell editor can use arguments, for example `VISUAL='hx {file}:{line}:{column}'`. Line and column numbers start at 1.
 
 ## Use a local Zed window from Windows over SSH
 
@@ -31,7 +33,8 @@ ssh -T $peer 'python3 /data/workspace/go-concurrency-camp/tools/zed_ssh.py' |
 After you see `Connected`, start an exercise in **Zed’s remote terminal**.
 
 ```sh
-CAMP_EDITOR=zed-ssh go run . tui L1-01
+go run . config editor zed-ssh
+go run . tui L1-01
 ```
 
 Run the PowerShell example from the local repository root, or adjust the path to `zed-bridge.ps1`. The server needs Python 3. Press `e` to open the remote answer file. Pressing `a` on the tutor page forwards an Agent link containing excerpts from the exercise. Restart the SSH connection after updating the scripts at both ends. The helper can serve multiple exercises until you press Ctrl+C. [Zed remote development](https://zed.dev/docs/remote-development)
@@ -40,7 +43,7 @@ Run the PowerShell example from the local repository root, or adjust the path to
 
 Press `a` in an exercise to preview the tutor prompt. It includes your question, the brief, the answer on disk, and verified test excerpts. Ellipses mark omissions from long files. Press `c` to copy the preview, or `e` to change your question and Enter to save it. Over SSH, copying asks the local terminal to accept an OSC 52 clipboard request.
 
-The tutor page shows which IDE it will open and how it chose it. It checks `CAMP_EDITOR` first, then the integrated terminal, then `VISUAL` and `EDITOR`. Zed and VS Code set terminal markers. In a JetBrains terminal on Windows, the camp can identify GoLand from its parent process or the product name in the command history path. In a plain terminal, press `c` to copy, or set `$env:CAMP_EDITOR = 'goland'` in PowerShell and restart. You can also select `code` or `zed`.
+The tutor page shows the chosen IDE and the source of the selection. The SSH relay appears as `zed-ssh` while it is connected to this checkout. In a JetBrains terminal on Windows the camp can also discover GoLand from its parent process. Press `c` to copy the prompt in any terminal.
 
 | Target | Press `a` again on the tutor page |
 |---|---|

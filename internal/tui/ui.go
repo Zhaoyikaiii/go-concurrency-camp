@@ -33,6 +33,8 @@ type ui struct {
 	catalog    camp.Catalog
 	cwd        string
 	ide        ide.Services
+	loadEditor func(context.Context, string, string) (ide.Services, error)
+	picker     *editorPicker
 	mentor     *mentorPage
 	link       *mentorLink
 	copyPrompt func(context.Context, string) (string, error)
@@ -83,7 +85,7 @@ func Run(ctx context.Context, c camp.Catalog, cwd string, selected *camp.Lesson,
 func newUI(ctx context.Context, c camp.Catalog, cwd string) *ui {
 	_, noColor := os.LookupEnv("NO_COLOR")
 	m := &ui{
-		ctx: ctx, catalog: c, cwd: cwd, ide: ide.Configured(c.Root),
+		ctx: ctx, catalog: c, cwd: cwd, loadEditor: ide.Configured,
 		copyPrompt: clipboardWriter(nil),
 		rows:       c.Lessons, width: 80, height: 24,
 		apiTutor: tutor.Enabled(),
@@ -98,6 +100,7 @@ func newUI(ctx context.Context, c camp.Catalog, cwd string) *ui {
 	for id, pair := range results {
 		m.mark(id, pair[0], pair[1])
 	}
+	m.refreshEditor()
 	return m
 }
 func (m *ui) mark(id string, normal, race camp.Result) {
@@ -202,7 +205,6 @@ func (m *ui) switchLanguage() {
 		selectedID = m.rows[m.index].ID
 	}
 	m.catalog = catalog
-	m.ide = ide.Configured(catalog.Root)
 	m.filter()
 	for i, l := range m.rows {
 		if l.ID == selectedID {
@@ -211,4 +213,5 @@ func (m *ui) switchLanguage() {
 		}
 	}
 	m.message = i18n.Text("config.language.switched")
+	m.refreshEditor()
 }

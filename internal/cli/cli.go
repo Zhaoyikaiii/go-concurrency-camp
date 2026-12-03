@@ -77,7 +77,7 @@ func dispatch(ctx context.Context, exercises camp.Registry, args []string, in io
 	if localeErr != nil {
 		return localeErr
 	}
-	if len(args) > 0 && args[0] == "config" {
+	if len(args) > 0 && args[0] == "config" && (len(args) < 2 || args[1] != "editor") {
 		if len(args) != 2 || args[1] != "language" {
 			return errUsage
 		}
@@ -98,6 +98,9 @@ func execute(ctx context.Context, c camp.Catalog, cwd string, args []string, in 
 		return tui.Run(ctx, c, cwd, nil, in, out)
 	}
 	name, tail := args[0], args[1:]
+	if name == "config" && len(tail) > 0 && tail[0] == "editor" {
+		return configureEditor(ctx, c, tail[1:], out)
+	}
 	if name == "mcp" {
 		if len(tail) != 0 {
 			return errUsage

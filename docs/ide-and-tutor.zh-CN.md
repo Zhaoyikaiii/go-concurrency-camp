@@ -4,19 +4,21 @@
 
 ## 本机编辑器
 
-在 macOS 或 Linux 的仓库根目录任选一条命令。Windows PowerShell 中先设置 `$env:CAMP_EDITOR`，例如 `$env:CAMP_EDITOR = 'code'`，再运行 `go run . tui L1-01`。训练营会在终端的 `PATH` 中查找启动器。在 macOS 上，如果找不到 `zed` 命令，训练营会向系统查询已注册的 Zed 应用，使用它自带的启动器。
+在仓库中运行 `go run . tui L1-01`，训练营会检查哪些编辑器能打开当前练习。在题单按 `E` 可以为这份仓库选择编辑器。
 
-| 编辑器 | 启动并进入 L1-01 |
-| --- | --- |
-| Zed | `CAMP_EDITOR=zed go run . tui L1-01` |
-| VS Code | `CAMP_EDITOR=code go run . tui L1-01` |
-| GoLand | `CAMP_EDITOR=goland go run . tui L1-01` |
+```sh
+go run . config editor        # 查看已保存的选择和本机可用的编辑器标识
+go run . config editor zed    # 列表中有 zed 时，可以保存这个选择
+go run . config editor auto   # 清除偏好，恢复自动选择
+```
+
+训练营把选中的标识和更新时间写入 `.camp/answers.db`。打开文件或导师草稿前会重新检查可用性，依次考虑已保存的选择、当前 IDE 终端、可调用的 `VISUAL` 或 `EDITOR`。只有一个可用编辑器时直接打开。有多个且没有匹配的偏好时，界面会列出选项，按 Enter 保存选择并继续刚才的操作。
 
 打开题目后，单击“实现”一行或按 `e` 就能编辑。看到失败日志时，单击“日志位置”或按 `f` 跳到对应行。Zed 接收 `文件:行:列`，VS Code 使用 `--goto`，GoLand 使用 `--line` 和 `--column`。[Zed CLI](https://zed.dev/docs/reference/cli) · [VS Code CLI](https://code.visualstudio.com/docs/configure/command-line) · [GoLand 启动器](https://www.jetbrains.com/help/go/opening-files.html)
 
 在 IDE 自带的终端中，也可以运行 `go run . show L1-01`，用终端原生的文件链接打开题面、实现或测试。这条入口只需要终端能识别文件路径，适合通过 IDE 远程打开仓库时使用。Zed 和 VS Code 在 macOS 上使用 ⌘+单击，在 Linux 和 Windows 上使用 Ctrl+单击。GoLand 也支持从终端里的路径打开文件。[Zed 终端](https://zed.dev/docs/terminal#path-hyperlinks) · [VS Code 终端](https://code.visualstudio.com/docs/terminal/basics#_links) · [GoLand 终端](https://www.jetbrains.com/help/go/terminal-emulator.html)
 
-选择顺序为 `CAMP_EDITOR`、`VISUAL`、`EDITOR`。三者都为空时，TUI 通过 `TERM_PROGRAM` 识别 Zed 和 VS Code 的集成终端。其他编辑器可以指定启动器，也可传入它需要的参数，例如 `CAMP_EDITOR='hx {file}:{line}:{column}'`。模板里的行列从 1 开始。
+训练营会在终端的 PATH 中检查已注册的启动器。训练营也会查询系统的文件关联。macOS 会列出注册为可编辑该类型的应用，Windows 会查询该类型的“编辑”操作，Linux 图形桌面在 GIO 及其 Python 绑定可用时会列出注册的 IDE 和文本编辑器。通过系统文件关联发现的应用支持打开文件，跳行和原生聊天草稿由对应的命令行启动器提供。自定义终端编辑器可以带参数，例如 `VISUAL='hx {file}:{line}:{column}'`。模板中的行列从 1 开始。
 
 ## Windows + SSH，在本机 Zed 里按键打开
 
@@ -31,7 +33,8 @@ ssh -T $peer 'python3 /data/workspace/go-concurrency-camp/tools/zed_ssh.py' |
 看到 `Connected` 后，在 **Zed 的远端终端**里启动练习：
 
 ```sh
-CAMP_EDITOR=zed-ssh go run . tui L1-01
+go run . config editor zed-ssh
+go run . tui L1-01
 ```
 
 请在本机仓库根目录运行 PowerShell 示例，或将脚本路径改为本机 `zed-bridge.ps1` 的位置。服务器需要 Python 3。在题目页按 `e` 可打开远端答题文件。在导师页按 `a` 时，助手转发一条含题目摘录的 Agent 链接。升级两端脚本后，请重启这条 SSH 连接。本机助手可连续切题，按 Ctrl+C 结束连接。[Zed 远程开发](https://zed.dev/docs/remote-development)
@@ -40,7 +43,7 @@ CAMP_EDITOR=zed-ssh go run . tui L1-01
 
 在题目页按 `a` 进入导师页。提示词含本题问题、题面、当前磁盘答案和经校验的测试摘录，长材料以省略号标出。按 `c` 可将预览中的提示词复制到剪贴板，或按 `e` 修改问题后用 Enter 保存。SSH 下，`c` 会请求本地终端通过 OSC 52 复制，需客户端终端允许。
 
-导师页显示目标 IDE 及其来源。优先使用 `CAMP_EDITOR`，其次识别集成终端，再读取 `VISUAL`、`EDITOR`。Zed、VS Code 可通过各自的终端标记识别。在 JetBrains 终端里，Windows 可从启动终端的 GoLand 进程识别安装路径，也可通过命令历史目录里的产品名识别 GoLand。普通终端也可以只用 `c`，或在 PowerShell 中设置 `$env:CAMP_EDITOR = 'goland'` 后重新运行。`code`、`zed` 同样可选。
+导师页显示选中的 IDE 及其来源。SSH 助手连接到当前仓库后，列表中会出现 `zed-ssh`。在 Windows 的 JetBrains 终端中，也可以从父进程识别 GoLand。在任意终端都能按 `c` 复制提示词。
 
 | 目标 | 在导师页再按 `a` |
 |---|---|

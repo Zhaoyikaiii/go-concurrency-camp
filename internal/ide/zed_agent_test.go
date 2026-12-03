@@ -87,8 +87,8 @@ func TestZedOpensOnlyTheAgentLink(t *testing.T) {
 }
 
 func TestZedAgentMissingLauncher(t *testing.T) {
-	t.Setenv("CAMP_EDITOR", `"`+filepath.Join(t.TempDir(), "zed")+`"`)
-	err := Configured("").Agent.OpenDraft(context.Background(), Draft{})
+	target := configuredTarget("", editorSetting{`"` + filepath.Join(t.TempDir(), "zed") + `"`, "VISUAL"})
+	err := target.Agent.OpenDraft(context.Background(), Draft{})
 	if err == nil || !strings.Contains(err.Error(), "CAMP_AI_MODEL") {
 		t.Fatalf("expected Zed setup guidance, got %v", err)
 	}

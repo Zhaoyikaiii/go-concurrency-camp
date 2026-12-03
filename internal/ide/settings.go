@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"unicode"
 
@@ -13,32 +12,6 @@ import (
 )
 
 type editorSetting struct{ command, source string }
-
-func editorSettings() (file, mentor editorSetting) {
-	if value := strings.TrimSpace(os.Getenv("CAMP_EDITOR")); value != "" {
-		configured := editorSetting{value, "CAMP_EDITOR"}
-		return configured, configured
-	}
-	host := terminalEditor(findGoLandParent)
-	for _, key := range []string{"VISUAL", "EDITOR"} {
-		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-			configured := editorSetting{value, key}
-			if host != "" {
-				return configured, editorSetting{host, i18n.Text("ide.source.terminal")}
-			}
-			return configured, configured
-		}
-	}
-	if host != "" {
-		detected := editorSetting{host, i18n.Text("ide.source.terminal")}
-		return detected, detected
-	}
-	fallback := editorSetting{command: "vi"}
-	if runtime.GOOS == "windows" {
-		fallback.command = "notepad"
-	}
-	return fallback, fallback
-}
 
 func terminalEditor(goLandParent func() string) string {
 	switch strings.ToLower(os.Getenv("TERM_PROGRAM")) {

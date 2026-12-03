@@ -46,27 +46,6 @@ func TestEditorArguments(t *testing.T) {
 }
 
 func TestEditorCommandSelection(t *testing.T) {
-	for _, key := range []string{"CAMP_EDITOR", "VISUAL", "EDITOR"} {
-		t.Setenv(key, "")
-	}
-	t.Setenv("TERM_PROGRAM", "zed")
-	if got, _ := editorSettings(); got.command != "zed" {
-		t.Fatal(got)
-	}
-	t.Setenv("TERM_PROGRAM", "vscode")
-	t.Setenv("VSCODE_GIT_ASKPASS_NODE", "")
-	if got, _ := editorSettings(); got.command != "code" {
-		t.Fatal(got)
-	}
-	t.Setenv("EDITOR", "editor")
-	if got, _ := editorSettings(); got.command != "editor" {
-		t.Fatal(got)
-	}
-	t.Setenv("VISUAL", "visual")
-	if got, _ := editorSettings(); got.command != "visual" {
-		t.Fatal(got)
-	}
-
 	dir := filepath.Join(t.TempDir(), "editor tools")
 	if err := os.Mkdir(dir, 0755); err != nil {
 		t.Fatal(err)
@@ -82,8 +61,8 @@ func TestEditorCommandSelection(t *testing.T) {
 	t.Setenv("PATH", dir)
 	loc := Location{Path: filepath.Join(dir, "exercise.go"), Line: 8}
 	for _, setting := range []string{"vscode", bin, `"` + bin + `" --profile "Go practice"`} {
-		t.Setenv("CAMP_EDITOR", setting)
-		open, err := Configured("").Editor.OpenFile(t.Context(), loc)
+		target := configuredTarget("", editorSetting{setting, "VISUAL"})
+		open, err := target.Editor.OpenFile(t.Context(), loc)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -99,8 +78,8 @@ func TestEditorCommandSelection(t *testing.T) {
 	if _, err := editorWords(`"unfinished`); err == nil {
 		t.Error("accepted an unmatched quote")
 	}
-	t.Setenv("CAMP_EDITOR", "no-such-editor")
-	if _, err := Configured("").Editor.OpenFile(t.Context(), loc); err == nil {
+	target := configuredTarget("", editorSetting{"no-such-editor", "EDITOR"})
+	if _, err := target.Editor.OpenFile(t.Context(), loc); err == nil {
 		t.Error("missing editor command accepted")
 	}
 }

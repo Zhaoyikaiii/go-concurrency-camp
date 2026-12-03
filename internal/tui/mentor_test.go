@@ -16,6 +16,7 @@ func TestMentorCopiesThePreviewAndDeliversTheSameDraft(t *testing.T) {
 	m := newUI(context.Background(), c, c.Root)
 	m.open(l)
 	agent := &testAgent{}
+	m.loadEditor = func(context.Context, string, string) (ide.Services, error) { return m.ide, nil }
 	m.ide = ide.Services{Agent: agent, EditorName: "Zed", Source: "集成终端"}
 	var copied string
 	m.copyPrompt = func(_ context.Context, prompt string) (string, error) {
@@ -64,7 +65,8 @@ func TestMentorFileTargetAndUnidentifiedTerminal(t *testing.T) {
 	m := newUI(context.Background(), c, c.Root)
 	m.open(l)
 	files := &tutorFileOpener{}
-	m.ide = ide.Services{EditorName: "GoLand", Source: "CAMP_EDITOR", MentorEditor: files}
+	m.loadEditor = func(context.Context, string, string) (ide.Services, error) { return m.ide, nil }
+	m.ide = ide.Services{EditorName: "GoLand", Source: "saved preference", MentorEditor: files}
 	press(m, "a")
 	if view := m.View(); !strings.Contains(view, "GoLand") || strings.Contains(view, "Zed") {
 		t.Fatal(view)
@@ -75,7 +77,7 @@ func TestMentorFileTargetAndUnidentifiedTerminal(t *testing.T) {
 	}
 	m.ide = ide.Services{}
 	press(m, "a")
-	if !strings.Contains(m.message, "CAMP_EDITOR") || !strings.Contains(m.View(), "Copy prompt") {
+	if !strings.Contains(m.message, "config editor") || !strings.Contains(m.View(), "Copy prompt") {
 		t.Fatal(m.View())
 	}
 	m.copyPrompt = func(context.Context, string) (string, error) {
