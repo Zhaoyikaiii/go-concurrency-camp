@@ -4,7 +4,7 @@ Bound the admission queue and use a fixed worker count to handle connections. Re
 
 ## Local task
 
-NewQueue creates a fixed number of workers and a bounded waiting area. TrySubmit returns immediately with an admission decision. Rejected tasks never run. Stop drains and closes the queue. Map rejection to HTTP 503 in the server.
+NewQueue creates a fixed number of workers and a bounded waiting area. TrySubmit returns immediately with an admission decision. Rejected tasks never run. Stop drains and closes the queue. As an optional extension, have an HTTP handler return 503 when TrySubmit rejects a task.
 
 ## Exercise files
 
