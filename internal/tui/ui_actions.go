@@ -58,6 +58,11 @@ func (m *ui) receiveReply(done replyDone) {
 	m.tab = 2
 	m.scroll = m.chatStart()
 	m.message = i18n.Text("tutor.followUp")
+	if m.link != nil {
+		if err := m.link.store.RecordConversation(m.ctx, m.link.session, id, done.question, done.answer); err != nil {
+			m.message = err.Error()
+		}
+	}
 }
 
 func (m *ui) afterEditor(done editDone) tea.Cmd {

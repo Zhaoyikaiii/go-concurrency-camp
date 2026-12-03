@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// LegacyDeletion is the client for interacting with the LegacyDeletion builders.
 	LegacyDeletion *LegacyDeletionClient
+	// MentorTurn is the client for interacting with the MentorTurn builders.
+	MentorTurn *MentorTurnClient
 	// Revision is the client for interacting with the Revision builders.
 	Revision *RevisionClient
 
@@ -148,6 +150,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.LegacyDeletion = NewLegacyDeletionClient(tx.config)
+	tx.MentorTurn = NewMentorTurnClient(tx.config)
 	tx.Revision = NewRevisionClient(tx.config)
 }
 

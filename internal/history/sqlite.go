@@ -50,8 +50,9 @@ func openRevisions(ctx context.Context, root string, create bool) (*ent.Client, 
 	return client, nil
 }
 
+const schemaVersion = 3
+
 func migrateRevisions(ctx context.Context, path string, db *sql.DB, client *ent.Client) error {
-	const schemaVersion = 2
 	var version int
 	readVersion := func() error { return db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version) }
 	if err := readVersion(); err != nil {

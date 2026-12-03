@@ -40,6 +40,7 @@ var messages = map[string]struct{ en, zh string }{
   go run .                          Open the exercise catalog
   go run . config language [en|zh-CN]  Show or save the language
   go run . tui L3-11                Open an exercise
+  go run . mcp                      Serve the lesson tools over MCP stdio
   go run . list [keyword]           Search exercises
   go run . show L3-11               Show the brief and working files
   go run . save L3-11               Save the current answer to SQLite
@@ -52,6 +53,7 @@ var messages = map[string]struct{ en, zh string }{
   go run .                        打开题单
   go run . config language [en|zh-CN]  查看或保存语言设置
   go run . tui L3-11              打开一题
+  go run . mcp                    通过 MCP stdio 提供练习工具
   go run . list [关键词]          查题
   go run . show L3-11             查看题面和答题工作文件
   go run . save L3-11             保存当前答案到 SQLite
@@ -319,6 +321,8 @@ var messages = map[string]struct{ en, zh string }{
 	"tutor.keys.edit":         {"e Edit question", "e 编辑问题"},
 	"tutor.keys.open":         {"a Open IDE", "a 打开 IDE"},
 	"tutor.keys.send":         {"Enter Send to API tutor", "Enter 向 API 导师发送"},
+	"tutor.mcp.received":      {"MCP reply to #%d is in the Teaching tab", "问题 #%d 的 MCP 回复已送达教学标签"},
+	"tutor.mcp.request":       {"\nMCP question #%d  ·  Session %s", "\nMCP 问题 #%d  ·  会话 %s"},
 	"tutor.page.breadcrumb":   {"  /  Tutor", "  /  导师"},
 	"tutor.prompt.heading":    {"\n\nPrompt\n", "\n\n提示词\n"},
 	"tutor.question.default":  {"Given the current test results, what is one thing I can check next?", "根据现在的测试，给我一个下一步可以验证的问题。"},

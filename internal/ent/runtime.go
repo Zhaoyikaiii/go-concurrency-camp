@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"concurrency.camp/internal/ent/legacydeletion"
+	"concurrency.camp/internal/ent/mentorturn"
 	"concurrency.camp/internal/ent/revision"
 	"concurrency.camp/internal/ent/schema"
 )
@@ -20,6 +21,26 @@ func init() {
 	legacydeletionDescLessonID := legacydeletionFields[0].Descriptor()
 	// legacydeletion.LessonIDValidator is a validator for the "lesson_id" field. It is called by the builders before save.
 	legacydeletion.LessonIDValidator = legacydeletionDescLessonID.Validators[0].(func(string) error)
+	mentorturnFields := schema.MentorTurn{}.Fields()
+	_ = mentorturnFields
+	// mentorturnDescSessionID is the schema descriptor for session_id field.
+	mentorturnDescSessionID := mentorturnFields[0].Descriptor()
+	// mentorturn.SessionIDValidator is a validator for the "session_id" field. It is called by the builders before save.
+	mentorturn.SessionIDValidator = mentorturnDescSessionID.Validators[0].(func(string) error)
+	// mentorturnDescLessonID is the schema descriptor for lesson_id field.
+	mentorturnDescLessonID := mentorturnFields[1].Descriptor()
+	// mentorturn.LessonIDValidator is a validator for the "lesson_id" field. It is called by the builders before save.
+	mentorturn.LessonIDValidator = mentorturnDescLessonID.Validators[0].(func(string) error)
+	// mentorturnDescQuestion is the schema descriptor for question field.
+	mentorturnDescQuestion := mentorturnFields[2].Descriptor()
+	// mentorturn.QuestionValidator is a validator for the "question" field. It is called by the builders before save.
+	mentorturn.QuestionValidator = mentorturnDescQuestion.Validators[0].(func(string) error)
+	// mentorturnDescHintLevel is the schema descriptor for hint_level field.
+	mentorturnDescHintLevel := mentorturnFields[3].Descriptor()
+	// mentorturn.DefaultHintLevel holds the default value on creation for the hint_level field.
+	mentorturn.DefaultHintLevel = mentorturnDescHintLevel.Default.(int)
+	// mentorturn.HintLevelValidator is a validator for the "hint_level" field. It is called by the builders before save.
+	mentorturn.HintLevelValidator = mentorturnDescHintLevel.Validators[0].(func(int) error)
 	revisionFields := schema.Revision{}.Fields()
 	_ = revisionFields
 	// revisionDescLessonID is the schema descriptor for lesson_id field.

@@ -27,7 +27,7 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 	if level > 0 {
 		hint = l.Hints[level-1]
 	}
-	payload, err := json.Marshal(map[string]any{
+	return t.guide(ctx, history, map[string]any{
 		i18n.Text("tutor.field.lessonID"):  l.ID,
 		i18n.Text("tutor.field.task"):      clipped(string(materials.brief), 12000),
 		i18n.Text("tutor.field.hintLevel"): level,
@@ -38,6 +38,10 @@ func (t Client) Guide(ctx context.Context, root string, l camp.Lesson, r camp.Re
 		i18n.Text("tutor.field.output"):    outputExcerpt(r.Output),
 		i18n.Text("tutor.field.question"):  clipped(question, 1200),
 	})
+}
+
+func (t Client) guide(ctx context.Context, history []Message, material any) (string, error) {
+	payload, err := json.Marshal(material)
 	if err != nil {
 		return "", err
 	}

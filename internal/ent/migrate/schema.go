@@ -27,6 +27,35 @@ var (
 			},
 		},
 	}
+	// MentorTurnsColumns holds the columns for the "mentor_turns" table.
+	MentorTurnsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "session_id", Type: field.TypeString},
+		{Name: "lesson_id", Type: field.TypeString},
+		{Name: "question", Type: field.TypeString},
+		{Name: "hint_level", Type: field.TypeInt, Default: 0},
+		{Name: "active_at", Type: field.TypeTime, Nullable: true},
+		{Name: "reply", Type: field.TypeString, Nullable: true},
+		{Name: "answered_at", Type: field.TypeTime, Nullable: true},
+	}
+	// MentorTurnsTable holds the schema information for the "mentor_turns" table.
+	MentorTurnsTable = &schema.Table{
+		Name:       "mentor_turns",
+		Columns:    MentorTurnsColumns,
+		PrimaryKey: []*schema.Column{MentorTurnsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "mentorturn_active_at",
+				Unique:  false,
+				Columns: []*schema.Column{MentorTurnsColumns[5]},
+			},
+			{
+				Name:    "mentorturn_session_id_lesson_id_answered_at",
+				Unique:  false,
+				Columns: []*schema.Column{MentorTurnsColumns[1], MentorTurnsColumns[2], MentorTurnsColumns[7]},
+			},
+		},
+	}
 	// RevisionsColumns holds the columns for the "revisions" table.
 	RevisionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -60,6 +89,7 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		LegacyDeletionsTable,
+		MentorTurnsTable,
 		RevisionsTable,
 	}
 )

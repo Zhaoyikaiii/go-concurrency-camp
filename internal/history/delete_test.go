@@ -48,7 +48,7 @@ func TestDeleteMigratesV1InPlace(t *testing.T) {
 		t.Fatalf("other v1 answer lost: %+v, %v", other, err)
 	}
 	var version, remaining int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 2 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != schemaVersion {
 		t.Fatalf("schema version %d, %v", version, err)
 	}
 	if err := db.QueryRow("SELECT count(*) FROM revisions WHERE id=31").Scan(&remaining); err != nil || remaining != 0 {

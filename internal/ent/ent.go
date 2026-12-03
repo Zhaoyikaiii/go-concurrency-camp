@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"concurrency.camp/internal/ent/legacydeletion"
+	"concurrency.camp/internal/ent/mentorturn"
 	"concurrency.camp/internal/ent/revision"
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -75,6 +76,7 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			legacydeletion.Table: legacydeletion.ValidColumn,
+			mentorturn.Table:     mentorturn.ValidColumn,
 			revision.Table:       revision.ValidColumn,
 		})
 	})

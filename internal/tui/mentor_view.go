@@ -42,5 +42,9 @@ func (m *ui) mentorTarget() string {
 }
 
 func (m *ui) mentorPromptLines() []string {
-	return m.wrap(m.mentorTarget() + i18n.Text("tutor.prompt.heading") + m.mentor.draft.Prompt())
+	target := m.mentorTarget()
+	if m.link != nil && m.link.current.ID != 0 {
+		target += fmt.Sprintf(i18n.Text("tutor.mcp.request"), m.link.current.ID, m.link.session)
+	}
+	return m.wrap(target + i18n.Text("tutor.prompt.heading") + m.mentor.draft.Prompt())
 }

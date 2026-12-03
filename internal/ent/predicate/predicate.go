@@ -9,5 +9,8 @@ import (
 // LegacyDeletion is the predicate function for legacydeletion builders.
 type LegacyDeletion func(*sql.Selector)
 
+// MentorTurn is the predicate function for mentorturn builders.
+type MentorTurn func(*sql.Selector)
+
 // Revision is the predicate function for revision builders.
 type Revision func(*sql.Selector)

@@ -12,6 +12,7 @@ import (
 	"concurrency.camp/internal/ent/migrate"
 
 	"concurrency.camp/internal/ent/legacydeletion"
+	"concurrency.camp/internal/ent/mentorturn"
 	"concurrency.camp/internal/ent/revision"
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
@@ -25,6 +26,8 @@ type Client struct {
 	Schema *migrate.Schema
 	// LegacyDeletion is the client for interacting with the LegacyDeletion builders.
 	LegacyDeletion *LegacyDeletionClient
+	// MentorTurn is the client for interacting with the MentorTurn builders.
+	MentorTurn *MentorTurnClient
 	// Revision is the client for interacting with the Revision builders.
 	Revision *RevisionClient
 }
@@ -39,6 +42,7 @@ func NewClient(opts ...Option) *Client {
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.LegacyDeletion = NewLegacyDeletionClient(c.config)
+	c.MentorTurn = NewMentorTurnClient(c.config)
 	c.Revision = NewRevisionClient(c.config)
 }
 
@@ -133,6 +137,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ctx:            ctx,
 		config:         cfg,
 		LegacyDeletion: NewLegacyDeletionClient(cfg),
+		MentorTurn:     NewMentorTurnClient(cfg),
 		Revision:       NewRevisionClient(cfg),
 	}, nil
 }
@@ -154,6 +159,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ctx:            ctx,
 		config:         cfg,
 		LegacyDeletion: NewLegacyDeletionClient(cfg),
+		MentorTurn:     NewMentorTurnClient(cfg),
 		Revision:       NewRevisionClient(cfg),
 	}, nil
 }
@@ -184,6 +190,7 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	c.LegacyDeletion.Use(hooks...)
+	c.MentorTurn.Use(hooks...)
 	c.Revision.Use(hooks...)
 }
 
@@ -191,6 +198,7 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	c.LegacyDeletion.Intercept(interceptors...)
+	c.MentorTurn.Intercept(interceptors...)
 	c.Revision.Intercept(interceptors...)
 }
 
@@ -199,6 +207,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
 	case *LegacyDeletionMutation:
 		return c.LegacyDeletion.mutate(ctx, m)
+	case *MentorTurnMutation:
+		return c.MentorTurn.mutate(ctx, m)
 	case *RevisionMutation:
 		return c.Revision.mutate(ctx, m)
 	default:
@@ -339,6 +349,139 @@ func (c *LegacyDeletionClient) mutate(ctx context.Context, m *LegacyDeletionMuta
 	}
 }
 
+// MentorTurnClient is a client for the MentorTurn schema.
+type MentorTurnClient struct {
+	config
+}
+
+// NewMentorTurnClient returns a client for the MentorTurn from the given config.
+func NewMentorTurnClient(c config) *MentorTurnClient {
+	return &MentorTurnClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `mentorturn.Hooks(f(g(h())))`.
+func (c *MentorTurnClient) Use(hooks ...Hook) {
+	c.hooks.MentorTurn = append(c.hooks.MentorTurn, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `mentorturn.Intercept(f(g(h())))`.
+func (c *MentorTurnClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MentorTurn = append(c.inters.MentorTurn, interceptors...)
+}
+
+// Create returns a builder for creating a MentorTurn entity.
+func (c *MentorTurnClient) Create() *MentorTurnCreate {
+	mutation := newMentorTurnMutation(c.config, OpCreate)
+	return &MentorTurnCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MentorTurn entities.
+func (c *MentorTurnClient) CreateBulk(builders ...*MentorTurnCreate) *MentorTurnCreateBulk {
+	return &MentorTurnCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MentorTurnClient) MapCreateBulk(slice any, setFunc func(*MentorTurnCreate, int)) *MentorTurnCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MentorTurnCreateBulk{err: fmt.Errorf("calling to MentorTurnClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MentorTurnCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MentorTurnCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MentorTurn.
+func (c *MentorTurnClient) Update() *MentorTurnUpdate {
+	mutation := newMentorTurnMutation(c.config, OpUpdate)
+	return &MentorTurnUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MentorTurnClient) UpdateOne(_m *MentorTurn) *MentorTurnUpdateOne {
+	mutation := newMentorTurnMutation(c.config, OpUpdateOne, withMentorTurn(_m))
+	return &MentorTurnUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MentorTurnClient) UpdateOneID(id int) *MentorTurnUpdateOne {
+	mutation := newMentorTurnMutation(c.config, OpUpdateOne, withMentorTurnID(id))
+	return &MentorTurnUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MentorTurn.
+func (c *MentorTurnClient) Delete() *MentorTurnDelete {
+	mutation := newMentorTurnMutation(c.config, OpDelete)
+	return &MentorTurnDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MentorTurnClient) DeleteOne(_m *MentorTurn) *MentorTurnDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MentorTurnClient) DeleteOneID(id int) *MentorTurnDeleteOne {
+	builder := c.Delete().Where(mentorturn.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MentorTurnDeleteOne{builder}
+}
+
+// Query returns a query builder for MentorTurn.
+func (c *MentorTurnClient) Query() *MentorTurnQuery {
+	return &MentorTurnQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMentorTurn},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MentorTurn entity by its id.
+func (c *MentorTurnClient) Get(ctx context.Context, id int) (*MentorTurn, error) {
+	return c.Query().Where(mentorturn.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MentorTurnClient) GetX(ctx context.Context, id int) *MentorTurn {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *MentorTurnClient) Hooks() []Hook {
+	return c.hooks.MentorTurn
+}
+
+// Interceptors returns the client interceptors.
+func (c *MentorTurnClient) Interceptors() []Interceptor {
+	return c.inters.MentorTurn
+}
+
+func (c *MentorTurnClient) mutate(ctx context.Context, m *MentorTurnMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MentorTurnCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MentorTurnUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MentorTurnUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MentorTurnDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MentorTurn mutation op: %q", m.Op())
+	}
+}
+
 // RevisionClient is a client for the Revision schema.
 type RevisionClient struct {
 	config
@@ -475,9 +618,9 @@ func (c *RevisionClient) mutate(ctx context.Context, m *RevisionMutation) (Value
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		LegacyDeletion, Revision []ent.Hook
+		LegacyDeletion, MentorTurn, Revision []ent.Hook
 	}
 	inters struct {
-		LegacyDeletion, Revision []ent.Interceptor
+		LegacyDeletion, MentorTurn, Revision []ent.Interceptor
 	}
 )

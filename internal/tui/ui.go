@@ -33,6 +33,7 @@ type ui struct {
 	cwd        string
 	ide        ide.Services
 	mentor     *mentorPage
+	link       *mentorLink
 	copyPrompt func(context.Context, string) (string, error)
 
 	rows             []camp.Lesson
@@ -61,8 +62,15 @@ type ui struct {
 func Run(ctx context.Context, c camp.Catalog, cwd string, selected *camp.Lesson, in io.Reader, out io.Writer) error {
 	m := newUI(ctx, c, cwd)
 	m.copyPrompt = clipboardWriter(out)
+	disconnect, linkErr := m.connectMentor()
+	if linkErr == nil {
+		defer disconnect()
+	}
 	if selected != nil {
 		m.open(*selected)
+	}
+	if linkErr != nil {
+		m.message = linkErr.Error()
 	}
 	_, err := tea.NewProgram(m, tea.WithContext(ctx), tea.WithAltScreen(), tea.WithInput(in), tea.WithOutput(out)).Run()
 	if ctx.Err() != nil {
@@ -96,9 +104,9 @@ func (m *ui) mark(id string, normal, race camp.Result) {
 }
 func (m *ui) Init() tea.Cmd {
 	if m.lesson != nil {
-		return tea.EnableMouseCellMotion
+		return tea.Batch(tea.EnableMouseCellMotion, m.pollMentor())
 	}
-	return nil
+	return m.pollMentor()
 }
 
 func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -121,6 +129,9 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if v.err != nil {
 			m.message = v.err.Error()
 		}
+	case mentorInbox:
+		m.receiveMentorInbox(v)
+		return m, m.pollMentor()
 	case editDone:
 		return m, m.afterEditor(v)
 	}
@@ -134,6 +145,7 @@ func (m *ui) open(l camp.Lesson) {
 	m.scroll = 0
 	m.message = ""
 	m.refresh()
+	m.publishQuestion(defaultQuestion())
 }
 func (m *ui) refresh() {
 	m.results = [2]camp.Result{camp.ReadResult(m.catalog.Root, *m.lesson, false)}

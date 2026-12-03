@@ -63,6 +63,27 @@ export CAMP_AI_MODEL='your-provider-model-id'
 go run .
 ```
 
-An API submission sends the current task, answer, tests, latest test status and an excerpt of its output, and the last three exchanges for this exercise. The conversation lasts for the current terminal session. The tutor suggests a question, a small experiment, and a direction to try. You edit the code and run the tests. For a single question from the shell, try `go run . ask L3-11 "How can I verify how many workers are active?"`.
+An API submission sends the current task, answer, tests, latest test status and an excerpt of its output, and the last three exchanges for this exercise. The coaching tab shows conversations by TUI session and exercise. Questions and replies are stored locally in `.camp/answers.db`. The tutor suggests a question, a small experiment, and a direction to try. You edit the code and run the tests. For a single question from the shell, try `go run . ask L3-11 "How can I verify how many workers are active?"`.
 
 Exercise selection, editing, local tests, and all three hints work offline. The first build needs access to the Go module dependencies.
+
+## Discuss the current exercise in Codex
+
+From the repository root, register the camp as a local stdio MCP server and open an exercise. Over SSH, run the server against the same remote checkout as the TUI.
+
+```sh
+codex mcp add camp -- go -C "$PWD" run . mcp
+go run . tui L1-01
+```
+
+In another terminal, ask Codex “Look at my current exercise and the last test. Suggest one thing to check and send it back to the camp.” `camp_get_context` reads the saved answer, verified brief and tests, revealed hints, standard and race results, and the last three exchanges. A `changed` result describes a previous version. With one active exercise, the tool needs no arguments. With several TUIs open, choose a `session_id` from the returned list. An explicit `lesson_id` also works without a TUI.
+
+Opening an exercise creates a `request_id`. On the tutor page, press `e` and save with Enter to publish a new question. `camp_reply` takes the original `request_id` and `text` and delivers the answer to that session’s coaching tab. A late reply stays with its exercise. Each question accepts one final answer and retries with identical text are safe.
+
+For a second opinion, ask Codex to consult the camp tutor. `camp_ask_tutor` sends the exercise context and question to the configured `CAMP_AI_MODEL` provider and returns its advice to Codex. Pass the original `request_id` to pin the question and the `answer_sha256` from `camp_get_context` to require the same saved answer. Reading context and delivering replies use local storage.
+
+To enable the second opinion, export the tutor settings in the terminal that launches Codex. Add this line to the registered `[mcp_servers.camp]` section in your Codex configuration. Include `OPENAI_API_KEY` if you use that variable with the default OpenAI endpoint. Reconnect the MCP server after changing its environment. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
+
+```toml
+env_vars = ["CAMP_AI_MODEL", "CAMP_AI_BASE_URL", "CAMP_AI_KEY"]
+```

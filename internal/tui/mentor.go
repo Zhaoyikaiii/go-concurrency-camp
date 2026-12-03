@@ -28,7 +28,11 @@ type mentorDone struct {
 }
 
 func (m *ui) openMentor() bool {
-	draft, err := tutor.PrepareDraft(m.ctx, m.catalog.Root, *m.lesson, defaultQuestion())
+	question := defaultQuestion()
+	if m.link != nil && m.link.current.LessonID == m.lesson.ID {
+		question = m.link.current.Question
+	}
+	draft, err := tutor.PrepareDraft(m.ctx, m.catalog.Root, *m.lesson, question)
 	if err != nil {
 		m.message = err.Error()
 		return false

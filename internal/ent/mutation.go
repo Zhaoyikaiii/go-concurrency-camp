@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"concurrency.camp/internal/ent/legacydeletion"
+	"concurrency.camp/internal/ent/mentorturn"
 	"concurrency.camp/internal/ent/predicate"
 	"concurrency.camp/internal/ent/revision"
 	"entgo.io/ent"
@@ -26,6 +27,7 @@ const (
 
 	// Node types.
 	TypeLegacyDeletion = "LegacyDeletion"
+	TypeMentorTurn     = "MentorTurn"
 	TypeRevision       = "Revision"
 )
 
@@ -407,6 +409,752 @@ func (m *LegacyDeletionMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *LegacyDeletionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown LegacyDeletion edge %s", name)
+}
+
+// MentorTurnMutation represents an operation that mutates the MentorTurn nodes in the graph.
+type MentorTurnMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	session_id    *string
+	lesson_id     *string
+	question      *string
+	hint_level    *int
+	addhint_level *int
+	active_at     *time.Time
+	reply         *string
+	answered_at   *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*MentorTurn, error)
+	predicates    []predicate.MentorTurn
+}
+
+var _ ent.Mutation = (*MentorTurnMutation)(nil)
+
+// mentorturnOption allows management of the mutation configuration using functional options.
+type mentorturnOption func(*MentorTurnMutation)
+
+// newMentorTurnMutation creates new mutation for the MentorTurn entity.
+func newMentorTurnMutation(c config, op Op, opts ...mentorturnOption) *MentorTurnMutation {
+	m := &MentorTurnMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMentorTurn,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMentorTurnID sets the ID field of the mutation.
+func withMentorTurnID(id int) mentorturnOption {
+	return func(m *MentorTurnMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *MentorTurn
+		)
+		m.oldValue = func(ctx context.Context) (*MentorTurn, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().MentorTurn.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMentorTurn sets the old MentorTurn of the mutation.
+func withMentorTurn(node *MentorTurn) mentorturnOption {
+	return func(m *MentorTurnMutation) {
+		m.oldValue = func(context.Context) (*MentorTurn, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MentorTurnMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MentorTurnMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MentorTurnMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MentorTurnMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().MentorTurn.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetSessionID sets the "session_id" field.
+func (m *MentorTurnMutation) SetSessionID(s string) {
+	m.session_id = &s
+}
+
+// SessionID returns the value of the "session_id" field in the mutation.
+func (m *MentorTurnMutation) SessionID() (r string, exists bool) {
+	v := m.session_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionID returns the old "session_id" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldSessionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
+	}
+	return oldValue.SessionID, nil
+}
+
+// ResetSessionID resets all changes to the "session_id" field.
+func (m *MentorTurnMutation) ResetSessionID() {
+	m.session_id = nil
+}
+
+// SetLessonID sets the "lesson_id" field.
+func (m *MentorTurnMutation) SetLessonID(s string) {
+	m.lesson_id = &s
+}
+
+// LessonID returns the value of the "lesson_id" field in the mutation.
+func (m *MentorTurnMutation) LessonID() (r string, exists bool) {
+	v := m.lesson_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLessonID returns the old "lesson_id" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldLessonID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLessonID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLessonID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLessonID: %w", err)
+	}
+	return oldValue.LessonID, nil
+}
+
+// ResetLessonID resets all changes to the "lesson_id" field.
+func (m *MentorTurnMutation) ResetLessonID() {
+	m.lesson_id = nil
+}
+
+// SetQuestion sets the "question" field.
+func (m *MentorTurnMutation) SetQuestion(s string) {
+	m.question = &s
+}
+
+// Question returns the value of the "question" field in the mutation.
+func (m *MentorTurnMutation) Question() (r string, exists bool) {
+	v := m.question
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuestion returns the old "question" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldQuestion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuestion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuestion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuestion: %w", err)
+	}
+	return oldValue.Question, nil
+}
+
+// ResetQuestion resets all changes to the "question" field.
+func (m *MentorTurnMutation) ResetQuestion() {
+	m.question = nil
+}
+
+// SetHintLevel sets the "hint_level" field.
+func (m *MentorTurnMutation) SetHintLevel(i int) {
+	m.hint_level = &i
+	m.addhint_level = nil
+}
+
+// HintLevel returns the value of the "hint_level" field in the mutation.
+func (m *MentorTurnMutation) HintLevel() (r int, exists bool) {
+	v := m.hint_level
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHintLevel returns the old "hint_level" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldHintLevel(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHintLevel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHintLevel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHintLevel: %w", err)
+	}
+	return oldValue.HintLevel, nil
+}
+
+// AddHintLevel adds i to the "hint_level" field.
+func (m *MentorTurnMutation) AddHintLevel(i int) {
+	if m.addhint_level != nil {
+		*m.addhint_level += i
+	} else {
+		m.addhint_level = &i
+	}
+}
+
+// AddedHintLevel returns the value that was added to the "hint_level" field in this mutation.
+func (m *MentorTurnMutation) AddedHintLevel() (r int, exists bool) {
+	v := m.addhint_level
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHintLevel resets all changes to the "hint_level" field.
+func (m *MentorTurnMutation) ResetHintLevel() {
+	m.hint_level = nil
+	m.addhint_level = nil
+}
+
+// SetActiveAt sets the "active_at" field.
+func (m *MentorTurnMutation) SetActiveAt(t time.Time) {
+	m.active_at = &t
+}
+
+// ActiveAt returns the value of the "active_at" field in the mutation.
+func (m *MentorTurnMutation) ActiveAt() (r time.Time, exists bool) {
+	v := m.active_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActiveAt returns the old "active_at" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldActiveAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActiveAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActiveAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActiveAt: %w", err)
+	}
+	return oldValue.ActiveAt, nil
+}
+
+// ClearActiveAt clears the value of the "active_at" field.
+func (m *MentorTurnMutation) ClearActiveAt() {
+	m.active_at = nil
+	m.clearedFields[mentorturn.FieldActiveAt] = struct{}{}
+}
+
+// ActiveAtCleared returns if the "active_at" field was cleared in this mutation.
+func (m *MentorTurnMutation) ActiveAtCleared() bool {
+	_, ok := m.clearedFields[mentorturn.FieldActiveAt]
+	return ok
+}
+
+// ResetActiveAt resets all changes to the "active_at" field.
+func (m *MentorTurnMutation) ResetActiveAt() {
+	m.active_at = nil
+	delete(m.clearedFields, mentorturn.FieldActiveAt)
+}
+
+// SetReply sets the "reply" field.
+func (m *MentorTurnMutation) SetReply(s string) {
+	m.reply = &s
+}
+
+// Reply returns the value of the "reply" field in the mutation.
+func (m *MentorTurnMutation) Reply() (r string, exists bool) {
+	v := m.reply
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReply returns the old "reply" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldReply(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReply is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReply requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReply: %w", err)
+	}
+	return oldValue.Reply, nil
+}
+
+// ClearReply clears the value of the "reply" field.
+func (m *MentorTurnMutation) ClearReply() {
+	m.reply = nil
+	m.clearedFields[mentorturn.FieldReply] = struct{}{}
+}
+
+// ReplyCleared returns if the "reply" field was cleared in this mutation.
+func (m *MentorTurnMutation) ReplyCleared() bool {
+	_, ok := m.clearedFields[mentorturn.FieldReply]
+	return ok
+}
+
+// ResetReply resets all changes to the "reply" field.
+func (m *MentorTurnMutation) ResetReply() {
+	m.reply = nil
+	delete(m.clearedFields, mentorturn.FieldReply)
+}
+
+// SetAnsweredAt sets the "answered_at" field.
+func (m *MentorTurnMutation) SetAnsweredAt(t time.Time) {
+	m.answered_at = &t
+}
+
+// AnsweredAt returns the value of the "answered_at" field in the mutation.
+func (m *MentorTurnMutation) AnsweredAt() (r time.Time, exists bool) {
+	v := m.answered_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredAt returns the old "answered_at" field's value of the MentorTurn entity.
+// If the MentorTurn object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MentorTurnMutation) OldAnsweredAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredAt: %w", err)
+	}
+	return oldValue.AnsweredAt, nil
+}
+
+// ClearAnsweredAt clears the value of the "answered_at" field.
+func (m *MentorTurnMutation) ClearAnsweredAt() {
+	m.answered_at = nil
+	m.clearedFields[mentorturn.FieldAnsweredAt] = struct{}{}
+}
+
+// AnsweredAtCleared returns if the "answered_at" field was cleared in this mutation.
+func (m *MentorTurnMutation) AnsweredAtCleared() bool {
+	_, ok := m.clearedFields[mentorturn.FieldAnsweredAt]
+	return ok
+}
+
+// ResetAnsweredAt resets all changes to the "answered_at" field.
+func (m *MentorTurnMutation) ResetAnsweredAt() {
+	m.answered_at = nil
+	delete(m.clearedFields, mentorturn.FieldAnsweredAt)
+}
+
+// Where appends a list predicates to the MentorTurnMutation builder.
+func (m *MentorTurnMutation) Where(ps ...predicate.MentorTurn) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MentorTurnMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MentorTurnMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.MentorTurn, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MentorTurnMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MentorTurnMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (MentorTurn).
+func (m *MentorTurnMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MentorTurnMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.session_id != nil {
+		fields = append(fields, mentorturn.FieldSessionID)
+	}
+	if m.lesson_id != nil {
+		fields = append(fields, mentorturn.FieldLessonID)
+	}
+	if m.question != nil {
+		fields = append(fields, mentorturn.FieldQuestion)
+	}
+	if m.hint_level != nil {
+		fields = append(fields, mentorturn.FieldHintLevel)
+	}
+	if m.active_at != nil {
+		fields = append(fields, mentorturn.FieldActiveAt)
+	}
+	if m.reply != nil {
+		fields = append(fields, mentorturn.FieldReply)
+	}
+	if m.answered_at != nil {
+		fields = append(fields, mentorturn.FieldAnsweredAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MentorTurnMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case mentorturn.FieldSessionID:
+		return m.SessionID()
+	case mentorturn.FieldLessonID:
+		return m.LessonID()
+	case mentorturn.FieldQuestion:
+		return m.Question()
+	case mentorturn.FieldHintLevel:
+		return m.HintLevel()
+	case mentorturn.FieldActiveAt:
+		return m.ActiveAt()
+	case mentorturn.FieldReply:
+		return m.Reply()
+	case mentorturn.FieldAnsweredAt:
+		return m.AnsweredAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MentorTurnMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case mentorturn.FieldSessionID:
+		return m.OldSessionID(ctx)
+	case mentorturn.FieldLessonID:
+		return m.OldLessonID(ctx)
+	case mentorturn.FieldQuestion:
+		return m.OldQuestion(ctx)
+	case mentorturn.FieldHintLevel:
+		return m.OldHintLevel(ctx)
+	case mentorturn.FieldActiveAt:
+		return m.OldActiveAt(ctx)
+	case mentorturn.FieldReply:
+		return m.OldReply(ctx)
+	case mentorturn.FieldAnsweredAt:
+		return m.OldAnsweredAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown MentorTurn field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MentorTurnMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case mentorturn.FieldSessionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionID(v)
+		return nil
+	case mentorturn.FieldLessonID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLessonID(v)
+		return nil
+	case mentorturn.FieldQuestion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuestion(v)
+		return nil
+	case mentorturn.FieldHintLevel:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHintLevel(v)
+		return nil
+	case mentorturn.FieldActiveAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActiveAt(v)
+		return nil
+	case mentorturn.FieldReply:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReply(v)
+		return nil
+	case mentorturn.FieldAnsweredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MentorTurn field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MentorTurnMutation) AddedFields() []string {
+	var fields []string
+	if m.addhint_level != nil {
+		fields = append(fields, mentorturn.FieldHintLevel)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MentorTurnMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case mentorturn.FieldHintLevel:
+		return m.AddedHintLevel()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MentorTurnMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case mentorturn.FieldHintLevel:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHintLevel(v)
+		return nil
+	}
+	return fmt.Errorf("unknown MentorTurn numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MentorTurnMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(mentorturn.FieldActiveAt) {
+		fields = append(fields, mentorturn.FieldActiveAt)
+	}
+	if m.FieldCleared(mentorturn.FieldReply) {
+		fields = append(fields, mentorturn.FieldReply)
+	}
+	if m.FieldCleared(mentorturn.FieldAnsweredAt) {
+		fields = append(fields, mentorturn.FieldAnsweredAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MentorTurnMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MentorTurnMutation) ClearField(name string) error {
+	switch name {
+	case mentorturn.FieldActiveAt:
+		m.ClearActiveAt()
+		return nil
+	case mentorturn.FieldReply:
+		m.ClearReply()
+		return nil
+	case mentorturn.FieldAnsweredAt:
+		m.ClearAnsweredAt()
+		return nil
+	}
+	return fmt.Errorf("unknown MentorTurn nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MentorTurnMutation) ResetField(name string) error {
+	switch name {
+	case mentorturn.FieldSessionID:
+		m.ResetSessionID()
+		return nil
+	case mentorturn.FieldLessonID:
+		m.ResetLessonID()
+		return nil
+	case mentorturn.FieldQuestion:
+		m.ResetQuestion()
+		return nil
+	case mentorturn.FieldHintLevel:
+		m.ResetHintLevel()
+		return nil
+	case mentorturn.FieldActiveAt:
+		m.ResetActiveAt()
+		return nil
+	case mentorturn.FieldReply:
+		m.ResetReply()
+		return nil
+	case mentorturn.FieldAnsweredAt:
+		m.ResetAnsweredAt()
+		return nil
+	}
+	return fmt.Errorf("unknown MentorTurn field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MentorTurnMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MentorTurnMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MentorTurnMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MentorTurnMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MentorTurnMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MentorTurnMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MentorTurnMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown MentorTurn unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MentorTurnMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown MentorTurn edge %s", name)
 }
 
 // RevisionMutation represents an operation that mutates the Revision nodes in the graph.
