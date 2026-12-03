@@ -30,7 +30,8 @@ func TestUseZedSSH(t *testing.T) {
 		t.Setenv("CAMP_EDITOR", tc.editor)
 		t.Setenv("TERM_PROGRAM", tc.terminal)
 		t.Setenv("SSH_CONNECTION", tc.ssh)
-		if got := useZedSSH(); got != tc.want {
+		_, mentor := editorSettings()
+		if got := useZedSSH(mentor.command); got != tc.want {
 			t.Errorf("editor %q, terminal %q, SSH %q: got %t, want %t", tc.editor, tc.terminal, tc.ssh, got, tc.want)
 		}
 	}

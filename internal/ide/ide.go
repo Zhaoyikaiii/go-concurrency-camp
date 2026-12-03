@@ -43,8 +43,11 @@ type DraftOpener interface {
 }
 
 type Services struct {
-	Editor FileOpener
-	Agent  DraftOpener
+	Editor       FileOpener
+	MentorEditor FileOpener  // Opens the exercise in the mentor's IDE.
+	Agent        DraftOpener // Optional ability to open a native chat draft.
+	EditorName   string      // Mentor destination; empty for a system fallback.
+	Source       string      // Setting name or 集成终端.
 }
 
 // Command lets the terminal UI lend its input and output to an editor.

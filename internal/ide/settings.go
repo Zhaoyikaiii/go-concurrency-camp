@@ -4,30 +4,77 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"unicode"
 )
 
-func preferredEditor() string {
-	for _, key := range []string{"CAMP_EDITOR", "VISUAL", "EDITOR"} {
+type editorSetting struct{ command, source string }
+
+func editorSettings() (file, mentor editorSetting) {
+	if value := strings.TrimSpace(os.Getenv("CAMP_EDITOR")); value != "" {
+		configured := editorSetting{value, "CAMP_EDITOR"}
+		return configured, configured
+	}
+	host := terminalEditor(findGoLandParent)
+	for _, key := range []string{"VISUAL", "EDITOR"} {
 		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-			return value
+			configured := editorSetting{value, key}
+			if host != "" {
+				return configured, editorSetting{host, "集成终端"}
+			}
+			return configured, configured
 		}
 	}
+	if host != "" {
+		detected := editorSetting{host, "集成终端"}
+		return detected, detected
+	}
+	fallback := editorSetting{command: "vi"}
+	if runtime.GOOS == "windows" {
+		fallback.command = "notepad"
+	}
+	return fallback, fallback
+}
+
+func terminalEditor(goLandParent func() string) string {
 	switch strings.ToLower(os.Getenv("TERM_PROGRAM")) {
 	case "zed":
 		return "zed"
 	case "vscode":
+		askpass := strings.ToLower(filepath.ToSlash(os.Getenv("VSCODE_GIT_ASKPASS_NODE")))
+		if strings.Contains(askpass, "/code-insiders/") || strings.Contains(askpass, "/visual studio code - insiders.app/") || commandName(askpass) == "code - insiders" {
+			return "code-insiders"
+		}
 		return "code"
+	}
+	if strings.HasPrefix(strings.ToLower(os.Getenv("TERMINAL_EMULATOR")), "jetbrains-") {
+		if path := goLandParent(); path != "" {
+			return path
+		}
+		if goLandHistoryPath(os.Getenv("__INTELLIJ_COMMAND_HISTFILE__")) {
+			return "goland"
+		}
+		return ""
 	}
 	if os.Getenv("ZED_TERM") == "true" {
 		return "zed"
 	}
-	if runtime.GOOS == "windows" {
-		return "notepad"
+	return ""
+}
+
+// JetBrains terminals share an emulator name across products. The history file
+// may additionally name the product's per-version configuration directory.
+func goLandHistoryPath(path string) bool {
+	parts := strings.Split(strings.ToLower(strings.ReplaceAll(path, "\\", "/")), "/")
+	for i := 0; i+2 < len(parts); i++ {
+		version, ok := strings.CutPrefix(parts[i+1], "goland")
+		if ok && parts[i] == "jetbrains" && parts[i+2] == "terminal" && len(version) > 0 && version[0] >= '0' && version[0] <= '9' {
+			return true
+		}
 	}
-	return "vi"
+	return false
 }
 
 // An editor setting is an executable and optional arguments. Support quoted

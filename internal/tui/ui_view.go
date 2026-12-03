@@ -130,14 +130,10 @@ func (m *ui) tutorContent() []string {
 		parts = append(parts, who+"　"+msg.Content)
 	}
 	if len(parts) == 0 {
-		askHelp := "a　向配置的导师发送本题任务、实现、测试和最近结果，可在本题内继续追问。"
-		if !m.apiTutor {
-			askHelp = "a　在 " + m.ide.Agent.Name() + " 中打开本题的提问草稿。"
-		}
 		if len(l.Hints) > 0 {
 			parts = append(parts, "h　逐步查看本地提示")
 		}
-		parts = append(parts, askHelp)
+		parts = append(parts, "a　进入本题导师，查看或复制提示词。")
 	}
 	return m.wrap(strings.Join(parts, "\n\n"))
 }
@@ -158,6 +154,8 @@ func (m *ui) View() string {
 	case m.lesson == nil:
 		lines = m.catalogLines()
 		footer = "↑↓ 选题  Enter 打开  / 搜索  数字选层  0 全部  q 退出"
+	case m.mentor != nil:
+		lines, footer = m.mentorView()
 	case m.versions != nil || m.reader != nil:
 		lines, footer = m.panelView()
 	default:
@@ -222,6 +220,13 @@ func (m *ui) lessonLines() ([]string, string, int) {
 }
 
 func (m *ui) lessonFooter() string {
+	if m.tab == 2 {
+		keys := "a 导师  c 复制提示词"
+		if len(m.lesson.Hints) > 0 {
+			keys += "  h 提示"
+		}
+		return keys + "  Tab 切页  Esc 返回"
+	}
 	tests, records := "t 验题", "[ 普通记录"
 	if m.lesson.SupportsRace() {
 		tests += "  r 竞态"
@@ -243,10 +248,8 @@ func (m *ui) statusLine(footer string) (string, string) {
 		return m.busy + "…   Esc 取消", footer
 	case m.editing == "search":
 		return "搜索　" + m.input + "▏", "Enter 确认   Esc 取消"
-	case m.editing == "ask" && !m.apiTutor:
-		return "向 " + m.ide.Agent.Name() + " 提问　" + m.input + "▏", "Enter 打开提问草稿   Esc 取消"
-	case m.editing == "ask":
-		return "向导师提问　" + m.input + "▏", "Enter 确认   Esc 取消"
+	case m.editing == "question":
+		return "我的问题　" + m.input + "▏", "Enter 保存问题  Esc 取消"
 	default:
 		return m.message, footer
 	}

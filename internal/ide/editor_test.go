@@ -50,19 +50,20 @@ func TestEditorCommandSelection(t *testing.T) {
 		t.Setenv(key, "")
 	}
 	t.Setenv("TERM_PROGRAM", "zed")
-	if got := preferredEditor(); got != "zed" {
+	if got, _ := editorSettings(); got.command != "zed" {
 		t.Fatal(got)
 	}
 	t.Setenv("TERM_PROGRAM", "vscode")
-	if got := preferredEditor(); got != "code" {
+	t.Setenv("VSCODE_GIT_ASKPASS_NODE", "")
+	if got, _ := editorSettings(); got.command != "code" {
 		t.Fatal(got)
 	}
 	t.Setenv("EDITOR", "editor")
-	if got := preferredEditor(); got != "editor" {
+	if got, _ := editorSettings(); got.command != "editor" {
 		t.Fatal(got)
 	}
 	t.Setenv("VISUAL", "visual")
-	if got := preferredEditor(); got != "visual" {
+	if got, _ := editorSettings(); got.command != "visual" {
 		t.Fatal(got)
 	}
 

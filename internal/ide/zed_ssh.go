@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-func useZedSSH() bool {
-	switch strings.ToLower(preferredEditor()) {
+func useZedSSH(setting string) bool {
+	switch strings.ToLower(setting) {
 	case "zed-ssh":
 		return true
 	case "zed":

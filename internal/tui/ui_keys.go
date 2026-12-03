@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"concurrency.camp/internal/camp"
-	"concurrency.camp/internal/tutor"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -32,6 +31,9 @@ func (m *ui) key(k tea.KeyMsg) tea.Cmd {
 	}
 	if m.lesson == nil {
 		return m.listKey(key)
+	}
+	if m.mentor != nil {
+		return m.mentorKey(key)
 	}
 	if m.versions != nil || m.reader != nil {
 		return m.panelKey(key)
@@ -70,7 +72,11 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 	case "h":
 		m.nextHint()
 	case "a":
-		m.startQuestion()
+		m.openMentor()
+	case "c":
+		if m.tab == 2 && m.openMentor() {
+			return m.copyMentorPrompt()
+		}
 	case "f":
 		return m.openLocation(m.failure)
 	default:
@@ -107,17 +113,6 @@ func (m *ui) nextHint() {
 	m.message = fmt.Sprintf("离线提示 %d/%d", m.hints[id], count)
 }
 
-func (m *ui) startQuestion() {
-	if m.apiTutor {
-		if _, err := tutor.FromEnv(); err != nil {
-			m.message = err.Error()
-			return
-		}
-	}
-	m.tab, m.scroll = 2, 0
-	m.editing, m.input, m.message = "ask", "", ""
-}
-
 func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
 	switch k.String() {
 	case "esc":
@@ -130,8 +125,9 @@ func (m *ui) inputKey(k tea.KeyMsg) tea.Cmd {
 		if mode == "search" {
 			m.query = value
 			m.filter()
-		} else {
-			return m.ask(value)
+		} else if mode == "question" {
+			m.mentor.setQuestion(value)
+			m.message = ""
 		}
 	case "backspace", "ctrl+h":
 		rr := []rune(m.input)
@@ -189,6 +185,15 @@ func (m *ui) listKey(k string) tea.Cmd {
 
 func (m *ui) mouse(v tea.MouseMsg) tea.Cmd {
 	if m.lesson == nil || m.busy != "" || m.editing != "" || v.Action != tea.MouseActionPress {
+		return nil
+	}
+	if m.mentor != nil {
+		switch v.Button {
+		case tea.MouseButtonWheelUp:
+			return m.mentorKey("up")
+		case tea.MouseButtonWheelDown:
+			return m.mentorKey("down")
+		}
 		return nil
 	}
 	if m.versions != nil || m.reader != nil {

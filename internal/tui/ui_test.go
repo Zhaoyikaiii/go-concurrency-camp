@@ -87,13 +87,15 @@ func TestLessonNavigationAndHints(t *testing.T) {
 	}
 	special(m, tea.KeyEnter)
 	press(m, "a")
-	if m.editing != "ask" || !strings.Contains(m.View(), "打开提问草稿") {
-		t.Fatal("missing Zed draft prompt", m.View())
+	if m.mentor == nil || !strings.Contains(m.View(), "复制提示词") {
+		t.Fatal("missing mentor page", m.View())
 	}
+	press(m, "e")
 	press(m, "如何等待？")
 	if cmd := special(m, tea.KeyEsc); cmd != nil || m.input != "" || m.editing != "" {
-		t.Fatal("cancelled Zed draft")
+		t.Fatal("cancelled question edit")
 	}
+	special(m, tea.KeyEsc)
 	press(m, "h")
 	if m.hints[l.ID] != 1 {
 		t.Fatal("offline hint unavailable")
@@ -129,7 +131,9 @@ func TestTutorConversationStaysWithItsLesson(t *testing.T) {
 	ask := func(q string) request {
 		t.Helper()
 		press(m, "a")
+		press(m, "e")
 		press(m, q)
+		special(m, tea.KeyEnter)
 		cmd := special(m, tea.KeyEnter)
 		if cmd == nil {
 			t.Fatal("no AI command", m.message)
@@ -261,8 +265,10 @@ func TestAgentReceivesLessonSnapshots(t *testing.T) {
 	agent := &testAgent{}
 	m.ide.Agent = agent
 	press(m, "a")
+	press(m, "e")
 	press(m, "如何验证？")
-	cmd := special(m, tea.KeyEnter)
+	special(m, tea.KeyEnter)
+	cmd := press(m, "a")
 	if cmd == nil {
 		t.Fatal(m.View())
 	}

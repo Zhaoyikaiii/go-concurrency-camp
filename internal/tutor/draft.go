@@ -7,22 +7,22 @@ import (
 	"concurrency.camp/internal/ide"
 )
 
-// Pass text snapshots so the agent can answer without opening a project or reading files.
-func OpenDraft(ctx context.Context, opener ide.DraftOpener, root string, l camp.Lesson, question string) error {
+// PrepareDraft takes a snapshot of the working answer and verified lesson materials.
+func PrepareDraft(ctx context.Context, root string, l camp.Lesson, question string) (ide.Draft, error) {
 	materials, err := readMaterials(ctx, root, l)
 	if err != nil {
-		return err
+		return ide.Draft{}, err
 	}
 	answer, err := readExcerpt(materials.answerPath)
 	if err != nil {
-		return err
+		return ide.Draft{}, err
 	}
-	return opener.OpenDraft(ctx, ide.Draft{
+	return ide.Draft{
 		LessonID: l.ID, Title: l.Title, Question: question,
 		Materials: [3]ide.Material{
 			{Name: l.BriefFile(), Text: string(materials.brief)},
 			{Name: l.AnswerFile(), Text: answer},
 			{Name: l.TestFile(), Text: string(materials.tests)},
 		},
-	})
+	}, nil
 }

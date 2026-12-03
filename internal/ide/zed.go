@@ -11,6 +11,7 @@ import (
 )
 
 var zedLauncher = launcher{
+	label: "Zed",
 	candidates: func(name string) []string {
 		names := []string{name}
 		if runtime.GOOS == "windows" && (strings.EqualFold(name, "zed") || strings.EqualFold(name, "zed.exe")) {

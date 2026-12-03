@@ -168,6 +168,7 @@ func TestReadOnlyPanelAndQuestionDoNotResetAnswer(t *testing.T) {
 	press(m, "i")
 	special(m, tea.KeyEsc)
 	press(m, "a")
+	press(m, "e")
 	for _, key := range []string{"i", "l", "r", "d"} {
 		press(m, key)
 	}

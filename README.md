@@ -27,7 +27,7 @@ go run . tui L3-11
 | `i` | 在题目页、历史列表或历史预览里立即恢复本题的初始答案。 |
 | `s` / `l`（小写 L） | 保存答案 / 打开历史。用 ↑↓ 或单击选中记录，Enter 预览。在历史里按 `r` 立即恢复选中版本，按 `d` 立即删除。 |
 | `h` | 每按一次多看一级本地提示，最多三级。有失败结果时也会提示先看哪一类证据。 |
-| `a` | 输入本题的问题，Enter 请求在活动 Zed 窗口的 Agent 面板新建草稿。后续可在该对话追问。已设置 `CAMP_AI_MODEL` 时，在练习界面发送并查看回答。 |
+| `a` | 进入本题导师页，预览提示词。页内再按 `a` 打开目标 IDE，`c` 复制，`e` 编辑问题，Esc 返回。在「教学」标签也可直接按 `c` 复制。 |
 | Tab、↑↓、Esc | 切换题面、测试和教学页，滚动内容，取消当前操作或返回题单。 |
 
 第一次打开答案时，工具会把 `practice/<题号>/exercise.go` 现有的内容导入为初始版本。之后请编辑 `e` 或 `show` 给出的 `.camp/answers/<题号>/exercise.go`。先在 IDE 中保存到磁盘，再按 `s` 留一个版本，或按 `t` 一边验题一边留存提交。初始模板保留了待实现的函数，第一次验题通常会看到红灯。
@@ -70,7 +70,7 @@ ssh -T $peer 'python3 /data/workspace/go-concurrency-camp/tools/zed_ssh.py' |
 CAMP_EDITOR=zed-ssh go run . tui L1-01
 ```
 
-请在本机仓库根目录运行 PowerShell 示例，或将脚本路径改为本机 `zed-bridge.ps1` 的位置。服务器需要 Python 3。按 `e` 在 Windows Zed 打开远端答题文件。按 `a` 时，助手转发一条含题目摘录的 Agent 链接。升级两端脚本后，请重启这条 SSH 连接。本机助手可连续切题，按 Ctrl+C 结束连接。[Zed 远程开发](https://zed.dev/docs/remote-development)
+请在本机仓库根目录运行 PowerShell 示例，或将脚本路径改为本机 `zed-bridge.ps1` 的位置。服务器需要 Python 3。在题目页按 `e` 可打开远端答题文件。在导师页按 `a` 时，助手转发一条含题目摘录的 Agent 链接。升级两端脚本后，请重启这条 SSH 连接。本机助手可连续切题，按 Ctrl+C 结束连接。[Zed 远程开发](https://zed.dev/docs/remote-development)
 
 ### 本机终端或可调用 IDE 启动器的终端
 
@@ -90,13 +90,21 @@ CAMP_EDITOR=zed-ssh go run . tui L1-01
 
 ## 可选的 AI 导师
 
-**使用 Zed Agent**　先在 Zed 中打开要使用的项目窗口，配置模型，并在 Agent 面板里选择 **Zed Agent**。需要只读辅导时选择 **Ask**。在练习里按 `a` 输入问题，再按 Enter。题库通过 `zed://agent?prompt=…` 请求在活动 Zed 工作区新建对话，草稿内含问题、题面、磁盘答案和经校验的测试摘录。长材料用省略号标出截断位置。[Zed Agent 配置](https://zed.dev/docs/ai/agent-profiles)
+在题目页按 `a` 进入导师页。提示词含本题问题、题面、当前磁盘答案和经校验的测试摘录，长材料以省略号标出。按 `c` 可将预览中的提示词复制到剪贴板，或按 `e` 修改问题后用 Enter 保存。SSH 下，`c` 会请求本地终端通过 OSC 52 复制，需客户端终端允许。
 
-每次从题库提问都会请求新草稿。请在 Zed 面板里检查并发送，要延续上下文就在这条对话里追问。Zed CLI 会回报链接是否已交给启动器，SSH 模式下题库收到的是远端助手的转发回执。这个入口没有返回所选 Agent、实际会话 ID、发送状态或回复。Agent 能使用的工具由面板所选配置决定。[Zed 的链接处理](https://github.com/zed-industries/zed/blob/d62d34e7670e83f6972ce583a54530bab66e8d9e/crates/zed/src/zed/open_listener.rs#L617-L641) · [Agent 面板的新对话处理](https://github.com/zed-industries/zed/blob/d62d34e7670e83f6972ce583a54530bab66e8d9e/crates/agent_ui/src/agent_panel.rs#L3642-L3670)
+导师页显示目标 IDE 及其来源。优先使用 `CAMP_EDITOR`，其次识别集成终端，再读取 `VISUAL`、`EDITOR`。Zed、VS Code 可通过各自的终端标记识别。在 JetBrains 终端里，Windows 可从启动终端的 GoLand 进程识别安装路径，也可通过命令历史目录里的产品名识别 GoLand。普通终端也可以只用 `c`，或在 PowerShell 中设置 `$env:CAMP_EDITOR = 'goland'` 后重新运行。`code`、`zed` 同样可选。
 
-**其他 IDE**　GoLand 和 VS Code 已支持用 `e` 打开答案，题库目前接入的 IDE 导师面板是 Zed。Continue 提供了跨 IDE 的实现示例。它的 VS Code 和 JetBrains 插件都连接到 Continue 自己的对话面板，会话 ID 由该面板提供。[Continue 的 VS Code 命令](https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/vscode/src/commands.ts#L379-L392) · [Continue 的 JetBrains 插件](https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/intellij/src/main/resources/META-INF/plugin.xml#L122-L128)
+| 目标 | 在导师页再按 `a` |
+|---|---|
+| Zed | 请求在活动项目窗口的 Agent 面板中预填新草稿。选择 **Zed Agent** 后可使用内置导师，只读辅导可选 **Ask**。[Zed Agent 配置](https://zed.dev/docs/ai/agent-profiles) |
+| VS Code 1.140+ | 请求在独立的 **Agents** 窗口预填草稿，由你发送。草稿使用 **No Workspace**，本题资料随提示词传入。旧版可以用 `c` 复制到现有聊天。[VS Code 草稿链接](https://code.visualstudio.com/updates/v1_140#_open-a-new-session-in-the-agents-window-from-a-url) |
+| GoLand | 在 GoLand 中打开本题答案。先用 `c` 复制提示词，再粘贴到 **AI Chat**。[GoLand AI Chat](https://www.jetbrains.com/help/ai-assistant/chat-mode.html) |
 
-**在练习界面看回答**　设置 `CAMP_AI_MODEL` 后，`a` 会使用 Chat Completions 兼容接口。启动示例如下。
+Zed 每次接收导师链接时都会请求新草稿。请在面板里检查并发送，要延续上下文就在这条对话里追问。Zed CLI 会回报链接是否已交给启动器，SSH 模式下题库收到的是远端助手的转发回执。这个入口没有返回所选 Agent、实际会话 ID、发送状态或回复。Agent 能使用的工具由面板所选配置决定。[Zed 的链接处理](https://github.com/zed-industries/zed/blob/d62d34e7670e83f6972ce583a54530bab66e8d9e/crates/zed/src/zed/open_listener.rs#L617-L641) · [Agent 面板的新对话处理](https://github.com/zed-industries/zed/blob/d62d34e7670e83f6972ce583a54530bab66e8d9e/crates/agent_ui/src/agent_panel.rs#L3642-L3670)
+
+Continue 提供了跨 IDE 的会话管理示例。它的 VS Code 和 JetBrains 插件都连接到 Continue 自己的对话面板，会话 ID 由该面板提供。[Continue 的 VS Code 命令](https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/vscode/src/commands.ts#L379-L392) · [Continue 的 JetBrains 插件](https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/extensions/intellij/src/main/resources/META-INF/plugin.xml#L122-L128)
+
+**在练习界面看回答**　设置 `CAMP_AI_MODEL` 后，可在导师页按 Enter 通过 Chat Completions 兼容接口发送当前问题，并在教学页查看回答。
 
 ```sh
 export CAMP_AI_MODEL='替换为服务提供的模型 ID'

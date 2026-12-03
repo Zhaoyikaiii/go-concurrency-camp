@@ -26,15 +26,13 @@ type editDone struct {
 	err error
 }
 
-type agentDraftDone struct {
-	err error
-}
-
 type ui struct {
-	ctx     context.Context
-	catalog camp.Catalog
-	cwd     string
-	ide     ide.Services
+	ctx        context.Context
+	catalog    camp.Catalog
+	cwd        string
+	ide        ide.Services
+	mentor     *mentorPage
+	copyPrompt func(context.Context, string) (string, error)
 
 	rows             []camp.Lesson
 	lesson           *camp.Lesson
@@ -60,6 +58,7 @@ type ui struct {
 // Run opens the lesson catalog or starts at the selected lesson.
 func Run(ctx context.Context, c camp.Catalog, cwd string, selected *camp.Lesson, in io.Reader, out io.Writer) error {
 	m := newUI(ctx, c, cwd)
+	m.copyPrompt = clipboardWriter(out)
 	if selected != nil {
 		m.open(*selected)
 	}
@@ -74,7 +73,8 @@ func newUI(ctx context.Context, c camp.Catalog, cwd string) *ui {
 	_, noColor := os.LookupEnv("NO_COLOR")
 	m := &ui{
 		ctx: ctx, catalog: c, cwd: cwd, ide: ide.Configured(c.Root),
-		rows: c.Lessons, width: 80, height: 24,
+		copyPrompt: clipboardWriter(nil),
+		rows:       c.Lessons, width: 80, height: 24,
 		apiTutor: tutor.Enabled(),
 		color:    !noColor && os.Getenv("TERM") != "dumb",
 		hints:    make(map[string]int), history: make(map[string][]tutor.Message),
@@ -118,9 +118,9 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.finishRun(v)
 	case replyDone:
 		m.receiveReply(v)
-	case agentDraftDone:
+	case mentorDone:
 		m.busy, m.cancel = "", nil
-		m.message = "已请求新建 " + m.ide.Agent.Name() + " 草稿。请在面板中发送，后续在原对话追问"
+		m.message = v.status
 		if v.err != nil {
 			m.message = v.err.Error()
 		}
@@ -131,6 +131,7 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 func (m *ui) open(l camp.Lesson) {
 	m.lesson = &l
+	m.mentor = nil
 	m.versions, m.reader = nil, nil
 	m.tab = 0
 	m.scroll = 0

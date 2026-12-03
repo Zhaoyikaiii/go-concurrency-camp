@@ -21,6 +21,9 @@ func TestZedAgentURL(t *testing.T) {
 		t.Fatal(err)
 	}
 	params := u.Query()
+	if got := params.Get("prompt"); got != lesson.Prompt() {
+		t.Fatal("the editor and clipboard prompts differ")
+	}
 	if u.Scheme != "zed" || u.Host != "agent" || u.Fragment != "" || len(params) != 1 {
 		t.Fatalf("unexpected agent URL: %v", u)
 	}
@@ -48,6 +51,10 @@ func TestZedDraftFitsRelayWithUnicodeMaterials(t *testing.T) {
 // Run the test executable as a recording stand-in for the Zed CLI.
 func TestMain(m *testing.M) {
 	if log := os.Getenv("CAMP_TEST_ZED_ARGS"); log != "" {
+		if len(os.Args) == 2 && os.Args[1] == "--version" {
+			fmt.Println(os.Getenv("CAMP_TEST_CODE_VERSION"))
+			return
+		}
 		f, err := os.OpenFile(log, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 		if err != nil {
 			panic(err)
@@ -82,7 +89,7 @@ func TestZedOpensOnlyTheAgentLink(t *testing.T) {
 func TestZedAgentMissingLauncher(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	t.Setenv("LOCALAPPDATA", t.TempDir())
-	t.Setenv("CAMP_EDITOR", "code")
+	t.Setenv("CAMP_EDITOR", "zed")
 	err := Configured("").Agent.OpenDraft(context.Background(), Draft{})
 	if err == nil || !strings.Contains(err.Error(), "CAMP_AI_MODEL") {
 		t.Fatalf("expected Zed setup guidance, got %v", err)
