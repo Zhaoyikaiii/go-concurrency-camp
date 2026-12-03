@@ -1,19 +1,21 @@
-# L4-07　多生产者收到统一停机信号
+# L4-07 Shut down multiple producers
 
-多个生产者向同一管道连续写入。协调者广播取消，等所有生产者完成各自的清理，再关闭出口。
+Have several producers write continuously to one channel. Broadcast cancellation, wait for each producer to clean up, and then close the output.
 
-## 本地任务
+## Local task
 
-Producers 创建共享输出，启动多个接受 context 的生产函数。只有所有生产者都返回才能关闭输出。
+Producers creates a shared output and starts multiple context-aware producer functions. Close the output only after every producer returns.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-07)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-07)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 发出取消信号等于生产者已经完成清理吗？
-2. 让一名生产者清理时等待单独的放行信号。
-3. 由知道所有生产者都返回的协调者关闭输出。
+## Hints
+
+1. Does sending a cancellation signal mean cleanup is complete?
+2. Make one producer wait for a separate release signal during cleanup.
+3. Let the coordinator that sees every producer return close the output.

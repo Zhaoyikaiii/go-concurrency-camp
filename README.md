@@ -1,36 +1,50 @@
-# Go 并发练习题库
+# Go Concurrency Camp
 
-181 道中文练习，分为 7 个层级，从 goroutine 和 channel 到工作池、竞态检测和分布式实验。每题都有可编辑的 Go 模板、验收测试和三级提示。
+English · [Simplified Chinese](README.zh-CN.md)
 
-## 开始练习
+Practice Go concurrency with 181 exercises across seven levels, from goroutines and channels to worker pools, race detection, and distributed systems labs. Each exercise includes a Go starter file, acceptance tests, and three hints.
 
-安装 Go 1.25 或更高版本，在仓库根目录运行以下命令。
+## Get started
+
+Install Go 1.25 or later and run the following command from the repository root.
 
 ```sh
 go run .
 ```
 
-按 `1`–`7` 选层，或按 `/` 搜题，Enter 打开。第一次可以从「用 channel 取回计算结果」开始，也可以用 `go run . tui L1-02` 直接进入。[L1-02 题面](practice/l1-02/README.md)
+Press `1`–`7` to choose a level, or `/` to search. Press Enter to open the selected exercise. For a first exercise, try returning a sum over a channel. Open it directly with `go run . tui L1-02`. [L1-02 exercise brief](practice/l1-02/README.md)
 
-1. 按 `e` 打开自己的答案，在 IDE 中实现并保存。工作文件位于 `.camp/answers/`。
-2. 回到题目按 `t` 验题，按 `f` 跳到失败位置。普通测试通过后，再按 `r` 检查竞态。
-3. 卡住时按 `h` 看一级提示，或按 `a` 打开导师页。每次验题都会记录答案和输出，按 `l`（小写 L）可查看历史。
+1. Press `e` to open your working answer in your editor. Implement the function and save the file under `.camp/answers/`.
+2. Return to the exercise and press `t` to test. Press `f` to jump to a failure. Once the tests pass, press `r` to run the race detector.
+3. Press `h` for a hint or `a` to open the tutor. Each test run records the submitted answer and output. Press `l` (lowercase L) to view the history.
 
-## 常用命令
+## Language
 
-已安装 GNU Make 时，在仓库根目录运行 `make` 可查看全部命令。只安装 Go 也能运行下表中的练习和检查。
+English is the default. In the exercise catalog, press **Shift+L** (`L Language`) to switch between English and Simplified Chinese. You can also change or check the language from the shell.
 
-| 我想做什么 | 使用 Make | 直接使用 Go |
+```sh
+go run . config language zh-CN
+go run . config language en
+go run . config language
+```
+
+Both the terminal UI and the CLI save your selection in `.camp/language` for this repository. The last command prints the current language.
+
+## Common commands
+
+With GNU Make installed, run `make` in the repository root to see the available commands. The same exercises and checks can also be run with Go.
+
+| Task | Make | Go |
 | --- | --- | --- |
-| 打开题单 | `make run` | `go run .` |
-| 进入一道题 | `make run ID=L1-02` | `go run . tui L1-02` |
-| 验收当前答案 | `make grade ID=L1-02` | `go run . test L1-02` |
-| 检查答案的竞态 | `make grade-race ID=L1-02` | `go run . test L1-02 --race` |
-| 提交前检查训练工具 | `make check` | `go test ./...`、`go vet ./...` |
+| Open the catalog | `make run` | `go run .` |
+| Open an exercise | `make run ID=L1-02` | `go run . tui L1-02` |
+| Test your answer | `make grade ID=L1-02` | `go run . test L1-02` |
+| Check for data races | `make grade-race ID=L1-02` | `go run . test L1-02 --race` |
+| Check the trainer before submitting changes | `make check` | `go test ./...` and `go vet ./...` |
 
-## 按需阅读
+## Guides
 
-- **选题**　[七层学习路线与推荐的 14 道题](docs/learning-path.md) · [按书籍、平台或课程查题](SOURCES.md)
-- **做题**　[快捷键、答题历史与恢复](docs/practice.md)
-- **配置编辑器**　[Zed、GoLand、VS Code、SSH 与 AI 导师](docs/ide-and-tutor.md)
-- **贡献**　[新增题目、校验题库与维护命令](docs/exercise-format.md)
+- **Choose an exercise.** [Seven-level learning path and 14 suggested exercises](docs/learning-path.md) · [Browse by book, platform, or course](SOURCES.md)
+- **Work on an exercise.** [Keyboard shortcuts, answer history, and restores](docs/practice.md)
+- **Configure your editor.** [Zed, GoLand, VS Code, SSH, and the AI tutor](docs/ide-and-tutor.md)
+- **Contribute.** [Add exercises, verify grading materials, and maintain the trainer](docs/exercise-format.md)

@@ -1,19 +1,21 @@
-# L7-28　并发迁移分片
+# L7-28 Migrate shards while serving requests
 
-完成 Lab 5A–5C，在服务请求的同时迁移分片。使控制器中断后可以恢复，并允许多个控制器竞争变更配置。
+Complete Labs 5A–5C. Migrate shards while serving requests, support recovery after a controller is interrupted, and allow controllers to compete to change configurations.
 
-## 本地任务
+## Local task
 
-本地里程碑：Shard 按递增 epoch 安装分片快照，重复安装同一 epoch 成功且幂等，旧 epoch 被拒绝。Put 只接受当前 epoch；Get 查询活动分片。安装后状态独立于调用者的快照。
+Shard installs snapshots with increasing epochs. Reinstalling the same epoch succeeds idempotently. Reject older epochs. Put accepts only the current epoch and Get queries the active shard. Installed state must be independent of the caller's snapshot.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-28)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-28)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 为迁移记录可比较的配置版本。
-2. 同版本重试到达时，本地可能已经接受了新写入。
-3. 让版本判断、替换快照和业务写入共享同一个一致性边界。
+## Hints
+
+1. Record a comparable configuration version for each migration.
+2. When a retry for the same version arrives, the shard may already have accepted new writes.
+3. Check the version, replace the snapshot, and handle application writes under the same synchronization boundary.

@@ -1,19 +1,21 @@
-# L3-06　并行字母频率
+# L3-06 Count letter frequencies in parallel
 
-将多段文本拆给不同 goroutine，最后合并各自的频数。按 Go 题目的用例处理 Unicode、大小写及非字母。
+Split several texts among goroutines and combine their frequency counts. Follow the Go exercise's treatment of Unicode, case and nonletters.
 
-## 本地任务
+## Local task
 
-Frequency 按 Unicode 字母计数，将字母转为小写，忽略标点和数字。让每段输入独立统计，再合并。
+Frequency counts Unicode letters after converting them to lowercase and ignores punctuation and digits. Count each input text independently, then merge.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 局部计数器和最终计数器分别由谁修改？
-2. 将同一个字母拆到两个字符串里并混入标点。
-3. 尽量把写访问留在各自的 goroutine，最后聚合。
+## Hints
+
+1. Who modifies each local counter and the final counter?
+2. Put the same letter in two strings and mix in punctuation.
+3. Keep writes local to each goroutine where possible, then aggregate.

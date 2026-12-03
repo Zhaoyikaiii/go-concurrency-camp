@@ -1,19 +1,21 @@
-# L7-21　双向目录遍历器
+# L7-21 A bidirectional directory walker
 
-一个 goroutine 展开目录并输出路径，另一个读取文件信息并把新发现的目录送回。设计双方都在发送时仍能前进的协议。
+One goroutine expands directories and emits paths. Another reads file information and sends newly discovered directories back. Design a protocol that makes progress even when both sides have items to send.
 
-## 本地任务
+## Local task
 
-Walk 从 root 开始，调用 list 获取子目录和文件名称（均为完整相对路径）。用固定的正数 workers 并行枚举，每个目录最多枚举一次，收完后返回按路径排序的文件。
+Walk starts at root. list returns child directory and file names as full relative paths. Use a fixed positive number of workers to enumerate directories in parallel. Enumerate each directory at most once and return all files sorted by path.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-21)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-21)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 目录枚举的结果还会产生新的任务。
-2. 同时关注可派发的目录和可接收的结果，避免双向等待。
-3. 只有待派发队列和已派发未回报数同时为零才结束。
+## Hints
+
+1. The result of enumerating a directory may create more work.
+2. Be ready both to dispatch directories and to receive results so neither side waits for the other to send.
+3. Finish only when the queue is empty and no dispatched directory is awaiting a result.

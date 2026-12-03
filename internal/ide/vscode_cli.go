@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 type vscodeCLI struct{ bin, script string }
@@ -46,7 +48,7 @@ func vscodeCommand(bin string) (vscodeCLI, error) {
 	}
 	match := windowsCodeEntry.FindSubmatch(data)
 	if match == nil {
-		return vscodeCLI{}, fmt.Errorf("无法识别 VS Code CLI %q，可用 c 复制提示词", bin)
+		return vscodeCLI{}, fmt.Errorf(i18n.Text("ide.vscode.unknownCLI"), bin)
 	}
 	root := filepath.Dir(filepath.Dir(bin))
 	return vscodeCLI{filepath.Join(root, string(match[1])), filepath.Join(root, string(match[2]))}, nil

@@ -1,19 +1,21 @@
-# L4-19　按任务权重分配许可
+# L4-19 Allocate permits by task weight
 
-小任务和大任务一次需要不同数量的许可，实现成组获取与归还。
+Let small and large tasks request different numbers of permits at once. Implement grouped acquisition and release.
 
-## 本地任务
+## Local task
 
-Weighted.Acquire(n) 要一次取得完整权重，Release(n) 可归还部分已持有许可。每次请求的权重均在容量内。
+Weighted.Acquire(n) acquires the full weight at once. Release(n) may return part of the permits held. Every request fits within total capacity.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-19)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-19)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 拿着半份许可等待剩余许可会怎样？
-2. 容量 5、已用 3，再请求 3。
-3. 在一次受保护的状态变化中扣除整个权重。
+## Hints
+
+1. What happens if a task holds part of a request while waiting for the rest?
+2. Set capacity to 5, use 3, and request another 3.
+3. Deduct the entire weight in one protected state change.

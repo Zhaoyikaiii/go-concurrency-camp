@@ -1,19 +1,21 @@
-# L3-13　聚合每个失败的任务
+# L3-13 Collect every task failure
 
-并发执行一组可能失败的下载。先实现等待全体后返回其中一个错误的版本，再收集全部错误。
+Run a group of potentially failing downloads concurrently. First wait for all and return any one error, then implement collection of every error.
 
-## 本地任务
+## Local task
 
-AllErrors 并发执行所有函数，等待结束，把每个失败纳入可由 errors.Is 查询的合并错误。
+AllErrors runs every function concurrently, waits for completion and combines every failure into an error that supports errors.Is.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-13)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-13)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 第一个错误发生时谁会收集后续错误？
-2. 让最后完成的任务返回一个独有的哨兵错误。
-3. 先区分等待全体和取消全体两种语义。
+## Hints
+
+1. Who will collect later errors once the first error occurs?
+2. Give the last task to finish a unique sentinel error.
+3. Distinguish waiting for all tasks from cancelling them all.

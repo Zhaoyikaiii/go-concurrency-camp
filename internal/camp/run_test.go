@@ -107,7 +107,7 @@ func TestCancelAnExecutingTest(t *testing.T) {
 func TestRaceUnavailablePreservesProgress(t *testing.T) {
 	c, l := fixture(t)
 	t.Setenv("CGO_ENABLED", "0")
-	if _, err := Run(context.Background(), c.Root, l, true); err == nil || !strings.Contains(err.Error(), "无法启用竞态检测") {
+	if _, err := Run(context.Background(), c.Root, l, true); err == nil || !strings.Contains(err.Error(), "race detection is unavailable") {
 		t.Fatalf("unexpected race setup result: %v", err)
 	}
 	if got := ReadResult(c.Root, l, true); got.State != "new" {

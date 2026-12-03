@@ -1,19 +1,21 @@
-# L6-16　驯鹿和精灵同时找圣诞老人
+# L6-16 Santa, the reindeer, and the elves
 
-九头驯鹿就绪或三名精灵成组时唤醒协调者，两种条件同时满足时按原题优先级处理。
+Wake the coordinator when nine reindeer are ready or three elves form a group. When both conditions hold, apply the priority specified in the original puzzle.
 
-## 本地任务
+## Local task
 
-本地先实现协调者的并发安全调度。Arrive 登记 deer 或 elf；Next 从已就绪请求选下一组并扣除，驯鹿九只成组，精灵三人成组，同时满足优先驯鹿，无组返回空串。
+Implement a concurrency-safe coordinator. Arrive registers a deer or an elf. Next selects and removes one ready group of nine reindeer or three elves. Reindeer have priority when both are ready. Return an empty string when neither is ready.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-16)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-16)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 两个条件在同一个判断点满足时，谁先被处理？
-2. 先攒够六名精灵和九只驯鹿，再连续调度。
-3. 一次选择与扣减对应整组等待者。
+## Hints
+
+1. If both conditions hold at the same decision point, which group goes first?
+2. Accumulate six elves and nine reindeer, then schedule several groups in succession.
+3. Select and deduct an entire group in one operation.

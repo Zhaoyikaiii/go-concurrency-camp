@@ -1,19 +1,21 @@
-# L2-08　账户开立、存取与销户
+# L2-08 Open, transact on and close a bank account
 
-让多个调用者共享一个账户。提交取款时把余额检查和扣款作为一次操作，并处理同时销户的情形。
+Share an account among several callers. Treat checking the balance and deducting a withdrawal as one operation and handle concurrent closure.
 
-## 本地任务
+## Local task
 
-NewAccount 以非负余额开户；Withdraw 拒绝透支、负数或销户后的操作，Close 只成功一次，Balance 可查询最后余额。
+NewAccount opens an account with a nonnegative balance. Withdraw rejects overdrafts, negative amounts and operations after closure. Close succeeds once. Balance can read the final balance.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-08)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-08)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 检查余额到扣款之间能插入另一次取款吗？
-2. 用两个各取 80 的请求争夺 100 的余额。
-3. 把余额和账户是否开放视为一个整体。
+## Hints
+
+1. Can a second withdrawal interleave between the balance check and the deduction?
+2. Let two withdrawals of 80 compete for a balance of 100.
+3. Treat the balance and the account's open status as one unit.

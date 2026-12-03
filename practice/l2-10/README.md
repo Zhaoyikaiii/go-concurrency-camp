@@ -1,19 +1,21 @@
-# L2-10　首次使用才构建查找表
+# L2-10 Build a lookup table on first use
 
-GoPL 9.2 要求延迟初始化 PopCount 查找表。再用 OnceValue 缓存一份平方根表，对照调用者拿到的结果。
+GoPL 9.2 asks you to initialize a PopCount lookup table lazily. Then cache a square-root table with OnceValue and compare the results returned to callers.
 
-## 本地任务
+## Local task
 
-NewLookup 返回延迟初始化的查表函数。第一次查询才调用 build，同一实例只构建一次；缺少的键返回 0。
+NewLookup returns a lazily initialized lookup function. Call build only on the first query and once per instance. Missing keys return 0.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-10)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-10)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 初始化函数何时得到第一次调用？
-2. 创建查询函数后先不查询，统计构建次数。
-3. 一次性状态需要被所有查询共享。
+## Hints
+
+1. When does the initialization function first run?
+2. Create the query function without calling it and count the builds.
+3. All queries need to share the same initialization state.

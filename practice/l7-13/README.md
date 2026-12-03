@@ -1,19 +1,21 @@
-# L7-13　并发会话的过期清理
+# L7-13 Expire concurrent sessions
 
-请求处理程序更新最后活动时间，后台定期清除失活会话。使用原题中的活动与清理期限。
+Have request handlers update last activity while a background task periodically removes inactive sessions. Use the original exercise's activity and cleanup deadlines.
 
-## 本地任务
+## Local task
 
-Sessions.Touch 记录活跃会话，Sweep 删除距最近更新至少 ttl 的会话并返回删除数。Has 查询当前成员。续期、扫描和查询允许并发调用。
+Sessions.Touch records an active session. Sweep removes sessions whose last update was at least ttl ago and returns the number removed. Has tests current membership. Renewal, sweeping, and lookup may run concurrently.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-13)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-13)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 保存最近活动的时间，再由扫描统一清理。
-2. 扫描中读到过期状态后，会话可能已经续期。
-3. 把验证和删除置于一致的状态视图内。
+## Hints
+
+1. Record the last activity time and perform cleanup in the sweep.
+2. A session could have been renewed after a sweep observed that it was expired.
+3. Check the timestamp and remove the session using a consistent view of the state.

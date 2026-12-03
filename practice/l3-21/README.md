@@ -1,19 +1,21 @@
-# L3-21　展平 channel 的 channel
+# L3-21 Flatten a channel of channels
 
-实现 bridge，按收到的内层流依次转发到同一出口。
+Implement bridge to forward each inner stream in arrival order to a single output.
 
-## 本地任务
+## Local task
 
-Bridge 按顺序展开 channel 的 channel，取消时可打断等待外层流、内层流或消费者。
+Bridge flattens a channel of channels in order. Cancellation can interrupt waiting for the outer stream, an inner stream or a consumer.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-21)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-21)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 嵌套的两个读取动作都能等多久？
-2. 让当前内层流永久不来数据，再取消。
-3. 逐个检查每一个可能阻塞的位置。
+## Hints
+
+1. How long might either of the nested reads wait?
+2. Make the current inner stream never send a value, then cancel.
+3. Inspect every operation that can block.

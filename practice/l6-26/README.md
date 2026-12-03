@@ -1,19 +1,21 @@
-# L6-26　按阶段颁证
+# L6-26 A certificate ceremony in stages
 
-给申请者、旁听者和法官建模。法官在场时限制入场，已入场者登记完毕才能确认，确认后才可领证。
+Model applicants, spectators, and a judge. Restrict entry while the judge is present. Confirmation must wait until the applicants inside have checked in, and certificates may be collected only after confirmation.
 
-## 本地任务
+## Local task
 
-本地先做颁证协议的并发安全状态机。申请者 Enter、CheckIn，法官 JudgeIn、Confirm、JudgeOut，申请者 Leave。无效转换返回 false。只对全体已登记的本轮成员确认。
+Build a concurrency-safe state machine for the ceremony. Applicants call Enter, CheckIn, and Leave. The judge calls JudgeIn, Confirm, and JudgeOut. Invalid transitions return false. Confirm only the current cohort, once every member has checked in.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-26)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-26)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 确认时除了已入场人数还要知道哪个计数？
-2. 让最后一人在法官进入后才登记。
-3. 把权限与当前轮次绑定，避免下一轮继承上一轮的确认。
+## Hints
+
+1. Besides the number admitted, what count does confirmation need?
+2. Let the last applicant check in only after the judge arrives.
+3. Tie permissions to the current round so the next round cannot inherit its confirmation.

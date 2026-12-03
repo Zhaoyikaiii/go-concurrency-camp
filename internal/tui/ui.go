@@ -2,11 +2,13 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	"concurrency.camp/internal/tutor"
 	tea "github.com/charmbracelet/bubbletea"
@@ -163,4 +165,37 @@ func (m *ui) filter() {
 		}
 	}
 	m.index = 0
+}
+
+// Reload through the original exercise registry so custom packs stay available.
+func (m *ui) switchLanguage() {
+	previous := i18n.Current()
+	next := "zh-CN"
+	if previous == "zh-CN" {
+		next = "en"
+	}
+	if err := i18n.Set(m.catalog.Root, next); err != nil {
+		m.message = err.Error()
+		return
+	}
+	catalog, err := m.catalog.Reload()
+	if err != nil {
+		m.message = errors.Join(err, i18n.Set(m.catalog.Root, previous)).Error()
+		return
+	}
+
+	var selectedID string
+	if len(m.rows) > 0 {
+		selectedID = m.rows[m.index].ID
+	}
+	m.catalog = catalog
+	m.ide = ide.Configured(catalog.Root)
+	m.filter()
+	for i, l := range m.rows {
+		if l.ID == selectedID {
+			m.index = i
+			break
+		}
+	}
+	m.message = i18n.Text("config.language.switched")
 }

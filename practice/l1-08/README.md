@@ -1,19 +1,21 @@
-# L1-08　乒乓传数
+# L1-08 Play ping-pong with a number
 
-两个 goroutine 通过一个无缓冲 channel 传递整数，每次接球都递增，到 10 时结束。
+Two goroutines pass an integer over one unbuffered channel. Increment it at every catch and finish at 10.
 
-## 本地任务
+## Local task
 
-PingPong 从 1 到 n 交替调用两个玩家的接球回调，玩家 0 先接球。n=0 时直接结束，返回后不再调用回调。
+PingPong calls two players' catch callbacks alternately for values 1 through n, starting with player 0. For n=0 finish immediately. No callbacks may run after return.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-08)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-08)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 最后一个接球的人还需要把球发给谁？
-2. 先模拟只有一球，再试两球。
-3. 记录令牌归属，并让双方都能观察到比赛结束。
+## Hints
+
+1. Who needs to receive from the last player to catch the ball?
+2. Simulate a game with one catch, then two.
+3. Track who holds the token and let both players observe the end of the game.

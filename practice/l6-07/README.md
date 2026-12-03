@@ -1,19 +1,21 @@
-# L6-07　不会无限插队的互斥门
+# L6-07 A mutual-exclusion gate with bounded waiting
 
-用书中的信号量假设设计有界等待的互斥机制，将“同一时刻最多一人”与“等待者终会轮到”分别论证。
+Using the book's assumptions about semaphores, design mutual exclusion with bounded waiting. Argue separately that at most one participant is inside and that each waiter eventually gets a turn.
 
-## 本地任务
+## Local task
 
-本地实现 FIFO 的 TicketGate。Take 先领取单调票号；Enter(ticket,f) 依票号顺序独占执行并交给下一票。由此讨论有限等待假设。
+Implement a FIFO TicketGate. Take issues increasing ticket numbers. Enter(ticket,f) runs f exclusively in ticket order, then hands the turn to the next ticket. Discuss the assumptions needed for bounded waiting.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-07)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-07)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 入场顺序应由票号决定还是由抢锁速度决定？
-2. 让最后一张票先尝试进门。
-3. 当前票完成后再推进服务号。
+## Hints
+
+1. Should entry depend on ticket number or on who can grab the lock fastest?
+2. Have the holder of the last ticket attempt entry first.
+3. Advance the ticket being served after its holder finishes.

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"concurrency.camp/internal/history"
+	"concurrency.camp/internal/i18n"
 )
 
 func ReadResult(root string, l Lesson, race bool) Result {
@@ -82,15 +83,15 @@ func Label(r Result) string {
 	switch r.State {
 	case "green":
 		if r.Race {
-			return "绿灯·race"
+			return i18n.Text("result.passedRace")
 		}
-		return "绿灯"
+		return i18n.Text("result.passed")
 	case "red":
-		return "红灯"
+		return i18n.Text("result.failed")
 	case "changed":
-		return "已改待测"
+		return i18n.Text("result.changed")
 	case "blocked":
-		return "验题受阻"
+		return i18n.Text("result.blocked")
 	}
-	return "待练"
+	return i18n.Text("result.untried")
 }

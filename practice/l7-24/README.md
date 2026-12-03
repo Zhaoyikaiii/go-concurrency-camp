@@ -1,19 +1,21 @@
-# L7-24　版本化键值存储与分布式锁
+# L7-24 A versioned key-value store and distributed lock
 
-完成 Lab 2。用版本号判定并发 Put 能否成功，再通过 Clerk 的 Get、Put 实现多客户端互斥锁。
+Complete Lab 2. Use version numbers to decide whether concurrent Put operations can succeed. Then use Clerk.Get and Clerk.Put to implement mutual exclusion between clients.
 
-## 本地任务
+## Local task
 
-本地里程碑：实现带版本的条件写入。缺失键视为版本 0，Put 仅在版本匹配时写入并递增，Get 返回值与版本。两个并发调用使用同一旧版本时只有一个成功。
+Implement conditional writes with versions. A missing key has version 0. Put writes and increments the version only on a match. Get returns the value and version. If two concurrent calls use the same old version, exactly one succeeds.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-24)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-24)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 版本应当属于单个键。
-2. 检查版本与写入新值之间不能让另一位写者插入。
-3. 用同一版本重试一次，观察它对已经发生的写入有什么影响。
+## Hints
+
+1. Each key needs its own version.
+2. Prevent another writer from intervening between the version check and the write.
+3. Retry with the same version and observe the effect on a write that already succeeded.

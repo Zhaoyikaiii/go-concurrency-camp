@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	"concurrency.camp/internal/tutor"
 	tea "github.com/charmbracelet/bubbletea"
@@ -18,7 +19,7 @@ func (m *ui) checkpoint() {
 		return
 	}
 	m.refresh()
-	m.message = fmt.Sprintf("已保存答案 #%d，按 l 查看历史", revision.ID)
+	m.message = fmt.Sprintf(i18n.Text("history.save.success"), revision.ID)
 }
 
 func (m *ui) finishRun(done runDone) {
@@ -28,7 +29,7 @@ func (m *ui) finishRun(done runDone) {
 	m.refresh()
 	if errors.Is(done.err, context.Canceled) {
 		m.selectMode(race)
-		m.message = "已取消本次测试"
+		m.message = i18n.Text("test.canceled")
 		return
 	}
 	if done.err != nil {
@@ -41,7 +42,7 @@ func (m *ui) finishRun(done runDone) {
 		return
 	}
 	m.selectResult(done.result)
-	m.message = "测试完成 · " + camp.Label(done.result)
+	m.message = i18n.Text("test.completed") + camp.Label(done.result)
 }
 
 func (m *ui) receiveReply(done replyDone) {
@@ -56,7 +57,7 @@ func (m *ui) receiveReply(done replyDone) {
 	m.mentor = nil
 	m.tab = 2
 	m.scroll = m.chatStart()
-	m.message = "可按 a 继续追问"
+	m.message = i18n.Text("tutor.followUp")
 }
 
 func (m *ui) afterEditor(done editDone) tea.Cmd {
@@ -65,12 +66,12 @@ func (m *ui) afterEditor(done editDone) tea.Cmd {
 	}
 	if done.id == m.lesson.ID {
 		m.refresh()
-		m.message = "编辑器保存后，按 s 记录答案或 t 验题"
+		m.message = i18n.Text("lesson.edit.returned")
 		if m.mentor != nil {
-			m.message = "已将答题文件交给 " + m.ide.EditorName + "。可在聊天面板粘贴提示词"
+			m.message = fmt.Sprintf(i18n.Text("tutor.editor.opened"), m.ide.EditorName)
 		}
 		if m.versions != nil {
-			m.message = "若 IDE 仍显示旧内容，请从磁盘重新加载工作文件"
+			m.message = i18n.Text("history.restore.reload")
 		}
 		if done.err != nil {
 			m.message = done.err.Error()
@@ -83,9 +84,9 @@ func (m *ui) afterEditor(done editDone) tea.Cmd {
 func (m *ui) run(race bool) tea.Cmd {
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancel = cancel
-	m.busy = "正在验题"
+	m.busy = i18n.Text("test.running.standard")
 	if race {
-		m.busy = "正在进行竞态检测"
+		m.busy = i18n.Text("test.running.race")
 	}
 	m.tab = 1
 	m.scroll = 0
@@ -110,7 +111,7 @@ func (m *ui) ask(question string) tea.Cmd {
 	m.refresh()
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancel = cancel
-	m.busy = "导师正在回答"
+	m.busy = i18n.Text("tutor.waiting")
 	l, last, level := *m.lesson, m.last, max(1, m.hints[m.lesson.ID])
 	root := m.catalog.Root
 	history := append([]tutor.Message(nil), m.history[l.ID]...)
@@ -123,7 +124,7 @@ func (m *ui) ask(question string) tea.Cmd {
 
 func (m *ui) openLocation(loc ide.Location) tea.Cmd {
 	if loc.Path == "" {
-		m.message = "当前测试记录没有可跳转的本题行号"
+		m.message = i18n.Text("test.location.missing")
 		return nil
 	}
 	m.message = ""

@@ -1,19 +1,21 @@
-# L7-23　把 MapReduce 任务分给进程
+# L7-23 Distribute MapReduce tasks across processes
 
-完成 MIT 6.5840 Lab 1。协调者并发处理 worker 的任务申请、完成报告和任务重派。
+Complete MIT 6.5840 Lab 1. Have the coordinator handle concurrent worker requests, completion reports, and task reassignment.
 
-## 本地任务
+## Local task
 
-本地里程碑：实现 MapReduce 协调器的任务租约。Assign 按任务号分配未完成且未被有效租用的任务，到期可重派。Finish 只接受该任务当前发放的尝试编号，成功一次。原课程的多进程、RPC 和完整验收见题源。
+Implement task leases for a MapReduce coordinator. Assign chooses an unfinished task without a valid lease in task-number order. Reassign a task after its lease expires. Finish succeeds only once and only for the task's current attempt number. See the course for the full multiprocess and RPC requirements and acceptance tests.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-23)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-23)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 把待分配、已租用和已完成三种状态画出来。
-2. 每次重派同一任务时改变尝试标识。
-3. 判断完成时同时核对任务、尝试号和当前状态。
+## Hints
+
+1. Draw the unassigned, leased, and completed states.
+2. Change the attempt identifier every time the same task is reassigned.
+3. When processing completion, check the task, attempt number, and current state together.

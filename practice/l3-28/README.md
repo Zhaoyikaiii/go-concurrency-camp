@@ -1,19 +1,21 @@
-# L3-28　并发读取有序文件的前 m 行
+# L3-28 Read the first m lines across sorted files
 
-每个 io.Reader 各给出一串已排序的行。并发读取，在全局字典序中取最前面 m 行。
+Each io.Reader provides sorted lines. Read concurrently to obtain the first m lines in global lexicographic order.
 
-## 本地任务
+## Local task
 
-SortedHead 从各自已排序的文本读取器取全局最小的前 m 行，保留重复行。m=0 可立即返回，读取错误需要上报。
+SortedHead takes the globally smallest m lines from individually sorted text readers, preserving duplicates. For m=0 it can return immediately. Report read errors.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-28)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-28)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 判断下一行的全局最小值，需要知道每个输入的什么信息？
-2. 给一路空文件，另两路相同首行。
-3. 取得足够行后，明确读取协程如何结束。
+## Hints
+
+1. What must you know about each input to identify the next globally smallest line?
+2. Give one input an empty file and two others the same first line.
+3. Once you have enough lines, specify how the reading goroutines finish.

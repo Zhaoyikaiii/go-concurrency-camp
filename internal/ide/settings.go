@@ -1,13 +1,15 @@
 package ide
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"unicode"
+
+	"concurrency.camp/internal/i18n"
 )
 
 type editorSetting struct{ command, source string }
@@ -22,13 +24,13 @@ func editorSettings() (file, mentor editorSetting) {
 		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
 			configured := editorSetting{value, key}
 			if host != "" {
-				return configured, editorSetting{host, "集成终端"}
+				return configured, editorSetting{host, i18n.Text("ide.source.terminal")}
 			}
 			return configured, configured
 		}
 	}
 	if host != "" {
-		detected := editorSetting{host, "集成终端"}
+		detected := editorSetting{host, i18n.Text("ide.source.terminal")}
 		return detected, detected
 	}
 	fallback := editorSetting{command: "vi"}
@@ -106,13 +108,13 @@ func editorWords(setting string) ([]string, error) {
 		}
 	}
 	if quote != 0 {
-		return nil, fmt.Errorf("编辑器命令的引号未闭合")
+		return nil, errors.New(i18n.Text("ide.command.unclosedQuote"))
 	}
 	if started {
 		words = append(words, word.String())
 	}
 	if len(words) == 0 || words[0] == "" {
-		return nil, fmt.Errorf("请用 CAMP_EDITOR 指定编辑器命令")
+		return nil, errors.New(i18n.Text("ide.command.empty"))
 	}
 	return words, nil
 }

@@ -1,19 +1,21 @@
-# L7-22　并发连接池的借还
+# L7-22 Borrow and return connections concurrently
 
-按上限管理可复用连接，支持等待借用、归还和关闭。用可注入的工厂模拟连接，避免依赖外部数据库。
+Manage reusable connections up to a limit. Support waiting to borrow, returning a connection, and closing the pool. Simulate connections with an injected factory to avoid requiring a database.
 
-## 本地任务
+## Local task
 
-Pool 管理固定正数上限的连接，用整数 ID 表示连接。Borrow 在耗尽时可等待归还或 context 取消，Release 归还，Close 唤醒等待者并拒绝后续借用。
+Pool manages connections represented by integer IDs, up to a fixed positive limit. When exhausted, Borrow waits for a return or context cancellation. Release returns a connection. Close wakes waiters and rejects subsequent borrows.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-22)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-22)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 画出容量为一时的借出、等待和归还顺序。
-2. 等待时同时观察资源可用、池关闭和调用者取消。
-3. 关闭后仍可能有人归还已借连接，给这种情况定义清理行为。
+## Hints
+
+1. Draw the sequence for borrowing, waiting, and returning when capacity is one.
+2. While waiting, watch for an available resource, pool closure, and caller cancellation.
+3. A borrower may return a connection after closure. Define cleanup for this case.

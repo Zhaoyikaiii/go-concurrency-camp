@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 )
 
 func revisionID(args []string) (int, error) {
@@ -13,7 +14,7 @@ func revisionID(args []string) (int, error) {
 	}
 	id, err := strconv.Atoi(args[0])
 	if err != nil || id < 1 {
-		return 0, fmt.Errorf("记录号必须是正整数：%w", errUsage)
+		return 0, fmt.Errorf(i18n.Text("history.id.invalid"), errUsage)
 	}
 	return id, nil
 }
@@ -39,9 +40,9 @@ func (s session) restore(l camp.Lesson, args []string) error {
 		return err
 	}
 	if r.Changed {
-		fmt.Fprintf(s.out, "已将 #%d 写入答题文件，恢复记录 #%d。\n", id, r.Revision.ID)
+		fmt.Fprintf(s.out, i18n.Text("cli.restore.success"), id, r.Revision.ID)
 	} else {
-		fmt.Fprintf(s.out, "磁盘答案已与 #%d 相同。\n", id)
+		fmt.Fprintf(s.out, i18n.Text("cli.restore.identical"), id)
 	}
 	fmt.Fprintln(s.out, camp.AnswerPath(s.root, l))
 	return nil
@@ -54,7 +55,7 @@ func (s session) history(l camp.Lesson, args []string) error {
 			return err
 		}
 		if len(rows) == 0 {
-			fmt.Fprintln(s.out, "本题还没有答题记录。")
+			fmt.Fprintln(s.out, i18n.Text("history.empty"))
 		}
 		for _, r := range rows {
 			fmt.Fprintln(s.out, camp.RevisionSummary(r))
@@ -73,7 +74,7 @@ func (s session) history(l camp.Lesson, args []string) error {
 	if r.Source != nil {
 		fmt.Fprintln(s.out, camp.Plain(string(r.Source)))
 	} else {
-		fmt.Fprintln(s.out, "此记录没有留存答案源码。")
+		fmt.Fprintln(s.out, i18n.Text("history.source.missing"))
 	}
 	if r.Result != nil {
 		fmt.Fprintln(s.out, camp.Plain(r.Result.Output))

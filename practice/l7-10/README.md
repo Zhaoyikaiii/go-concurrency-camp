@@ -1,19 +1,21 @@
-# L7-10　给顺序图像处理加流水线
+# L7-10 Pipeline a sequential image processor
 
-从课程提供的串行图像程序拆出读取、变换和写入阶段，允许多张图片同时处于不同阶段。
+Split the course's sequential image processor into read, transform, and write stages so different images can occupy different stages at once.
 
-## 本地任务
+## Local task
 
-Invert 是可取消的像素流水线阶段，对每个灰度像素输出 255-v，维持每帧像素的次序和帧序，保留输入内容。下游停止且 context 取消时关闭输出。
+Invert is a cancellable pipeline stage. Emit 255-v for each grayscale pixel, preserve pixel order within frames and frame order, and leave input contents intact. Close the output when downstream stops and the context is canceled.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-10)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-10)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 先验证一帧的每个像素。
-2. 如果输入的切片还被上游持有，应单独分配输出。
-3. 等待上游和等待下游都可能阻塞，在两处考虑取消。
+## Hints
+
+1. Start by checking every pixel of one frame.
+2. If upstream still holds the input slice, allocate separate output storage.
+3. Receiving from upstream and sending downstream can both block. Consider cancellation at both points.

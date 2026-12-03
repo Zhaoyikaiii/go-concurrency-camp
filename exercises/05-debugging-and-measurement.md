@@ -1,339 +1,339 @@
-# L5　竞态、死锁、泄漏与性能测量
+# L5 Races, deadlocks, leaks and performance measurement
 
-[总目录](../README.md) · [上一层](04-cancellation-and-limits.md) · [下一层](06-synchronization-puzzles.md) · [题源索引](../SOURCES.md)
+[Course overview](../README.md) · [Previous level](04-cancellation-and-limits.md) · [Next level](06-synchronization-puzzles.md) · [Source index](../SOURCES.md) · [Simplified Chinese](05-debugging-and-measurement.zh-CN.md)
 
-**先修**　能设计取消路径，能为并发函数写基本测试。
+**Prerequisites**  Design cancellation paths and write basic tests for concurrent functions.
 
-**通关标准**　能用具体的交错顺序解释故障，拿出修复前后的测试、竞态报告、profile 或 benchmark 数据。
+**Completion criteria**  Explain failures using a specific interleaving. Show tests, race reports, profiles or benchmarks from before and after the fix.
 
-**先做这 5 题**　[循环变量属于哪一次迭代](#l5-01) → [等待组与满队列互等](#l5-07) → [无缓冲握手保证了哪次写](#l5-11) → [用虚拟时间测截止时刻](#l5-16) → [CPU 密集任务怎样切分](#l5-19)
+**Start with these 5 exercises**  [Which iteration owns the loop variable?](#l5-01) → [A WaitGroup and a full results channel](#l5-07) → [Which write does an unbuffered handshake make visible?](#l5-11) → [Testing a deadline with virtual time](#l5-16) → [Partitioning CPU-bound work](#l5-19)
 
-## 先预测，再找出阻塞点
+## Predict the outcome and locate blocking operations
 
 <a id="l5-01"></a>
 
-### L5-01　循环变量属于哪一次迭代
+### L5-01 Which iteration owns the loop variable?
 
-先预测中文题中 goroutine 读取循环变量的结果，再给 main 增加明确等待。比较循环内用 := 声明与给外部变量赋值的写法。
+Predict what the goroutines in the linked Chinese exercise will read from the loop variable, then make main wait explicitly for them. Compare declaring the variable with := in the loop and assigning to a variable declared outside it.
 
-**验收**　分别用 go.mod 的 go 1.21 和 go 1.22 语言版本做对照。解释哪些是调度顺序差异，哪些是共享同一变量造成的竞争。
+**Acceptance criteria**  Compare the results with go 1.21 and go 1.22 in go.mod. Explain which differences come from scheduling and which come from a race on a shared variable.
 
-[打开本地 TDD 练习](../practice/l5-01/README.md)
+[Open the local TDD exercise](../practice/l5-01/README.md)
 
-[李文周 · goroutine 练习题](https://liwenzhou.com/posts/go/concurrence/#%E7%BB%83%E4%B9%A0%E9%A2%98) · [鸟窝小测 · 第 13 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#13-goroutine)
+[Li Wenzhou · goroutine exercise](https://liwenzhou.com/posts/go/concurrence/#%E7%BB%83%E4%B9%A0%E9%A2%98) · [Smallnest quiz · exercise 13](https://colobu.com/2019/04/28/go-concurrency-quizzes/#13-goroutine)
 
 <a id="l5-02"></a>
 
-### L5-02　一个 nil channel，三种操作
+### L5-02 One nil channel, three operations
 
-推演对 nil channel 发送、接收和关闭时的行为，再分析 goroutine 启动时参数求值与随后赋值之间的关系。
+Predict what happens when you send to, receive from, or close a nil channel. Consider when a goroutine's arguments are evaluated relative to a later assignment.
 
-**验收**　为两个原题分别标出会阻塞、会 panic 或可能存在竞态的语句。用初始化后传参的版本验证修复。
+**Acceptance criteria**  In each of the two linked exercises, identify the statements that block, panic, or might race. Verify the fix by initializing the channel before passing it as an argument.
 
-[打开本地 TDD 练习](../practice/l5-02/README.md)
+[Open the local TDD exercise](../practice/l5-02/README.md)
 
-[鸟窝小测 · 第 7 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#7-channel) · [鸟窝小测 · 第 8 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#8-channel)
+[Smallnest quiz · exercise 7](https://colobu.com/2019/04/28/go-concurrency-quizzes/#7-channel) · [Smallnest quiz · exercise 8](https://colobu.com/2019/04/28/go-concurrency-quizzes/#8-channel)
 
 <a id="l5-03"></a>
 
-### L5-03　在调用链里重复加锁
+### L5-03 Locking the same mutex twice in a call chain
 
-沿 A→B→C 的调用链标注持有的 Mutex，找出 C 开始前谁有能力解锁。
+Trace the calls from A to B to C. Mark where the mutex is held and who can release it before C starts.
 
-**验收**　给出等待关系，重构临界区后 A、B、C 各执行一次，程序可返回。
+**Acceptance criteria**  Show which operation is waiting for which. After restructuring the critical section, A, B, and C should each run once and the program should return.
 
-[打开本地 TDD 练习](../practice/l5-03/README.md)
+[Open the local TDD exercise](../practice/l5-03/README.md)
 
-[鸟窝小测 · 第 1 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#1-Mutex) · [并发专项 · FixMutexRecursive](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/14_deadlocks.go#L132)
+[Smallnest quiz · exercise 1](https://colobu.com/2019/04/28/go-concurrency-quizzes/#1-Mutex) · [Go concurrency exercises · FixMutexRecursive](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/14_deadlocks.go#L132)
 
 <a id="l5-04"></a>
 
-### L5-04　读锁重入时遇到写者
+### L5-04 Taking a second read lock while a writer waits
 
-一个读者持着 RLock 调用另一段会再次 RLock 的代码，同时有写者排队。分析该执行顺序。
+A reader holds an RLock and calls code that takes another RLock. A writer is already queued. Trace that execution order.
 
-**验收**　用 channel 控制先后，说明哪三次操作形成等待，再使读写两条路径都完成。
+**Acceptance criteria**  Use channels to control the order. Identify the three operations involved in the wait, then make both the read and write paths complete.
 
-[打开本地 TDD 练习](../practice/l5-04/README.md)
+[Open the local TDD exercise](../practice/l5-04/README.md)
 
-[鸟窝小测 · 第 2 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#2-RWMutex)
+[Smallnest quiz · exercise 2](https://colobu.com/2019/04/28/go-concurrency-quizzes/#2-RWMutex)
 
 <a id="l5-05"></a>
 
-### L5-05　复制已经加锁的结构体
+### L5-05 Copying a struct with a locked mutex
 
-阅读包含计数器和嵌入 Mutex 的结构体，预测按值复制后再 Lock 的结果。
+Consider a struct that contains a counter and an embedded Mutex. Predict what happens when it is copied by value and Lock is called on the copy.
 
-**验收**　说明两个值各自携带什么锁状态。修正后运行 go vet，且调用方操作的是同一个受保护对象。
+**Acceptance criteria**  Explain the lock state carried by each value. After the fix, run go vet and check that callers operate on the same protected object.
 
-[打开本地 TDD 练习](../practice/l5-05/README.md)
+[Open the local TDD exercise](../practice/l5-05/README.md)
 
-[鸟窝小测 · 第 5 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#5-Mutex)
+[Smallnest quiz · exercise 5](https://colobu.com/2019/04/28/go-concurrency-quizzes/#5-Mutex)
 
 <a id="l5-06"></a>
 
-### L5-06　WaitGroup 跨轮复用
+### L5-06 Reusing a WaitGroup across rounds
 
-检查 Done 后重新 Add 与前一轮 Wait 返回的先后关系，构造两轮任务重叠的例子。
+Compare the timing of a new Add after Done with the return of the previous Wait. Construct an example in which two rounds of work overlap.
 
-**验收**　画出一条违反复用条件的执行顺序。修复后，一轮尚未完全结束时下一轮不会误用同一个计数。
+**Acceptance criteria**  Draw an execution order that violates the reuse rules. After the fix, the next round must wait until the current round has fully finished before reusing its counter.
 
-[打开本地 TDD 练习](../practice/l5-06/README.md)
+[Open the local TDD exercise](../practice/l5-06/README.md)
 
-[鸟窝小测 · 第 3 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#3-Waitgroup) · [并发专项 · WaitGroupReuse](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/04_waitgroup.go#L87)
+[Smallnest quiz · exercise 3](https://colobu.com/2019/04/28/go-concurrency-quizzes/#3-Waitgroup) · [Go concurrency exercises · WaitGroupReuse](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/04_waitgroup.go#L87)
 
 <a id="l5-07"></a>
 
-### L5-07　等待组与满队列互等
+### L5-07 A WaitGroup and a full results channel
 
-让 worker 向无缓冲或小容量结果队列发送，主程序先 Wait 再接收。用等待关系解释为何在某些容量下会卡住。
+Workers send to an unbuffered or small results channel. The main goroutine calls Wait before receiving. Trace the dependencies that cause some capacities to deadlock.
 
-**验收**　分别测试容量 0、1 和小于任务数的情况。修复后读到所有结果，每个 worker 都能结束。
+**Acceptance criteria**  Test capacities of 0, 1, and a value smaller than the task count. After the fix, collect every result and check that all workers exit.
 
-[打开本地 TDD 练习](../practice/l5-07/README.md)
+[Open the local TDD exercise](../practice/l5-07/README.md)
 
-[并发专项 · FixChannelWaitGroup](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/14_deadlocks.go#L206) · [Hugo Cruz · 第 9 题](https://github.com/Hugo-cruz/golang-concurrency-exercises/blob/3f0ff5ee6de27a7f451af9975b655ca423cca4b2/README.md#L51)
+[Go concurrency exercises · FixChannelWaitGroup](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/14_deadlocks.go#L206) · [Hugo Cruz · exercise 9](https://github.com/Hugo-cruz/golang-concurrency-exercises/blob/3f0ff5ee6de27a7f451af9975b655ca423cca4b2/README.md#L51)
 
-## 数据竞争与可见性
+## Data races and visibility
 
 <a id="l5-08"></a>
 
-### L5-08　切片并发 append 丢了什么
+### L5-08 What gets lost in concurrent appends?
 
-给多个 goroutine 共同追加的切片定位竞态，检查底层数组和切片头分别由谁修改。
+Find the race in a slice shared by several goroutines that append to it. Identify who modifies the underlying array and who modifies the slice header.
 
-**验收**　给每项分配独立编号，修复后逐一核对集合与数量。在所有 worker 跑起来的测试上执行 -race。
+**Acceptance criteria**  Give every item a unique ID. After the fix, verify the set of IDs and the count. Run the test with all workers active under -race.
 
-[打开本地 TDD 练习](../practice/l5-08/README.md)
+[Open the local TDD exercise](../practice/l5-08/README.md)
 
-[Ardan Labs · data_race 1](https://github.com/ardanlabs/gotraining/blob/b906d60a4f9174d4953f258c849fa8e881a142e6/topics/go/concurrency/data_race/exercises/template1/template1.go) · [并发专项 · RaceSliceFix](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/13_race_conditions.go#L68)
+[Ardan Labs · data_race 1](https://github.com/ardanlabs/gotraining/blob/b906d60a4f9174d4953f258c849fa8e881a142e6/topics/go/concurrency/data_race/exercises/template1/template1.go) · [Go concurrency exercises · RaceSliceFix](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/13_race_conditions.go#L68)
 
 <a id="l5-09"></a>
 
-### L5-09　只锁写入的 map
+### L5-09 A map that locks only writes
 
-审查自制 Map 的 Get、Put、Len。设计读者循环调用 Len、写者持续 Put 的测试。
+Review Get, Put, and Len in a custom Map. Write a test in which readers repeatedly call Len while a writer keeps calling Put.
 
-**验收**　从报告指出两个冲突访问，修复后运行相同负载。最终 Len 与实际插入的不同键数一致。
+**Acceptance criteria**  Identify both conflicting accesses in the race report. Run the same workload after the fix and check that the final Len equals the number of distinct keys inserted.
 
-[打开本地 TDD 练习](../practice/l5-09/README.md)
+[Open the local TDD exercise](../practice/l5-09/README.md)
 
-[鸟窝小测 · 第 11 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#11-%E8%87%AA%E5%AE%9A%E4%B9%89Map)
+[Smallnest quiz · exercise 11](https://colobu.com/2019/04/28/go-concurrency-quizzes/#11-%E8%87%AA%E5%AE%9A%E4%B9%89Map)
 
 <a id="l5-10"></a>
 
-### L5-10　两个工人领到同一编号
+### L5-10 Two workers claim the same ID
 
-从 1 开始，多个 goroutine 寻找数组中下一个空槽并填入连续编号。把“查找空槽并占有它”作为整体检查。
+Starting with 1, several goroutines find the next empty array slot and fill it with the next sequential ID. Examine the entire operation of finding and claiming a slot.
 
-**验收**　100 个调用者结束后，101 个位置包含完整的连续序列。用检测器覆盖查找、写入和主程序等待三个位置。
+**Acceptance criteria**  After 100 callers finish, the 101 slots must contain the entire sequence. Run the race detector on the search, the write, and the main goroutine's wait.
 
-[打开本地 TDD 练习](../practice/l5-10/README.md)
+[Open the local TDD exercise](../practice/l5-10/README.md)
 
-[Cutajar 3.3 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter3/exercise3.3/waitfornextnum.go) · [信号量谜题 · Mutex checker problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/mutex-checker-problem.html)
+[Cutajar 3.3 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter3/exercise3.3/waitfornextnum.go) · [Semaphore puzzles · Mutex checker problem](https://allendowney.github.io/LittleBookOfSemaphores/sections/mutex-checker-problem.html)
 
 <a id="l5-11"></a>
 
-### L5-11　无缓冲握手保证了哪次写
+### L5-11 Which write does an unbuffered handshake make visible?
 
-原题中工作方先修改变量再接收信号，主方完成发送才读变量。按 Go 内存模型画出事件先后。
+In the original exercise, the worker updates a variable before receiving a signal. The main goroutine reads the variable after its send completes. Draw the ordering under the Go memory model.
 
-**验收**　解释无缓冲版本的可见性，再把容量改成 1。指出原证明哪一条边消失，并用显式同步恢复保证。
+**Acceptance criteria**  Explain why the update is visible with an unbuffered channel. Change the capacity to 1, identify the ordering edge that disappears, and restore the guarantee with explicit synchronization.
 
-[打开本地 TDD 练习](../practice/l5-11/README.md)
+[Open the local TDD exercise](../practice/l5-11/README.md)
 
-[鸟窝小测 · 第 10 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#10-happens-before) · [并发专项 · UnbufferedChannelOrder](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/19_memory_model.go#L138)
+[Smallnest quiz · exercise 10](https://colobu.com/2019/04/28/go-concurrency-quizzes/#10-happens-before) · [Go concurrency exercises · UnbufferedChannelOrder](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/19_memory_model.go#L138)
 
 <a id="l5-12"></a>
 
-### L5-12　双重检查能否发布完整对象
+### L5-12 Can double-checked locking publish a complete object?
 
-检查自制 Once 的标志、互斥锁与初始化函数的顺序。分别分析对标志的数据竞争和提前返回。
+Inspect the order of operations on the flag, the mutex, and the initializer in a custom Once. Analyze the data race on the flag and the possibility of returning early.
 
-**验收**　用一个可暂停的初始化器，让第二个调用者到达。安全版本中，任何返回者看到的对象都已完全初始化。
+**Acceptance criteria**  Pause the initializer partway through and let a second caller arrive. In the safe version, every caller must see a fully initialized object when it returns.
 
-[打开本地 TDD 练习](../practice/l5-12/README.md)
+[Open the local TDD exercise](../practice/l5-12/README.md)
 
-[鸟窝小测 · 第 4 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#4-%E5%8F%8C%E6%A3%80%E6%9F%A5%E5%AE%9E%E7%8E%B0%E5%8D%95%E4%BE%8B) · [并发专项 · SafePublish](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/19_memory_model.go#L314)
+[Smallnest quiz · exercise 4](https://colobu.com/2019/04/28/go-concurrency-quizzes/#4-%E5%8F%8C%E6%A3%80%E6%9F%A5%E5%AE%9E%E7%8E%B0%E5%8D%95%E4%BE%8B) · [Go concurrency exercises · SafePublish](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/19_memory_model.go#L314)
 
 <a id="l5-13"></a>
 
-### L5-13　意外共享的错误变量
+### L5-13 An accidentally shared error variable
 
-从官方竞态检测文档的文件写入例子出发，找出两个 goroutine 对同一 err 的操作，重写各自的错误路径。
+In the file-writing example from the Go race detector documentation, find both goroutines' accesses to the same err variable. Rewrite each error-handling path.
 
-**验收**　在本机临时文件或假 writer 上触发两次写入。修复版仍能报告两边的错误，并通过 -race。
+**Acceptance criteria**  Trigger both writes with temporary local files or a fake writer. The fix must still report errors from either write and pass -race.
 
-[打开本地 TDD 练习](../practice/l5-13/README.md)
+[Open the local TDD exercise](../practice/l5-13/README.md)
 
-[官方案例改编 · 竞态检测 · 错误变量](https://go.dev/doc/articles/race_detector#Accidentally_shared_variable)
+[adapted from the official example · race detection · error variable](https://go.dev/doc/articles/race_detector#Accidentally_shared_variable)
 
 <a id="l5-14"></a>
 
-### L5-14　配置快照的原子替换
+### L5-14 Replacing a configuration snapshot atomically
 
-发布包含一组互相依赖字段的新配置，让读者每次取得一个完整版本。
+Publish a configuration with interdependent fields. Each read must return one complete version.
 
-**验收**　让写者在两套已知配置间交替发布，大量读取中不能出现两套字段混搭。旧快照也保持原值。
+**Acceptance criteria**  Alternate between two known configurations. Across many reads, check that no snapshot mixes their fields and that previously obtained snapshots retain their values.
 
-[打开本地 TDD 练习](../practice/l5-14/README.md)
+[Open the local TDD exercise](../practice/l5-14/README.md)
 
-[并发专项 · NewConfigStore](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/07_atomic.go#L134)
+[Go concurrency exercises · NewConfigStore](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/07_atomic.go#L134)
 
 <a id="l5-15"></a>
 
-### L5-15　识别被遗弃的发送者
+### L5-15 Recognizing abandoned senders
 
-对一组返回值的 goroutine 只读第一个结果，再停止消费，追踪其余发送者会停在哪里。
+Read only the first result from a group of goroutines, then stop consuming. Trace where the remaining senders can get stuck.
 
-**验收**　让落败者在请求方返回后再完成，收集每个发送者的退出通知。覆盖取消发生在发送前、发送中两种情形。
+**Acceptance criteria**  Let the losing tasks finish after the requester returns. Collect an exit notification from every sender and cover cancellation both before and during a send.
 
-[打开本地 TDD 练习](../practice/l5-15/README.md)
+[Open the local TDD exercise](../practice/l5-15/README.md)
 
-[并发专项 · FetchFirstSafe](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/15_goroutine_leaks.go#L82)
+[Go concurrency exercises · FetchFirstSafe](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/15_goroutine_leaks.go#L82)
 
-## 可重复的测试与性能测量
+## Repeatable tests and performance measurement
 
 <a id="l5-16"></a>
 
-### L5-16　用虚拟时间测截止时刻
+### L5-16 Testing a deadline with virtual time
 
-在 testing/synctest.Test 中测试 context 的截止时间，用 Wait 等待已触发的异步工作稳定下来。
+Test a context deadline inside testing/synctest.Test. Call Wait to let asynchronous work triggered by the clock settle.
 
-**验收**　推进至截止前 1 纳秒时 context 仍有效，再推进 1 纳秒后观察 DeadlineExceeded。适用 Go 1.25 及以上。
+**Acceptance criteria**  Advance to one nanosecond before the deadline and check that the context is still active. Advance one more nanosecond and observe DeadlineExceeded. Requires Go 1.25 or later.
 
-[打开本地 TDD 练习](../practice/l5-16/README.md)
+[Open the local TDD exercise](../practice/l5-16/README.md)
 
-[官方案例改编 · testing/synctest · 截止时间](https://go.dev/blog/testing-time#testing-with-synctest) · [Golings · synctest2](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/synctest/synctest2/main_test.go)
+[adapted from the official example · testing/synctest · deadline](https://go.dev/blog/testing-time#testing-with-synctest) · [Golings · synctest2](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/synctest/synctest2/main_test.go)
 
 <a id="l5-17"></a>
 
-### L5-17　验证“仍在等待”
+### L5-17 Testing that a goroutine is still waiting
 
-给 io.Pipe 和 io.Copy 写测试。写方未关闭时复制应持续等待，关闭后结果应完整到达。
+Test io.Pipe and io.Copy. While the write end remains open, the copy must keep waiting. After it closes, the complete result should arrive.
 
-**验收**　用 synctest.Wait 在检查前等到可判定的静止点。写端关闭前断言复制尚未返回，关闭后核对字节和完成信号。适用 Go 1.25 及以上。
+**Acceptance criteria**  Use synctest.Wait to reach a stable point before checking. Verify that the copy has not returned before the write end closes. After it closes, check the bytes and the completion signal. Requires Go 1.25 or later.
 
-[打开本地 TDD 练习](../practice/l5-17/README.md)
+[Open the local TDD exercise](../practice/l5-17/README.md)
 
-[官方案例改编 · testing/synctest · io.Copy](https://go.dev/blog/testing-time#example-iocopy) · [Golings · synctest1](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/synctest/synctest1/main_test.go)
+[adapted from the official example · testing/synctest · io.Copy](https://go.dev/blog/testing-time#example-iocopy) · [Golings · synctest1](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/synctest/synctest1/main_test.go)
 
 <a id="l5-18"></a>
 
-### L5-18　不同大小的缓冲区共用 sync.Pool
+### L5-18 Sharing a sync.Pool across buffer sizes
 
-检查偶发的大请求和频繁的小请求共同复用 bytes.Buffer 会怎样。为大对象设置单独的归还策略。
+Examine what happens when occasional large requests and frequent small ones reuse bytes.Buffer values. Define a separate policy for returning large buffers.
 
-**验收**　用有界的大小和固定请求序列比较两版，用 benchmark 或内存 profile 记录结果。测试允许 Pool 丢弃缓存项。
+**Acceptance criteria**  Use bounded sizes and the same request sequence to compare both versions. Record benchmark or memory profile results. The test must allow the pool to discard cached items.
 
-[打开本地 TDD 练习](../practice/l5-18/README.md)
+[Open the local TDD exercise](../practice/l5-18/README.md)
 
-[鸟窝小测 · 第 6 题](https://colobu.com/2019/04/28/go-concurrency-quizzes/#6-Pool) · [并发专项 · NewSizedBufferPool](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/16_sync_pool.go#L78)
+[Smallnest quiz · exercise 6](https://colobu.com/2019/04/28/go-concurrency-quizzes/#6-Pool) · [Go concurrency exercises · NewSizedBufferPool](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/16_sync_pool.go#L78)
 
 <a id="l5-19"></a>
 
-### L5-19　CPU 密集任务怎样切分
+### L5-19 Partitioning CPU-bound work
 
-GoPL 8.5 将 Mandelbrot 图像的计算按行或区域分给 worker。练习 9.6 继续改变 GOMAXPROCS。
+GoPL 8.5 splits a Mandelbrot image into rows or regions for workers. Exercise 9.6 also varies GOMAXPROCS.
 
-**验收**　逐像素核对串并行输出。在固定图像尺寸下分别改变 worker 数和 GOMAXPROCS，记录耗时与机器配置。
+**Acceptance criteria**  Compare the sequential and parallel outputs pixel by pixel. Hold image size fixed, vary the worker count and GOMAXPROCS separately, and record timing and machine configuration.
 
-[打开本地 TDD 练习](../practice/l5-19/README.md)
+[Open the local TDD exercise](../practice/l5-19/README.md)
 
-[GoPL 8.5 · 配套示例](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch3/mandelbrot) · [GoPL 9.6 · 配套示例](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch3/mandelbrot)
+[GoPL 8.5 · companion example](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch3/mandelbrot) · [GoPL 9.6 · companion example](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch3/mandelbrot)
 
 <a id="l5-20"></a>
 
-### L5-20　消息经过 N 级要多久
+### L5-20 How long does a message take to cross N stages?
 
-GoPL 9.4 要求构建任意长度的 goroutine 流水线，测量单个值经过全部阶段的时间和资源开销。
+GoPL 9.4 asks you to build a goroutine pipeline of arbitrary length. Measure the time and resources needed to pass one value through every stage.
 
-**验收**　在预设内存预算内递增级数。分别记录建链开销、一次传递耗时和释放后的状态。
+**Acceptance criteria**  Increase the number of stages within a predetermined memory budget. Record setup cost, delivery time for one value, and the state of the system after releasing the pipeline.
 
-[打开本地 TDD 练习](../practice/l5-20/README.md)
+[Open the local TDD exercise](../practice/l5-20/README.md)
 
-[GoPL 9.4 · 配套示例](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch8/pipeline3)
+[GoPL 9.4 · companion example](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch8/pipeline3)
 
 <a id="l5-21"></a>
 
-### L5-21　两个无缓冲通道的吞吐量
+### L5-21 Measuring throughput on two unbuffered channels
 
-GoPL 9.5 中两端通过两个无缓冲 channel 不断交换 ping 和 pong。编写可重复的基准。
+In GoPL 9.5, two endpoints exchange ping and pong repeatedly over two unbuffered channels. Write a repeatable benchmark.
 
-**验收**　固定交换次数，明确一次往返对应几次通信。分别报告往返耗时与每秒收发次数。
+**Acceptance criteria**  Fix the number of exchanges and specify how many communications make up a round trip. Report the time per round trip and the number of communications per second.
 
-[打开本地 TDD 练习](../practice/l5-21/README.md)
+[Open the local TDD exercise](../practice/l5-21/README.md)
 
-[GoPL 9.5 · 配套示例](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch8/pipeline1)
+[GoPL 9.5 · companion example](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch8/pipeline1)
 
 <a id="l5-22"></a>
 
-### L5-22　矩阵乘法的并行收益
+### L5-22 Measuring the gains from parallel matrix multiplication
 
-比较顺序矩阵乘法与按行并行版本，再用 WaitGroup 管理每行何时完成。
+Compare sequential matrix multiplication with a row-parallel version, then use a WaitGroup to track when each row is complete.
 
-**验收**　使用相同输入校验每个单元格。分别测小矩阵和较大矩阵，并解释启动及等待成本占比为何不同。
+**Acceptance criteria**  Use the same inputs and check every cell. Measure both small and larger matrices and explain the difference in the proportion of time spent starting workers and waiting for them.
 
-[打开本地 TDD 练习](../practice/l5-22/README.md)
+[Open the local TDD exercise](../practice/l5-22/README.md)
 
-[Cutajar 6.3（并行） · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter6/exercise6.3multi/matrixmultiplytime.go) · [Cutajar 6.3（串行） · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter6/exercise6.3single/matrixmultiplytime.go) · [Cutajar 6.4 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter6/exercise6.4/matrixmultiplywg.go)
+[Cutajar 6.3 (parallel) · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter6/exercise6.3multi/matrixmultiplytime.go) · [Cutajar 6.3 (serial) · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter6/exercise6.3single/matrixmultiplytime.go) · [Cutajar 6.4 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter6/exercise6.4/matrixmultiplywg.go)
 
 <a id="l5-23"></a>
 
-### L5-23　多把锁的获取次序
+### L5-23 Acquiring multiple locks in a consistent order
 
-多个更新请求要同时修改一组玩家分数。相同玩家可能出现在不同请求中，且请求给出的次序不同。
+Several requests each update a group of players' scores. The same players can appear in different requests, and requests can list them in different orders.
 
-**验收**　用 [A,B] 和 [B,A] 并发更新。解释原始死锁条件，修复后两份更新均生效且无部分提交。
+**Acceptance criteria**  Run concurrent updates for [A,B] and [B,A]. Explain the original deadlock condition. After the fix, both updates must take effect without a partial commit.
 
-[打开本地 TDD 练习](../practice/l5-23/README.md)
+[Open the local TDD exercise](../practice/l5-23/README.md)
 
-[Cutajar 11.1 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter11/exercise11.1/scoreupdate.go)
+[Cutajar 11.1 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter11/exercise11.1/scoreupdate.go)
 
 <a id="l5-24"></a>
 
-### L5-24　排查共享倒计时
+### L5-24 Diagnosing a shared countdown
 
-读者显示剩余秒数，后台 goroutine 对同一变量递减。找出读写之间缺失的同步。
+A reader displays the seconds remaining while a background goroutine decrements the same variable. Find the missing synchronization between them.
 
-**验收**　改用测试可控制的节拍驱动，观察到合法的倒计时并最终结束。对读取和递减都运行竞态检测。
+**Acceptance criteria**  Drive the countdown with ticks under test control. Verify a valid sequence that eventually ends, then exercise both reads and decrements under the race detector.
 
-[打开本地 TDD 练习](../practice/l5-24/README.md)
+[Open the local TDD exercise](../practice/l5-24/README.md)
 
-[Cutajar 4.1 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter4/exercise4.1/countdown.go)
+[Cutajar 4.1 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter4/exercise4.1/countdown.go)
 
 <a id="l5-25"></a>
 
-### L5-25　用阻塞采样定位慢消费者
+### L5-25 Finding a slow consumer with a block profile
 
-从官方诊断文档改编。让多个生产者向慢消费者发消息，采集 block profile 并定位累计等待最多的调用点。
+Adapted from the official diagnostics documentation. Have several producers send messages to a slow consumer. Collect a block profile and find the call site with the most cumulative wait time.
 
-**验收**　在同一负载下比较两种消费速度，保存对应函数和等待样本。解释 profile 中累计的等待时间为何可能超过墙钟耗时。
+**Acceptance criteria**  Compare two consumer speeds under the same workload. Record the affected functions and their wait samples. Explain how the cumulative wait time in a profile can exceed elapsed wall-clock time.
 
-[打开本地 TDD 练习](../practice/l5-25/README.md)
+[Open the local TDD exercise](../practice/l5-25/README.md)
 
-[官方案例改编 · Diagnostics · Profiling](https://go.dev/doc/diagnostics#profiling)
+[adapted from the official example · Diagnostics · Profiling](https://go.dev/doc/diagnostics#profiling)
 
 <a id="l5-26"></a>
 
-### L5-26　用执行跟踪还原一次停顿
+### L5-26 Reconstructing a stall from an execution trace
 
-从 Go 执行跟踪案例改编。记录小型工作池的一次运行，让一个任务受 channel 控制停住再继续。
+Adapted from the Go execution tracing example. Trace a small worker pool and use a channel to pause and resume one task.
 
-**验收**　在 trace 中定位该 goroutine 的阻塞和唤醒，以及使它可运行的事件。用事件顺序解释停顿。
+**Acceptance criteria**  Find the goroutine blocking and waking up in the trace. Identify the event that made it runnable and explain the stall from the event sequence.
 
-[打开本地 TDD 练习](../practice/l5-26/README.md)
+[Open the local TDD exercise](../practice/l5-26/README.md)
 
-[官方案例改编 · Diagnostics · Execution tracer](https://go.dev/doc/diagnostics#execution-tracer)
+[adapted from the official example · Diagnostics · Execution tracer](https://go.dev/doc/diagnostics#execution-tracer)
 
 <a id="l5-27"></a>
 
-### L5-27　让并发 map 的测试覆盖交错
+### L5-27 Covering interleavings in a concurrent map test
 
-编写可重复运行的压力测试，安排同键争用、不同键并行和读写交错，保留可核对的最终账本。
+Write a repeatable stress test with contention on the same key, parallel operations on different keys, and interleaved reads and writes. Keep a tally that you can check at the end.
 
-**验收**　测试在 -race 下完成。对能够确定先后的操作检查最终值，对没有指定先后的操作只断言必然成立的性质。
+**Acceptance criteria**  Run with -race. Check final values when the test establishes an order. When operations can occur in either order, assert only properties that must hold in both cases.
 
-[打开本地 TDD 练习](../practice/l5-27/README.md)
+[Open the local TDD exercise](../practice/l5-27/README.md)
 
-[并发专项 · TestConcurrentMapStress](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/21_testing_concurrency.go#L231)
+[Go concurrency exercises · TestConcurrentMapStress](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/21_testing_concurrency.go#L231)

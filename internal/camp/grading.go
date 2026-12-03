@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 // The published test suite is pinned in the runner, independent of a user's
@@ -20,9 +22,11 @@ var gradingChecksums string
 
 type gradingManifest map[string]string
 
-var shippedGrading = func() gradingManifest {
+var shippedGrading = parseHashes(gradingChecksums)
+
+func parseHashes(checksums string) gradingManifest {
 	files := gradingManifest{}
-	for line := range strings.Lines(gradingChecksums) {
+	for line := range strings.Lines(checksums) {
 		hash, name, ok := strings.Cut(strings.TrimSpace(line), "  ")
 		if !ok || len(hash) != 64 {
 			panic("invalid embedded grading manifest")
@@ -30,7 +34,7 @@ var shippedGrading = func() gradingManifest {
 		files[name] = hash
 	}
 	return files
-}()
+}
 
 func (p goProvider) gradingFiles() gradingManifest {
 	if p.manifest != nil {
@@ -46,14 +50,14 @@ func gradingHash(data []byte) string {
 func (files gradingManifest) verified(practice, name string) ([]byte, error) {
 	expected, ok := files[name]
 	if !ok {
-		return nil, fmt.Errorf("题库没有登记基准文件 %s", name)
+		return nil, fmt.Errorf(i18n.Text("grading.file.unregistered"), name)
 	}
 	data, err := os.ReadFile(filepath.Join(practice, filepath.FromSlash(name)))
 	if err != nil {
-		return nil, fmt.Errorf("读取验题基准 %s：%w", name, err)
+		return nil, fmt.Errorf(i18n.Text("grading.file.read"), name, err)
 	}
 	if gradingHash(data) != expected {
-		return nil, fmt.Errorf("验题基准 %s 已被修改，请恢复题库原件后再验题", name)
+		return nil, fmt.Errorf(i18n.Text("grading.file.modified"), name)
 	}
 	return data, nil
 }
@@ -64,7 +68,7 @@ func (p goProvider) gradingInputs(root string, l Lesson) (map[string][]byte, err
 	manifest := p.gradingFiles()
 	for _, name := range []string{"go.mod", path.Join(lesson, l.BriefFile()), path.Join(lesson, l.TestFile())} {
 		if _, ok := manifest[name]; !ok {
-			return nil, fmt.Errorf("题目 %s 缺少已登记的题库文件 %s", l.ID, name)
+			return nil, fmt.Errorf(i18n.Text("grading.file.missing"), l.ID, name)
 		}
 	}
 	files := make(map[string][]byte)
@@ -104,21 +108,29 @@ func checkGradingDirectory(practice, dir string, allowAnswer bool, files map[str
 		p := filepath.Join(dir, name)
 		rel, err := filepath.Rel(practice, p)
 		if err != nil || files[filepath.ToSlash(rel)] == nil {
-			return fmt.Errorf("发现额外文件 %s，验题只接受 exercise.go 中的答案", p)
+			return fmt.Errorf(i18n.Text("grading.file.unexpected"), p)
 		}
 	}
 	return nil
 }
 
 func gradingDigest(files map[string][]byte, answer []byte) string {
-	names := make([]string, 0, len(files))
-	for name := range files {
+	hashes := make(gradingManifest, len(files))
+	for name, data := range files {
+		hashes[name] = gradingHash(data)
+	}
+	return hashes.digest(answer)
+}
+
+func (hashes gradingManifest) digest(answer []byte) string {
+	names := make([]string, 0, len(hashes))
+	for name := range hashes {
 		names = append(names, name)
 	}
 	slices.Sort(names)
 	h := sha256.New()
 	for _, name := range names {
-		fmt.Fprintf(h, "%s %s\n", name, gradingHash(files[name]))
+		fmt.Fprintf(h, "%s %s\n", name, hashes[name])
 	}
 	h.Write(answer)
 	return fmt.Sprintf("%s:%x", goFormatID, h.Sum(nil))

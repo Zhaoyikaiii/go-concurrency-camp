@@ -1,19 +1,21 @@
-# L7-19　处理第一次和第二次中断
+# L7-19 Handle the first and second interrupt
 
-在有后台进程的程序里处理 SIGINT，第一次通知它自行停止，第二次在它仍未退出时立即结束。
+Handle SIGINT in a program with a background process. The first interrupt asks it to stop gracefully. A second interrupt forces immediate termination if it is still running.
 
-## 本地任务
+## Local task
 
-Interrupts 监听可注入的信号。第一次调用 startDrain（它应立即返回），随后优先等待 drained 或第二次中断。正常排空返回 false；第二次中断调用 force 并返回 true。
+Interrupts listens to injected signals. On the first interrupt, call startDrain, which should return immediately. Then wait for drained or another interrupt. A normal drain returns false. On the second interrupt call force and return true.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-19)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-19)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 把第一次信号前后的状态分开。
-2. 发起排空后仍须继续读信号。
-3. 用两个回调记录行为，测试里就可以观察强制退出。
+## Hints
+
+1. Distinguish the states before and after the first signal.
+2. Keep reading signals after starting the drain.
+3. Use two callbacks to record what happened so tests can observe a forced exit.

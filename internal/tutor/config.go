@@ -8,6 +8,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"concurrency.camp/internal/i18n"
 )
 
 type Client struct {
@@ -27,17 +29,17 @@ func FromEnv() (Client, error) {
 	}
 	u, err := url.Parse(base)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return Client{}, errors.New("CAMP_AI_BASE_URL 需要完整的 API 基地址，如 http://localhost:11434/v1")
+		return Client{}, errors.New(i18n.Text("tutor.config.baseURL"))
 	}
 	host := u.Hostname()
 	ip := net.ParseIP(host)
 	local := strings.EqualFold(host, "localhost") || ip != nil && ip.IsLoopback()
 	if u.Scheme != "https" && !(u.Scheme == "http" && local) {
-		return Client{}, errors.New("远程 AI 服务请使用 HTTPS；本机可使用 HTTP")
+		return Client{}, errors.New(i18n.Text("tutor.config.https"))
 	}
 	model := configuredModel()
 	if model == "" {
-		return Client{}, errors.New("尚未配置 AI。设置 CAMP_AI_MODEL 后重试，离线分步提示可直接使用")
+		return Client{}, errors.New(i18n.Text("tutor.config.model"))
 	}
 	key := os.Getenv("CAMP_AI_KEY")
 	if strings.EqualFold(u.Host, "api.openai.com") {
@@ -45,7 +47,7 @@ func FromEnv() (Client, error) {
 			key = os.Getenv("OPENAI_API_KEY")
 		}
 		if key == "" {
-			return Client{}, errors.New("请设置 OPENAI_API_KEY 或 CAMP_AI_KEY")
+			return Client{}, errors.New(i18n.Text("tutor.config.key"))
 		}
 	}
 	client := &http.Client{Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}

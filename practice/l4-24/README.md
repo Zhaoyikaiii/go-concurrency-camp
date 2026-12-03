@@ -1,19 +1,21 @@
-# L4-24　允许等待或立即拒绝的缓冲
+# L4-24 Offer blocking and nonblocking buffer writes
 
-为同一 FIFO 提供 Put(ctx)、TryPut 和 Get(ctx)。满时前者等待，后者立即拒绝。
+Give one FIFO buffer Put(ctx), TryPut, and Get(ctx). On a full buffer, Put waits and TryPut rejects immediately.
 
-## 本地任务
+## Local task
 
-Buffer 的 TryPut 满时立即失败，Put 等待空位或 context 取消，Get 取最老的值或返回取消错误。
+Buffer.TryPut fails immediately when full. Put waits for space or cancellation. Get takes the oldest value or returns a cancellation error.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-24)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-24)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 同一个满缓冲，两个写接口分别许诺了什么？
-2. 取消一个正在等待的 Put，然后读回原值。
-3. 分清未被接纳和已经写入两种状态。
+## Hints
+
+1. What does each write method promise when the same buffer is full?
+2. Cancel a waiting Put and then read the original value.
+3. Distinguish a request waiting for admission from a value already inserted.

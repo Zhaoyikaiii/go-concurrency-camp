@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"concurrency.camp/internal/i18n"
 )
 
 func goTestCommand(ctx context.Context, dir string, race bool) *exec.Cmd {
@@ -49,7 +51,7 @@ func runGoTest(ctx context.Context, dir string, race bool) (Result, error) {
 		return Result{}, ctx.Err()
 	}
 	if scanErr != nil {
-		return Result{}, fmt.Errorf("读取测试事件：%w", scanErr)
+		return Result{}, fmt.Errorf(i18n.Text("test.event.read"), scanErr)
 	}
 	return testResult(dir, race, log, cases, stderr.String(), err)
 }
@@ -61,7 +63,7 @@ func testResult(dir string, race bool, log boundedLog, cases []Case, errText str
 	}
 
 	if race && err != nil && len(cases) == 0 && (strings.Contains(errText, "-race requires cgo") || strings.Contains(errText, "-race is not supported")) {
-		return Result{}, fmt.Errorf("此 Go 环境无法启用竞态检测：%s", strings.TrimSpace(errText))
+		return Result{}, fmt.Errorf(i18n.Text("test.race.unavailable"), strings.TrimSpace(errText))
 	}
 	log.Write([]byte(errText))
 	// Go compiler output uses relative paths, while race reports and panics
@@ -73,7 +75,7 @@ func testResult(dir string, race bool, log boundedLog, cases []Case, errText str
 		r.State = "red"
 	}
 	if err == nil && !passed {
-		r.Output += "\n没有执行成功的测试用例。\n"
+		r.Output += i18n.Text("test.nonePassed")
 	}
 	return r, nil
 }

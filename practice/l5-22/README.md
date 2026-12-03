@@ -1,21 +1,23 @@
-# L5-22　矩阵乘法的并行收益
+# L5-22 Measuring the gains from parallel matrix multiplication
 
-比较顺序矩阵乘法与按行并行版本，再用 WaitGroup 管理每行何时完成。
+Compare sequential matrix multiplication with a row-parallel version, then use a WaitGroup to track when each row is complete.
 
-## 本地任务
+## Local task
 
-Multiply 并发计算合法矩阵 A(m×k) 和 B(k×n) 的乘积，可为每一结果行分配单独工作者。
+Multiply computes the product of valid matrices A (m × k) and B (k × n) concurrently. You may assign one worker to each result row.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-22)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-22)
 
-普通测试通过后，在本目录运行 `go test -run '^$' -bench . -benchmem`。记录每组规模的耗时和分配次数。
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-## 分步提示
+After the regular tests pass, run `go test -run '^$' -bench . -benchmem` here. Record the time and allocation count for each size.
 
-1. 每个结果槽位有几个写者？
-2. 用非方阵检验索引方向。
-3. 让各行独立写入，再在返回点汇合。
+## Hints
+
+1. How many writers does each result cell have?
+2. Use rectangular matrices to check your index order.
+3. Let workers write independent rows, then wait for them all before returning.

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 // A launcher describes the small part of local file opening specific to an IDE.
@@ -33,7 +35,7 @@ func (e localEditor) executable() (string, error) {
 			return bin, nil
 		}
 	}
-	return "", fmt.Errorf("找不到启动器 %q，请设置 CAMP_EDITOR", e.name)
+	return "", fmt.Errorf(i18n.Text("ide.launcher.missing"), e.name)
 }
 
 func (e localEditor) arguments(loc Location) []string {

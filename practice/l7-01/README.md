@@ -1,19 +1,21 @@
-# L7-01　半关闭的回声连接
+# L7-01 Half-close an echo connection
 
-GoPL 8.3 让客户端在标准输入结束后关闭 TCP 写端并继续读。8.4 再让服务器等待已派发的回声任务，最后关闭写端。
+In GoPL 8.3 the client closes the TCP write side at end of standard input and keeps reading. In 8.4 the server waits for the echo tasks it dispatched before closing its own write side.
 
-## 本地任务
+## Local task
 
-实现 EchoSession。把输入写到连接，发送完后对写端执行一次 CloseWrite，同时把对端回声拷贝到输出，直到读到 EOF。测试用两对内存管道模拟全双工连接。
+Implement EchoSession. Copy input to the connection and call CloseWrite exactly once after sending. Concurrently copy the peer's echoes to the output until EOF. The tests use two pairs of in-memory pipes to simulate a full-duplex connection.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-01)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-01)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 对端可能等到输入 EOF 才结束，它在此之前也可能发出回声。
-2. 写端半关闭后，检查读端是否仍然可用。
-3. 用一个方向的拷贝与另一个方向重叠，约好谁汇报错误、谁等待最后一次拷贝。
+## Hints
+
+1. The peer may wait for input EOF before finishing, but it can send echoes before then.
+2. After closing the write side, check that the read side remains usable.
+3. Overlap the two directions of copying. Decide who reports errors and who waits for the final copy.

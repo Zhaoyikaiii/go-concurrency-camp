@@ -1,21 +1,23 @@
-# L5-21　两个无缓冲通道的吞吐量
+# L5-21 Measuring throughput on two unbuffered channels
 
-GoPL 9.5 中两端通过两个无缓冲 channel 不断交换 ping 和 pong。编写可重复的基准。
+In GoPL 9.5, two endpoints exchange ping and pong repeatedly over two unbuffered channels. Write a repeatable benchmark.
 
-## 本地任务
+## Local task
 
-Ping 用两条无缓冲 channel 往返 n 轮，每完成一整次往返调用一次 ack。返回时双方停止。
+Ping performs n round trips over two unbuffered channels and calls ack once after each complete round trip. Both endpoints must stop when it returns.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-21)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-21)
 
-普通测试通过后，在本目录运行 `go test -run '^$' -bench . -benchmem`。记录每组规模的耗时和分配次数。
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-## 分步提示
+After the regular tests pass, run `go test -run '^$' -bench . -benchmem` here. Record the time and allocation count for each size.
 
-1. 你统计的单位是一条消息还是一次往返？
-2. 让 n=1，标出两次交接各自的位置。
-3. 计数放在第二次交接已完成的边界。
+## Hints
+
+1. Are you counting messages or round trips?
+2. Set n to 1 and identify the two handoffs.
+3. Count a round trip once the second handoff has completed.

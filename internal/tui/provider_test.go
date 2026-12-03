@@ -45,7 +45,7 @@ func TestLessonControlsUseProviderCapabilities(t *testing.T) {
 	writeFile(t, filepath.Join(root, lesson.TestFile()), "Acceptance criteria")
 	m := newUI(context.Background(), catalog, root)
 	m.open(lesson)
-	if view := m.View(); !strings.Contains(view, "answer.txt") || strings.Contains(view, "竞态") {
+	if view := m.View(); !strings.Contains(view, "answer.txt") || strings.Contains(view, "Race") {
 		t.Fatal(view)
 	}
 	if cmd := press(m, "r"); cmd != nil {
@@ -68,7 +68,7 @@ func TestLessonControlsUseProviderCapabilities(t *testing.T) {
 	lesson.Hints = nil
 	m.open(lesson)
 	press(m, "h")
-	if !strings.Contains(m.View(), "没有离线提示") {
+	if !strings.Contains(m.View(), "no offline hints") {
 		t.Fatal(m.View())
 	}
 }

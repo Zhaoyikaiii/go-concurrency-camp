@@ -1,19 +1,21 @@
-# L1-01　等两个计数器各自结束
+# L1-01 Wait for two counters to finish
 
-启动两个 goroutine。一个从 0 数到 100，另一个从 100 数到 0，输出里标明各自的身份。让 main 等两个都完成。
+Start two goroutines. Have one count from 0 to 100 and the other from 100 to 0. Label each one's output and have main wait until both finish.
 
-## 本地任务
+## Local task
 
-CountBoth(n, emit) 同时启动 up 和 down 两个计数任务，分别从 0 到 n、n 到 0 调用 emit。两方都结束后才返回。n 非负。
+CountBoth(n, emit) starts up and down counters concurrently. Each calls emit from 0 to n or from n to 0, respectively. Return when both finish. Assume n is nonnegative.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-01)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-01)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 谁负责等待两个计数任务？
-2. 让向上的第一个回调等待向下的第一个回调，观察串行实现会停在哪里。
-3. 先登记两项工作，再启动它们，把等待放在函数返回前。
+## Hints
+
+1. Who waits for both counters?
+2. Have the first up callback wait for the first down callback. Where would a sequential implementation stop?
+3. Register both tasks before starting them and wait for them before returning.

@@ -16,7 +16,7 @@ func TestMentorDestination(t *testing.T) {
 	check("", "", false)
 	t.Setenv("TERM_PROGRAM", "vscode")
 	t.Setenv("EDITOR", "vim")
-	check("VS Code", "集成终端", true)
+	check("VS Code", "integrated terminal", true)
 	if got := Configured("").Editor.(localEditor).name; got != "vim" {
 		t.Fatalf("file editor = %s", got)
 	}

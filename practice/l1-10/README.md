@@ -1,19 +1,21 @@
-# L1-10　两边都完成第一步再继续
+# L1-10 Wait for both first steps
 
-A、B 各有前后两步。允许两个前置步骤以任意顺序执行，任意后置步骤都必须等对方的前置步骤。
+A and B each have a before and an after step. Allow either before step to run first. Each after step waits for the other participant's before step.
 
-## 本地任务
+## Local task
 
-Rendezvous 为两个参与者提供 Meet，先运行各自的 before，等双方的 before 都返回再执行 after。
+Rendezvous provides Meet for two participants. Run each participant's before, wait until both before callbacks return, then run after.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-10)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-10)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 每个参与者需要知道哪两个前置事件？
-2. 只放行 A 时记录日志，检查它停在 before 和 after 的哪一侧。
-3. 把登记到达和等待他人分成两个动作。
+## Hints
+
+1. Which two events must each participant know about?
+2. Release only A and check where it stops between before and after.
+3. Separate announcing arrival from waiting for the other participant.

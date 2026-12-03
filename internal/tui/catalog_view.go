@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -20,7 +21,7 @@ func (m *ui) catalogColumns() catalogColumns {
 	if race {
 		n++
 	}
-	status := 12 // room for the longest Chinese status and its symbol
+	status := 14 // room for the longest status and its symbol
 	if m.columns() < 52 {
 		status = 3
 	}
@@ -28,26 +29,26 @@ func (m *ui) catalogColumns() catalogColumns {
 }
 
 func (m *ui) catalogLines() []string {
-	group := "全部层级"
+	group := i18n.Text("catalog.level.all")
 	if m.level != 0 {
 		group = fmt.Sprintf("L%d", m.level)
 	}
-	filter := fmt.Sprintf("%s  ·  %d 道题", group, len(m.rows))
+	filter := fmt.Sprintf(i18n.Text("catalog.filter.count"), group, len(m.rows))
 	if m.query != "" {
-		filter += "  ·  搜索 “" + m.query + "”"
+		filter += i18n.Text("catalog.filter.query") + m.query + "”"
 	}
 	cols := m.catalogColumns()
-	normal, race := "普通", "竞态"
+	normal, race := i18n.Text("catalog.column.standard"), i18n.Text("catalog.column.race")
 	if cols.status == 3 {
-		normal, race = "普", "竞"
+		normal, race = i18n.Text("catalog.column.standardShort"), i18n.Text("catalog.column.raceShort")
 	}
-	header := fit("  题号 / 题目", cols.title) + fit(normal, cols.status)
+	header := fit(i18n.Text("catalog.column.title"), cols.title) + fit(normal, cols.status)
 	if cols.race {
 		header += race
 	}
 	lines := []string{m.catalogTitle(), m.paint(muted, filter), m.paint(accent, header)}
 	if len(m.rows) == 0 {
-		return append(lines, "没有匹配的题目。Esc 清除筛选。")
+		return append(lines, i18n.Text("catalog.filter.empty"))
 	}
 	start := m.index / m.visible() * m.visible()
 	for i := start; i < min(len(m.rows), start+m.visible()); i++ {
@@ -57,7 +58,7 @@ func (m *ui) catalogLines() []string {
 }
 
 func (m *ui) catalogTitle() string {
-	title := m.paint(heading, "练习题库")
+	title := m.paint(heading, i18n.Text("catalog.title"))
 	if m.columns() < 45 || len(m.rows) == 0 {
 		return title
 	}
@@ -70,7 +71,7 @@ func (m *ui) catalogTitle() string {
 	const cells = 10
 	filled := cells * passed / len(m.rows)
 	bar := m.paint(good, strings.Repeat("━", filled)) + m.paint(muted, strings.Repeat("─", cells-filled))
-	progress := fmt.Sprintf("普通通过 %d/%d  ", passed, len(m.rows)) + bar
+	progress := fmt.Sprintf(i18n.Text("catalog.progress"), passed, len(m.rows)) + bar
 	return fit(title, m.columns()-ansi.StringWidth(progress)) + progress
 }
 

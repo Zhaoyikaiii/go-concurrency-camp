@@ -1,19 +1,21 @@
-# L5-16　用虚拟时间测截止时刻
+# L5-16 Testing a deadline with virtual time
 
-在 testing/synctest.Test 中测试 context 的截止时间，用 Wait 等待已触发的异步工作稳定下来。
+Test a context deadline inside testing/synctest.Test. Call Wait to let asynchronous work triggered by the clock settle.
 
-## 本地任务
+## Local task
 
-After 从 parent 派生一个带截止时间的 context，并返回主动取消函数。到达 d 前保持活跃，到点报告 DeadlineExceeded；父级或调用者提前取消则报告 Canceled。测试使用虚拟时间，无需真实等待。
+After derives a context with a deadline from parent and returns its cancel function. It stays active until d has elapsed and then reports DeadlineExceeded. If the parent or the caller cancels earlier, it reports Canceled. The tests use virtual time.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-16)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-16)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 虚拟时钟前进与异步工作执行完之间还差什么？
-2. 比较截止前一纳秒与恰好到点。
-3. 分别触发提前取消与自然到期，检查 Err 的语义。
+## Hints
+
+1. After the virtual clock advances, what still needs to happen before asynchronous work has finished?
+2. Compare one nanosecond before the deadline with the exact deadline.
+3. Trigger early cancellation and natural expiry separately and check Err in each case.

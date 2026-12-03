@@ -1,19 +1,21 @@
-# L5-06　WaitGroup 跨轮复用
+# L5-06 Reusing a WaitGroup across rounds
 
-检查 Done 后重新 Add 与前一轮 Wait 返回的先后关系，构造两轮任务重叠的例子。
+Compare the timing of a new Add after Done with the return of the previous Wait. Construct an example in which two rounds of work overlap.
 
-## 本地任务
+## Local task
 
-Rounds 在每一轮执行 n 个任务，参数为轮号和工作号。上轮的所有回调返回后才允许下一轮开始。
+Rounds runs n tasks in each round and passes each callback its round number and worker number. The next round can begin only after all callbacks in the previous round return.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 新一轮的 Add 发生在上一轮 Wait 的哪一边？
-2. 卡住上一轮最后一个回调。
-3. 每轮明确一次登记、运行、等待的边界。
+## Hints
+
+1. Does Add for the new round happen before or after the previous Wait returns?
+2. Hold the last callback of the first round open.
+3. Separate registration, execution, and waiting for each round.

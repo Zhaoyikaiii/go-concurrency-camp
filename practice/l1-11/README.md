@@ -1,19 +1,21 @@
-# L1-11　交替输出 Foo 和 Bar
+# L1-11 Alternate Foo and Bar
 
-给两个 goroutine 分配不同的打印回调，各自执行 n 次。再做中文变体，将每轮改为两个数字与两个字母。
+Give two goroutines distinct print callbacks, each called n times. Try the Chinese variant that prints two digits and two letters per round.
 
-## 本地任务
+## Local task
 
-Alternate 启动两种打印角色，严格轮流调用 foo 和 bar，各 n 次。
+Alternate starts two printing roles and calls foo and bar in strict alternation, n times each.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-11)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-11)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 开局由谁持有第一次打印的资格？
-2. 只跑一轮，检查最后一次交接是否还需要接收者。
-3. 普通轮次和最终退出需要不同的收尾条件。
+## Hints
+
+1. Who gets the first turn?
+2. Run one round. Does the final handoff still have a receiver?
+3. Consider separate completion conditions for a regular round and the last round.

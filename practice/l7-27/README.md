@@ -1,19 +1,21 @@
-# L7-27　容错键值服务
+# L7-27 A fault-tolerant key-value service
 
-完成 Lab 4A–4C，把客户端请求、Raft 提交、状态机应用及调用者回复对应起来，再引入快照。
+Complete Labs 4A–4C. Connect client requests to Raft commits, state-machine application, and replies to callers. Then introduce snapshots.
 
-## 本地任务
+## Local task
 
-本地里程碑：状态机接收每个客户从 1 开始、单调递增的请求序号。同一序号重试返回当时的结果，避免重复追加。不同客户均可追加，Read 返回当前字符串；本地测试覆盖最近一笔的重放。
+The state machine receives a monotonically increasing request sequence for each client, starting at 1. A retry of the same sequence number returns its original result without appending again. Different clients can all append. Read returns the current string. The local tests cover replay of the most recent request.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-27)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-27)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 每个客户端分别记录进度。
-2. 考虑重试之前另一个客户端已经写入时，应该返回哪一次结果。
-3. 把写入和去重记录放在同一次状态机更新中。
+## Hints
+
+1. Track progress separately for each client.
+2. Which result should a retry see if another client has written in the meantime?
+3. Apply the write and record its deduplication information in the same state-machine update.

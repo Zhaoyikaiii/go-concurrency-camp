@@ -1,19 +1,21 @@
-# L2-16　一次性集合点
+# L2-16 A one-shot barrier
 
-实现 N 方屏障，每个参与者到达后等待，直到本轮所有人都已就位。
+Implement an N-party barrier. Each arriving participant waits until the entire group has arrived.
 
-## 本地任务
+## Local task
 
-NewBarrier(n) 建一个一次性集合点，n>=1。每名参与者调用一次 Arrive，全部到齐后都可返回。
+NewBarrier(n) creates a one-shot barrier for n>=1. Each participant calls Arrive once. All may return after everyone arrives.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-16)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-16)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 能放行全组的是哪一次到达？
-2. 分别测一人组和三人组。
-3. 最后一个参与者负责改变全体可观察的状态。
+## Hints
+
+1. Which arrival can release the group?
+2. Test groups of one and three.
+3. Have the last participant update a state that everyone can observe.

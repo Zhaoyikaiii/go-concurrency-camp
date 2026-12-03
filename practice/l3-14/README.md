@@ -1,19 +1,21 @@
-# L3-14　带错误的数据流
+# L3-14 A stream of values and errors
 
-让生成阶段产生正常值或单项错误，下游分别累计数值与错误条数。
+Have a generation stage produce values or item-level errors. Downstream, sum the values and count failed items separately.
 
-## 本地任务
+## Local task
 
-Reduce 接收 Result 流。Err 非空的项只计失败数，其他项的 Value 加入总和，报告两者。
+Reduce consumes a stream of Result values. Count items with a non-nil Err as failures. Add Value from every other item. Report the sum and the failure count.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-14)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-14)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 错误属于整个管道，还是只属于一条记录？
-2. 把错误放在第一个成功值和最后一个成功值之间。
-3. 消费者需要一直读到输入终止。
+## Hints
+
+1. Does the error belong to the entire pipeline or to one record?
+2. Place an error between the first and last successful values.
+3. Keep consuming until the input ends.

@@ -1,19 +1,21 @@
-# L4-17　能感知取消的 Reader
+# L4-17 Make a Reader cancellation-aware
 
-为 io.Reader 增加 context 检查，在下一次 Read 开始时阻止进一步读取，并保持底层返回的字节数和错误。
+Check a context before starting the next io.Reader.Read. Preserve the byte count and error from the underlying reader.
 
-## 本地任务
+## Local task
 
-Reader 包装 io.Reader。每次 Read 前若 ctx 已取消，立即返回 (0,ctx.Err())；否则透传底层结果。
+Reader wraps an io.Reader. If ctx is cancelled before Read, return (0, ctx.Err()) immediately. Otherwise return the underlying result.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-17)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-17)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 取消发生在读取之前还是已经开始以后？
-2. 读走一个字节后取消，检查底层还剩几个字节。
-3. 在进入底层 Read 的边界检查 context。
+## Hints
+
+1. Did cancellation happen before the read or after it began?
+2. Read one byte, cancel, and check how many bytes remain in the underlying reader.
+3. Check the context at the boundary where the underlying Read begins.

@@ -1,19 +1,21 @@
-# L7-25　Raft 的选举与复制
+# L7-25 Raft elections and replication
 
-完成 Lab 3A、3B。在不同节点并行处理心跳、投票和日志复制，同时让应用方按序收到已提交条目。
+Complete Labs 3A and 3B. Handle heartbeats, votes, and log replication across nodes concurrently, while delivering committed entries to the application in order.
 
-## 本地任务
+## Local task
 
-本地里程碑：模拟单个 Raft 投票节点。RequestVote 比较候选任期和末条日志的任期、索引；同一任期至多投给一位候选人，允许同一候选人重试。看到更高任期即更新当前任期，即便拒票。
+Model a single Raft voter. RequestVote compares the candidate's term and the term and index of its last log entry. Vote for at most one candidate per term, allowing that candidate to retry. Advance the current term on seeing a higher term even if the vote is denied.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-25)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-25)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 先处理 RPC 的任期，再处理候选日志是否足够新。
-2. 比较日志时以最后一项任期为第一关键字。
-3. 记录当前任期已经投给谁，并考虑旧候选人的重复 RPC。
+## Hints
+
+1. Handle the RPC term before evaluating the freshness of the candidate's log.
+2. Use the last entry's term as the primary key when comparing logs.
+3. Remember which candidate received the vote in the current term. Consider a repeated RPC from an older candidate.

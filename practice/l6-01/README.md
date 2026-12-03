@@ -1,19 +1,21 @@
-# L6-01　可重复使用的屏障
+# L6-01 A reusable barrier
 
-让固定的 N 个参与者重复执行多轮任务，每轮开始下一阶段前都要等本轮所有人。
+Have a fixed group of N participants repeat a task over several rounds. Before starting the next stage, each participant must wait for everyone to finish the current round.
 
-## 本地任务
+## Local task
 
-Barrier.Wait 是可复用的 n 方屏障。连续多轮运行时，前一轮的许可不能用于下一轮。
+Implement Barrier.Wait as a reusable barrier for n participants. A permit from one round must never carry over to the next.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-01)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-01)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 等待者如何识别自己属于哪一轮？
-2. 让一个人总是比同伴更快进入下一轮。
-3. 给轮次一个可观察的编号或独立的通知。
+## Hints
+
+1. How does a waiting participant know which round it belongs to?
+2. Make one participant enter the next round faster than the others every time.
+3. Give each round its own generation number or notification.

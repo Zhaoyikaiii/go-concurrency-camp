@@ -1,19 +1,21 @@
-# L6-23　托育中心的动态配额
+# L6-23 Dynamic staffing ratios at a childcare center
 
-成人和儿童各自可以进入或离开，始终保持儿童人数不超过成人数的三倍。
+Adults and children enter and leave independently. Always keep the number of children at or below three times the number of adults.
 
-## 本地任务
+## Local task
 
-Center 提供成人入场、尝试离场以及儿童尝试入场、离场。修改人数前同时满足儿童数不超过成人三倍。
+Center provides adult entry and attempted exit, and child attempted entry and exit. Every change to the counts must preserve the limit of three children per adult.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-23)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-23)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 成人离开与儿童进入影响的是哪一个共同不变量？
-2. 让两位成人负责六名儿童，再同时尝试放人。
-3. 检查和改变配额须落在同一操作里。
+## Hints
+
+1. Which invariant do adult departures and child arrivals both affect?
+2. Assign six children to two adults and try to let the adults leave at the same time.
+3. Check and update the ratio in a single operation.

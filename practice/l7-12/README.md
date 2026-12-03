@@ -1,19 +1,21 @@
-# L7-12　获取有序新闻并缓存
+# L7-12 Fetch ranked news and cache the results
 
-并发获取新闻详情，过滤不适合展示的条目，补齐前 N 条并保留排名。为结果页增加到期刷新。
+Fetch story details concurrently, filter out entries unsuitable for display, and collect the first N suitable stories in ranking order. Refresh the results page when its cache expires.
 
-## 本地任务
+## Local task
 
-News.Top 按给定排名返回前 n 个有效条目的标题，空字符串代表无效。按 ID 缓存已查条目（含无效条目），在抓取时刻加 ttl 到期。测试注入当前时间与后端。
+News.Top returns the titles of the first n valid items in the supplied ranking. An empty title means an invalid item. Cache lookups by ID, including invalid items, until fetch time plus ttl. The tests supply the current time and the backend.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-12)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-12)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 无效条目也占据原始排名，筛选以后再取前 N 个。
-2. 空标题也可以是一次有效的缓存命中。
-3. 用传入的时间比较每个 ID 的到期时刻，区分结果收集顺序与排名。
+## Hints
+
+1. Invalid entries still occupy positions in the original ranking. Filter before taking the first N.
+2. An empty cached title can be a cache hit.
+3. Compare the supplied time with each ID's expiration time, and keep result arrival order distinct from ranking.

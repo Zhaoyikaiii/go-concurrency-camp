@@ -1,19 +1,21 @@
-# L4-28　有上限地执行并汇总全部错误
+# L4-28 Bound concurrency and collect every error
 
-用 maxParallel 限制同时运行的函数，并保留每项失败。处理完所有已提交工作后再返回聚合错误。
+Use maxParallel to cap the number of functions running at once. Keep every failure and return an aggregate error after all submitted work finishes.
 
-## 本地任务
+## Local task
 
-LimitedErrors 同时最多运行 n 个函数。单项失败仍处理剩余任务，所有错误可由 errors.Is 找到。
+LimitedErrors runs at most n functions at a time. Continue after individual failures. Every error must be discoverable with errors.Is.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-28)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-28)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 限流影响的是执行机会，还是错误传播策略？
-2. 让第三个任务和第一个任务都失败。
-3. 给所有已接任务保留完成路径。
+## Hints
+
+1. Does the concurrency limit determine which errors propagate?
+2. Make both the third and the first task fail.
+3. Keep a path to completion for every task accepted.

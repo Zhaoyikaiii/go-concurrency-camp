@@ -1,19 +1,21 @@
-# L7-11　计算一组文档的总行数
+# L7-11 Count lines across a set of documents
 
-将教材的串行读取改成并发版本，汇总多个响应中的换行数，保留失败路径。
+Replace the textbook's sequential reads with concurrent reads. Sum the newline counts across responses and handle failures.
 
-## 本地任务
+## Local task
 
-TotalLines 通过 open 得到一组文档流，统计逻辑行数。空文档为零，末行无换行符也计一行。每个已成功打开的流都应被关闭，打开或读取错误返回给调用者。
+TotalLines uses open to obtain document streams and counts logical lines. An empty document contributes zero. Count a final line even without a terminating newline. Close each stream you successfully opened, and return open or read errors to the caller.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-11)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-11)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 列出空文档、有末尾换行和无末尾换行三种例子。
-2. 把关闭放在单个文档的处理范围内。
-3. 让负责汇总的代码既能收到行数，也能收到读取失败。
+## Hints
+
+1. List examples for an empty document, a trailing newline, and no trailing newline.
+2. Keep cleanup within the scope of processing a single document.
+3. Ensure the collector can receive both line counts and read errors.

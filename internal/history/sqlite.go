@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"concurrency.camp/internal/ent"
+	"concurrency.camp/internal/i18n"
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/gofrs/flock"
@@ -44,7 +45,7 @@ func openRevisions(ctx context.Context, root string, create bool) (*ent.Client, 
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
 	if err := migrateRevisions(ctx, path, db, client); err != nil {
 		client.Close()
-		return nil, fmt.Errorf("打开答题库 %s：%w", path, err)
+		return nil, fmt.Errorf(i18n.Text("history.database.open"), path, err)
 	}
 	return client, nil
 }
@@ -75,7 +76,7 @@ func migrateRevisions(ctx context.Context, path string, db *sql.DB, client *ent.
 		}
 	}
 	if version != schemaVersion {
-		return fmt.Errorf("不支持的答题库版本 %d，请升级程序", version)
+		return fmt.Errorf(i18n.Text("history.database.version"), version)
 	}
 	return nil
 }

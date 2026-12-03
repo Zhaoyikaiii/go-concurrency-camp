@@ -1,19 +1,21 @@
-# L4-20　限制爬虫启动频率
+# L4-20 Limit crawler start frequency
 
-按 loong 原题限制抓取启动频率，每秒最多启动一次。允许先前的慢请求仍在执行。
+Following loong's exercise, start at most one fetch per second. Earlier slow requests may still be running.
 
-## 本地任务
+## Local task
 
-Pace 每隔 interval 至多启动一项 fetch，首项可以立即启动。慢任务不会推迟下一项的启动，返回前等所有任务结束。
+Pace starts at most one fetch per interval. The first can start immediately. Slow fetches must not delay the next start. Wait for all work to finish before returning.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-20)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-20)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 限制的是启动次数，还是同时运行的数量？
-2. 让每次抓取耗时等于两个启动间隔。
-3. 把启动节拍与等待任务结束分开。
+## Hints
+
+1. Are you limiting start frequency or the number running at once?
+2. Make each fetch last two start intervals.
+3. Separate start pacing from the final wait for completion.

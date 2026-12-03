@@ -1,361 +1,361 @@
-# L4　取消、超时、限流与背压
+# L4 Cancellation, timeouts, rate limiting and backpressure
 
-[总目录](../README.md) · [上一层](03-pipelines-and-workers.md) · [下一层](05-debugging-and-measurement.md) · [题源索引](../SOURCES.md)
+[Course overview](../README.md) · [Previous level](03-pipelines-and-workers.md) · [Next level](05-debugging-and-measurement.md) · [Source index](../SOURCES.md) · [Simplified Chinese](04-cancellation-and-limits.zh-CN.md)
 
-**先修**　能实现工作池、汇合多个输入，并定位发送和接收的阻塞点。
+**Prerequisites**  Build a worker pool, merge multiple inputs and identify blocking sends and receives.
 
-**通关标准**　能分别约束在途数量、每秒启动次数和总耗时。调用者提前离开时，仍能交代每个 goroutine 的去向。
+**Completion criteria**  Bound the number of operations in flight, their start rate and the total elapsed time independently. Account for every goroutine when the caller leaves early.
 
-**先做这 5 题**　[取消一个被阻塞的生成器](#l4-03) → [首个错误取消同组任务](#l4-14) → [限制同时在途的任务](#l4-18) → [带突发容量的令牌桶](#l4-21) → [按数量或等待时间攒批](#l4-25)
+**Start with these 5 exercises**  [Cancel a blocked generator](#l4-03) → [Cancel a task group on its first error](#l4-14) → [Limit tasks in flight](#l4-18) → [Build a token bucket with burst capacity](#l4-21) → [Batch by size or elapsed time](#l4-25)
 
-## 超时、取消与错误传播
+## Timeouts, cancellation and error propagation
 
 <a id="l4-01"></a>
 
-### L4-01　给接收操作加期限
+### L4-01 Set a deadline for receiving
 
-实现带超时的接收，再写一个连续接收直到绝对截止时间的版本。
+Implement a receive with a timeout, then receive repeatedly until an absolute deadline.
 
-**验收**　分别测试立刻有值、始终无值和持续来值三种情况。持续来值不会把整个操作的截止时间不断向后推。
+**Acceptance criteria**  Test an immediately available value, a silent channel, and a continuous stream. Incoming values must never extend the deadline.
 
-[打开本地 TDD 练习](../practice/l4-01/README.md)
+[Open the local TDD exercise](../practice/l4-01/README.md)
 
-[Golings · select2](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/select/select2/main_test.go) · [并发专项 · ReceiveWithDeadline](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/03_select.go#L78) · [Cutajar 8.2 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter8/exercise8.2/stopreadingafter.go)
+[Golings · select2](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/select/select2/main_test.go) · [Go concurrency exercises · ReceiveWithDeadline](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/03_select.go#L78) · [Cutajar 8.2 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter8/exercise8.2/stopreadingafter.go)
 
 <a id="l4-02"></a>
 
-### L4-02　整场限时的命令行测验
+### L4-02 Time an entire command-line quiz
 
-读取题目并依次接收答案。用户确认开始后才给整场测验计时，时间用尽就报告已答对的题数。
+Read the questions and accept answers in order. Start the timer when the player confirms, and report the score when time runs out.
 
-**验收**　用可控制的输入源一直不写最后一个答案，照样能得到成绩。提前答完也能正常结束。
+**Acceptance criteria**  Withhold the final answer using a controllable input source and check that the quiz still reports a score. Also finish all questions before time expires.
 
-[打开本地 TDD 练习](../practice/l4-02/README.md)
+[Open the local TDD exercise](../practice/l4-02/README.md)
 
-[Gophercises · Quiz Game 第 2 部分](https://github.com/gophercises/quiz/blob/82fe91a9fa4711f2c3f751fd66b2b94fd8894d0e/README.md#part-2)
+[Gophercises · Quiz Game, part 2](https://github.com/gophercises/quiz/blob/82fe91a9fa4711f2c3f751fd66b2b94fd8894d0e/README.md#part-2)
 
 <a id="l4-03"></a>
 
-### L4-03　取消一个被阻塞的生成器
+### L4-03 Cancel a blocked generator
 
-让生成器返回消息流，调用方拿到所需数据后取消。然后把生成与平方两级都改成感知 context。
+Return a stream from a generator and let the caller cancel after receiving enough values. Make both the generator and the squaring stage respect the context.
 
-**验收**　消费五项后停止读取并取消。再覆盖下游从未读取的情形，两级均发出退出信号。
+**Acceptance criteria**  Consume five items, stop reading, and cancel. Also try a downstream consumer that never reads. Both stages must signal their exit.
 
-[打开本地 TDD 练习](../practice/l4-03/README.md)
+[Open the local TDD exercise](../practice/l4-03/README.md)
 
-[Go Concurrency Patterns · Generate / Square](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/conc/ex2_pipeline.go) · [Go Concurrency Quizzes · square](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Context-Aware%20Generator%20and%20Squarer%20Pipeline/README.md) · [Golings · context1](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/context/context1/main_test.go) · [Hugo Cruz · 第 8 题](https://github.com/Hugo-cruz/golang-concurrency-exercises/blob/3f0ff5ee6de27a7f451af9975b655ca423cca4b2/README.md#L47)
+[Go Concurrency Patterns · Generate / Square](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/conc/ex2_pipeline.go) · [Go Concurrency Quizzes · square](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Context-Aware%20Generator%20and%20Squarer%20Pipeline/README.md) · [Golings · context1](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/context/context1/main_test.go) · [Hugo Cruz · exercise 8](https://github.com/Hugo-cruz/golang-concurrency-exercises/blob/3f0ff5ee6de27a7f451af9975b655ca423cca4b2/README.md#L47)
 
 <a id="l4-04"></a>
 
-### L4-04　通用的可取消中继
+### L4-04 Build a cancellable relay
 
-实现 orDone，把任意输入转给调用方。输入端不来数据或输出端一直没人接时都能响应取消。
+Implement orDone to forward arbitrary input to a caller. Respond to cancellation while waiting for either input or an output reader.
 
-**验收**　分别让中继卡在读取和发送处再取消，输出均关闭。输入自然结束时已接收的数据正常转出。
+**Acceptance criteria**  Block the relay first on a receive and then on a send. In each case cancellation must close the output. When input ends normally, every received value reaches the output.
 
-[打开本地 TDD 练习](../practice/l4-04/README.md)
+[Open the local TDD exercise](../practice/l4-04/README.md)
 
 [Go Concurrency Quizzes · relay](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Channel%20Relay%20with%20Context%20Cancellation/README.md)
 
 <a id="l4-05"></a>
 
-### L4-05　多个结束信号合成一个
+### L4-05 Combine completion signals
 
-接受若干 channel，只要其中一个可读或关闭，就关闭聚合输出。明确空列表和单输入的行为。
+Close a combined output when any input channel becomes readable or closes. Define what happens for zero or one input.
 
-**验收**　从十个输入中只触发最后一个，等待方仍被唤醒。其余输入永远不触发也能释放内部等待者。
+**Acceptance criteria**  Trigger only the last of ten inputs and check that the waiter wakes up. Internal waiters must exit even if the other inputs never fire.
 
-[打开本地 TDD 练习](../practice/l4-05/README.md)
+[Open the local TDD exercise](../practice/l4-05/README.md)
 
 [Go Concurrency Quizzes · or-channel](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/%3Cor%3E%20%E2%80%93%20Early%20Exit%20Channel%20from%20Many/README.md)
 
 <a id="l4-06"></a>
 
-### L4-06　从无限流只取 n 项
+### L4-06 Take n items from an infinite stream
 
-实现 repeatFn 和 take。前者按需调用函数，后者最多交付 n 项，调用方负责结束剩余工作。
+Implement repeatFn and take. The former calls a function on demand and the latter delivers at most n items. The caller stops any remaining work.
 
-**验收**　n=0 立即结束。n=3 正好读到三项，显式取消后生产者退出。
+**Acceptance criteria**  With n=0 the call ends immediately. With n=3 it yields exactly three items, and explicit cancellation stops the producer.
 
-[打开本地 TDD 练习](../practice/l4-06/README.md)
+[Open the local TDD exercise](../practice/l4-06/README.md)
 
 [Go Concurrency Quizzes · repeat](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/repeatFn%20and%20take%20with%20Context%20Cancellation/README.md)
 
 <a id="l4-07"></a>
 
-### L4-07　多生产者收到统一停机信号
+### L4-07 Shut down multiple producers
 
-多个生产者向同一管道连续写入。协调者广播取消，等所有生产者完成各自的清理，再关闭出口。
+Have several producers write continuously to one channel. Broadcast cancellation, wait for each producer to clean up, and then close the output.
 
-**验收**　让一个生产者故意晚退出。消费者能读完已交付的值，最后一个清理完成前出口保持开启。
+**Acceptance criteria**  Delay one producer's exit. The consumer must receive every delivered value, and the output must stay open until the last producer finishes cleanup.
 
-[打开本地 TDD 练习](../practice/l4-07/README.md)
+[Open the local TDD exercise](../practice/l4-07/README.md)
 
 [Go Concurrency Quizzes · shutdown](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Coordinated%20Producer%20Shutdown%20with%20Context%20and%20WaitGroup/README.md)
 
 <a id="l4-08"></a>
 
-### L4-08　让现成函数超时返回
+### L4-08 Time out a function call
 
-把一个不接受 context 的函数包成限时调用。说明调用方先返回时，底层工作如何结束。
+Wrap a function that takes no context in a call with a timeout. Explain how the underlying work ends if the caller returns first.
 
-**验收**　先触发超时，再让底层函数返回，确认包装层没有遗留被发送结果卡住的 goroutine。另测底层先完成。
+**Acceptance criteria**  Trigger the timeout before letting the function return. Check that the wrapper leaves no goroutine stuck delivering the result. Also test the function finishing first.
 
-[打开本地 TDD 练习](../practice/l4-08/README.md)
+[Open the local TDD exercise](../practice/l4-08/README.md)
 
 [Go Concurrency Patterns · WithTimeout](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/conc/ex4_timeout.go) · [Go Concurrency Quizzes · timeout](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Running%20a%20Task%20with%20Context%20Timeout/README.md)
 
 <a id="l4-09"></a>
 
-### L4-09　把取消传到请求的最深处
+### L4-09 Propagate request cancellation into storage
 
-编写调用慢存储的 HTTP handler，将请求的 context 交给存储。使存储能主动放弃工作。
+Write an HTTP handler backed by a slow store. Pass the request context to the store so it can abandon its work.
 
-**验收**　用假存储报告开始和退出。客户端取消后收到退出通知，handler 不再向响应写入过期数据。
+**Acceptance criteria**  Use a fake store to signal when it starts and stops. After client cancellation, observe the exit signal and check that the handler writes no stale response data.
 
-[打开本地 TDD 练习](../practice/l4-09/README.md)
+[Open the local TDD exercise](../practice/l4-09/README.md)
 
 [Learn Go with Tests · context](https://github.com/quii/learn-go-with-tests/blob/592e9f747e9e851af40eb0a5cb0ac4fe86ef18a6/context.md) · [Golings · context2](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/context/context2/main_test.go)
 
 <a id="l4-10"></a>
 
-### L4-10　在调用链内传递请求标识
+### L4-10 Carry a request ID through a call chain
 
-用 context 传入请求 ID，让下游读取，约定缺少标识时的默认行为。
+Use context to carry a request ID downstream and define the default when an ID is missing.
 
-**验收**　同时启动携带不同 ID 的两个请求，日志始终对应自己的请求。未设置 ID 时得到约定的默认值。
+**Acceptance criteria**  Start two concurrent requests with different IDs and check that each log entry uses the correct one. Check the default when no ID is set.
 
-[打开本地 TDD 练习](../practice/l4-10/README.md)
+[Open the local TDD exercise](../practice/l4-10/README.md)
 
-[Golings · context3](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/context/context3/main_test.go) · [并发专项 · WithRequestID](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/10_context.go#L152)
+[Golings · context3](https://github.com/madhank93/golings/blob/a8d22485b910b9c605d45030a4c0a3c75168dc4c/exercises/context/context3/main_test.go) · [Go concurrency exercises · WithRequestID](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/10_context.go#L152)
 
 <a id="l4-11"></a>
 
-### L4-11　分片查找，命中就停
+### L4-11 Stop a partitioned search on the first match
 
-把一个无序整数切片划分给多个 goroutine，同时监听总超时和命中信号。
+Divide an unsorted slice of integers among goroutines. Watch both the overall timeout and the signal that a match was found.
 
-**验收**　覆盖目标在末片、目标重复、全部查完未命中和仍在工作时到期。返回后有证据表明其他分片也已退出。
+**Acceptance criteria**  Test a match in the last partition, duplicate matches, no match, and a deadline during the search. Verify that the other searchers exit when the call returns.
 
-[打开本地 TDD 练习](../practice/l4-11/README.md)
+[Open the local TDD exercise](../practice/l4-11/README.md)
 
-[interview-go · Q017](https://github.com/lifei6671/interview-go/blob/ac017e269c91983889f4dbd392c6318435f4239f/question/q017.md) · [并发专项 · SearchWithCancel](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/10_context.go#L59)
+[interview-go · Q017](https://github.com/lifei6671/interview-go/blob/ac017e269c91983889f4dbd392c6318435f4239f/question/q017.md) · [Go concurrency exercises · SearchWithCancel](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/10_context.go#L59)
 
 <a id="l4-12"></a>
 
-### L4-12　最先返回的镜像请求
+### L4-12 Race mirror requests
 
-并发访问多个镜像，取最先返回的结果并取消其余请求。另做双站点竞速，加上全局超时。
+Contact several mirrors concurrently, take the first result, and cancel the other requests. Also race two sites under a shared timeout.
 
-**验收**　用本机测试服务器人为阻塞慢端。快端返回后，慢端能观察到请求取消。两端都慢时得到超时。
+**Acceptance criteria**  Use a local test server to block the slow site. After the fast site returns, the slow one observes cancellation. When both are slow, the call times out.
 
-[打开本地 TDD 练习](../practice/l4-12/README.md)
+[Open the local TDD exercise](../practice/l4-12/README.md)
 
-[GoPL 8.11 · 配套示例](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch1/fetchall) · [Learn Go with Tests · select](https://github.com/quii/learn-go-with-tests/blob/592e9f747e9e851af40eb0a5cb0ac4fe86ef18a6/select.md)
+[GoPL 8.11 · companion example](https://github.com/adonovan/gopl.io/tree/1ae3ec64947b7a5331b186f1b1138fc98c0f1c06/ch1/fetchall) · [Learn Go with Tests · select](https://github.com/quii/learn-go-with-tests/blob/592e9f747e9e851af40eb0a5cb0ac4fe86ef18a6/select.md)
 
 <a id="l4-13"></a>
 
-### L4-13　每类搜索取最快副本
+### L4-13 Take the fastest replica in each search category
 
-搜索分成若干类别，每类有可互相替代的副本。先在类内竞速，再收集各类结果。
+Split a search into categories with interchangeable replicas. Race the replicas within each category and collect results across categories.
 
-**验收**　让不同类别的领先副本错开完成，相同类别最多贡献一份。在任一副本返回前取消时，每类得到带 context 错误的结果。再放行底层假搜索，检查其退出。
+**Acceptance criteria**  Stagger the winning replicas across categories. Each category contributes at most one result. Cancel before any replica returns and check for a context error in each category, then release the fake searches and observe their exits.
 
-[打开本地 TDD 练习](../practice/l4-13/README.md)
+[Open the local TDD exercise](../practice/l4-13/README.md)
 
 [Go Concurrency Quizzes · search](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Concurrent%20Search%20with%20Early%20Results%20and%20Context%20Cancellation/README.md)
 
 <a id="l4-14"></a>
 
-### L4-14　首个错误取消同组任务
+### L4-14 Cancel a task group on its first error
 
-并发执行一组接受 context 的函数。有函数失败时通知其他任务，等待全体退出后返回首个错误。
+Run context-aware functions concurrently. Notify the group when a function fails, and wait for all tasks to exit before returning the first error.
 
-**验收**　用一个任务返回指定错误，另一个任务等待取消并做清理。调用方拿到错误时，清理已经结束。
+**Acceptance criteria**  Have one task return a known error and another wait for cancellation and clean up. Cleanup must be complete when the caller receives the error.
 
-[打开本地 TDD 练习](../practice/l4-14/README.md)
+[Open the local TDD exercise](../practice/l4-14/README.md)
 
-[Go Concurrency Patterns · FirstError](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/conc/ex5_firsterror.go) · [并发专项 · WithContext](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/17_errgroup.go#L73)
+[Go Concurrency Patterns · FirstError](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/conc/ex5_firsterror.go) · [Go concurrency exercises · WithContext](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/17_errgroup.go#L73)
 
 <a id="l4-15"></a>
 
-### L4-15　给 WaitGroup 的等待加超时
+### L4-15 Add a timeout to a WaitGroup wait
 
-包装 Wait，区分任务都完成和等待超时。另说明超时之后已登记任务的生命周期。
+Wrap Wait to distinguish completion from timeout. Explain what happens to registered tasks after the wait times out.
 
-**验收**　分别让任务先于、晚于超时完成。第二种情况下最终显式放行任务，确认辅助等待者随之退出。
+**Acceptance criteria**  Finish the tasks before the timeout in one test and after it in another. In the latter case, release the tasks explicitly and verify that the helper waiter exits.
 
-[打开本地 TDD 练习](../practice/l4-15/README.md)
+[Open the local TDD exercise](../practice/l4-15/README.md)
 
 [interview-go · Q013](https://github.com/lifei6671/interview-go/blob/ac017e269c91983889f4dbd392c6318435f4239f/question/q013.md)
 
 <a id="l4-16"></a>
 
-### L4-16　组队大厅的开局与超时
+### L4-16 Start or time out a game lobby
 
-玩家达到人数门槛就一起开局，未到齐时可由超时事件让所有等待者离开。
+Start a game for everyone when enough players arrive. If the lobby times out first, release all waiting players.
 
-**验收**　分别驱动最后一人先到和截止时间先到。每局所有玩家得到相同结论，最后到达与超时竞争时也只结算一次。
+**Acceptance criteria**  Test the last player arriving first and the deadline expiring first. Everyone in one game gets the same outcome, with a single decision even if arrival races the timeout.
 
-[打开本地 TDD 练习](../practice/l4-16/README.md)
+[Open the local TDD exercise](../practice/l4-16/README.md)
 
-[Cutajar 5.2 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter5/exercise5.2/gamesynctimeout.go)
+[Cutajar 5.2 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter5/exercise5.2/gamesynctimeout.go)
 
 <a id="l4-17"></a>
 
-### L4-17　能感知取消的 Reader
+### L4-17 Make a Reader cancellation-aware
 
-为 io.Reader 增加 context 检查，在下一次 Read 开始时阻止进一步读取，并保持底层返回的字节数和错误。
+Check a context before starting the next io.Reader.Read. Preserve the byte count and error from the underlying reader.
 
-**验收**　在两次读取之间取消，第二次不再调用底层 Reader。用可控的阻塞 Reader 解释已经开始的一次 Read 能否被中断。
+**Acceptance criteria**  Cancel between reads and check that the second call never reaches the underlying reader. Use a controllable blocking reader to explain whether an ongoing Read can be interrupted.
 
-[打开本地 TDD 练习](../practice/l4-17/README.md)
+[Open the local TDD exercise](../practice/l4-17/README.md)
 
 [Learn Go with Tests · context-aware-reader](https://github.com/quii/learn-go-with-tests/blob/592e9f747e9e851af40eb0a5cb0ac4fe86ef18a6/context-aware-reader.md)
 
-## 限流、背压与容量
+## Rate limiting, backpressure and capacity
 
 <a id="l4-18"></a>
 
-### L4-18　限制同时在途的任务
+### L4-18 Limit tasks in flight
 
-用可取消的信号量为下游调用设置并发上限 K，每个拿到许可的任务结束时归还许可。
+Use a cancellable semaphore to cap concurrent downstream calls at K. Every task that acquires a permit returns it on completion.
 
-**验收**　用阻塞任务把 K 个名额占满，取消第 K+1 个等待者。释放一个名额后新请求能取得它。
+**Acceptance criteria**  Fill all K slots with blocked tasks and cancel waiter K+1. Release one permit and verify that a new request can acquire it.
 
-[打开本地 TDD 练习](../practice/l4-18/README.md)
+[Open the local TDD exercise](../practice/l4-18/README.md)
 
-[Go Concurrency Patterns · Semaphore](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/syncx/ex3_semaphore.go) · [Go Concurrency Quizzes · sema](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Concurrent%20Task%20Execution%20with%20Semaphore%20Limiting/README.md) · [信号量谜题 · Multiplex](https://allendowney.github.io/LittleBookOfSemaphores/sections/multiplex.html)
+[Go Concurrency Patterns · Semaphore](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/syncx/ex3_semaphore.go) · [Go Concurrency Quizzes · sema](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Concurrent%20Task%20Execution%20with%20Semaphore%20Limiting/README.md) · [Semaphore puzzles · Multiplex](https://allendowney.github.io/LittleBookOfSemaphores/sections/multiplex.html)
 
 <a id="l4-19"></a>
 
-### L4-19　按任务权重分配许可
+### L4-19 Allocate permits by task weight
 
-小任务和大任务一次需要不同数量的许可，实现成组获取与归还。
+Let small and large tasks request different numbers of permits at once. Implement grouped acquisition and release.
 
-**验收**　容量 5，先取得 3，再申请 3 会等待。释放足够许可后一次取得全部，任一时刻持有量总和最多 5。
+**Acceptance criteria**  With capacity 5, acquire 3 and request 3 more. The second request waits and acquires the whole amount once enough permits are freed. Total holdings never exceed 5.
 
-[打开本地 TDD 练习](../practice/l4-19/README.md)
+[Open the local TDD exercise](../practice/l4-19/README.md)
 
-[Cutajar 5.3 · 配套代码](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter5/exercise5.3/weightedsemaphore.go) · [并发专项 · NewWeightedSemaphore](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/12_semaphore.go#L146)
+[Cutajar 5.3 · companion code](https://github.com/cutajarj/ConcurrentProgrammingWithGo/blob/2a17dc3cf0547bb320f30c8bbdac9736cba0bf3c/exercises/chapter5/exercise5.3/weightedsemaphore.go) · [Go concurrency exercises · NewWeightedSemaphore](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/12_semaphore.go#L146)
 
 <a id="l4-20"></a>
 
-### L4-20　限制爬虫启动频率
+### L4-20 Limit crawler start frequency
 
-按 loong 原题限制抓取启动频率，每秒最多启动一次。允许先前的慢请求仍在执行。
+Following loong's exercise, start at most one fetch per second. Earlier slow requests may still be running.
 
-**验收**　用假抓取器记录启动时刻。让一次抓取持续超过一个间隔，后续请求仍可按节奏启动。
+**Acceptance criteria**  Record start times with a fake fetcher. Make a fetch last more than one interval and check that later requests can still start on schedule.
 
-[打开本地 TDD 练习](../practice/l4-20/README.md)
+[Open the local TDD exercise](../practice/l4-20/README.md)
 
 [loong · 0-limit-crawler](https://github.com/loong/go-concurrency-exercises/blob/39c1ab9b02c0cc21bd66ea1e31335c4bf4dd6708/0-limit-crawler/README.md)
 
 <a id="l4-21"></a>
 
-### L4-21　带突发容量的令牌桶
+### L4-21 Build a token bucket with burst capacity
 
-为调用方实现 Wait，桶初始填满，按固定间隔补充令牌，达到容量后停止积累。
+Implement Wait on a bucket that starts full and refills at fixed intervals until it reaches capacity.
 
-**验收**　容量 3 时开头可连续通过三次。第四次需等待补充，等待时取消不会永久耗掉名额。
+**Acceptance criteria**  With capacity 3, allow three calls immediately. A fourth waits for a refill. Cancelling a waiter must not permanently consume a permit.
 
-[打开本地 TDD 练习](../practice/l4-21/README.md)
+[Open the local TDD exercise](../practice/l4-21/README.md)
 
-[Go Concurrency Patterns · Limiter](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/syncx/ex5_ratelimit.go) · [并发专项 · NewTokenBucket](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/11_rate_limiting.go#L74)
+[Go Concurrency Patterns · Limiter](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/syncx/ex5_ratelimit.go) · [Go concurrency exercises · NewTokenBucket](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/11_rate_limiting.go#L74)
 
 <a id="l4-22"></a>
 
-### L4-22　按键限流
+### L4-22 Rate-limit by key
 
-给不同客户端独立分配配额。再做中文变体，同一个 IP 在三分钟窗口内只能成功一次。
+Give each client an independent quota. In the IP-address variant, one IP may succeed only once in a three-minute window.
 
-**验收**　让 100 个不同键各发起多次竞争，在同一窗口各成功一次。推进到下一窗口后可重新获准。
+**Acceptance criteria**  Have 100 different keys each make competing requests. Each key succeeds once during the window and can succeed again in the next window.
 
-[打开本地 TDD 练习](../practice/l4-22/README.md)
+[Open the local TDD exercise](../practice/l4-22/README.md)
 
-[interview-go · Q011](https://github.com/lifei6671/interview-go/blob/ac017e269c91983889f4dbd392c6318435f4239f/question/q011.md) · [并发专项 · NewPerKeyLimiter](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/11_rate_limiting.go#L141)
+[interview-go · Q011](https://github.com/lifei6671/interview-go/blob/ac017e269c91983889f4dbd392c6318435f4239f/question/q011.md) · [Go concurrency exercises · NewPerKeyLimiter](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/11_rate_limiting.go#L141)
 
 <a id="l4-23"></a>
 
-### L4-23　漏桶与过载
+### L4-23 Handle overload with a leaky bucket
 
-实现定速处理的有界队列。在短时间收到大量请求时，明确排队容量和溢出返回值。
+Implement a bounded queue that drains at a fixed rate. Define its capacity and the return value for an overflowing burst.
 
-**验收**　暂停出队并填满后，下一次提交按约定失败。恢复处理后队列按设定的节奏腾出容量。
+**Acceptance criteria**  Pause draining and fill the queue. The next submission must fail as specified. Resume draining and check that slots open at the configured rate.
 
-[打开本地 TDD 练习](../practice/l4-23/README.md)
+[Open the local TDD exercise](../practice/l4-23/README.md)
 
-[并发专项 · NewLeakyBucket](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/11_rate_limiting.go#L170)
+[Go concurrency exercises · NewLeakyBucket](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/11_rate_limiting.go#L170)
 
 <a id="l4-24"></a>
 
-### L4-24　允许等待或立即拒绝的缓冲
+### L4-24 Offer blocking and nonblocking buffer writes
 
-为同一 FIFO 提供 Put(ctx)、TryPut 和 Get(ctx)。满时前者等待，后者立即拒绝。
+Give one FIFO buffer Put(ctx), TryPut, and Get(ctx). On a full buffer, Put waits and TryPut rejects immediately.
 
-**验收**　容量设为 1。让第二次 Put 等待，取消后原有值仍在。重新取出后下一次 TryPut 成功。
+**Acceptance criteria**  Set capacity to 1. Cancel a second Put while it waits and verify that the original value remains. After removing it, the next TryPut succeeds.
 
-[打开本地 TDD 练习](../practice/l4-24/README.md)
+[Open the local TDD exercise](../practice/l4-24/README.md)
 
 [Go Concurrency Patterns · Buffer](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/syncx/ex9_backpressure.go)
 
 <a id="l4-25"></a>
 
-### L4-25　按数量或等待时间攒批
+### L4-25 Batch by size or elapsed time
 
-满 size 项立即发送一批，从本批第一项开始计时，超时则发送不足一批的项目。
+Send a batch as soon as it reaches size. Start the timer with its first item and flush a partial batch when time runs out.
 
-**验收**　测试满批、单项超时、输入关闭时冲刷尾批和空闲不发空批。不同批次的数据彼此独立。
+**Acceptance criteria**  Test a full batch, a single-item timeout, flushing the tail when input closes, and sending nothing while idle. Each batch must have independent data.
 
-[打开本地 TDD 练习](../practice/l4-25/README.md)
+[Open the local TDD exercise](../practice/l4-25/README.md)
 
 [Go Concurrency Patterns · Batch](https://github.com/foadHoseyni/go-concurrency-patterns/blob/21c25244f544f2d5746cafbf840138fc78740ea1/conc/ex7_batch.go)
 
 <a id="l4-26"></a>
 
-### L4-26　免费用户的累计处理预算
+### L4-26 Share a processing budget across a user's requests
 
-先把单次免费处理限为 10 秒，再改为同一用户共享 10 秒预算，按各请求的实际处理时长求和。付费用户走独立路径。
+First limit a free operation to ten seconds. Then give each free user ten seconds shared across requests, charging the sum of actual processing times. Handle paid users separately.
 
-**验收**　用可控时钟模拟先用 6 秒，再启动第二次处理只剩 4 秒。同一用户的并发请求无法重复花掉同一份余额。
+**Acceptance criteria**  With a controllable clock, spend six seconds on the first request and allow only four for the second. Concurrent requests for one user must not spend the same balance twice.
 
-[打开本地 TDD 练习](../practice/l4-26/README.md)
+[Open the local TDD exercise](../practice/l4-26/README.md)
 
 [loong · 3-limit-service-time](https://github.com/loong/go-concurrency-exercises/blob/39c1ab9b02c0cc21bd66ea1e31335c4bf4dd6708/3-limit-service-time/README.md)
 
 <a id="l4-27"></a>
 
-### L4-27　只拿前 100 个奇数
+### L4-27 Collect the first 100 odd numbers
 
-固定数量的 worker 持续产生候选数。主程序收齐 100 个奇数后通知所有 worker 停止。
+Use a fixed number of workers to generate candidates continuously. When the main goroutine has received 100 odd numbers, tell all workers to stop.
 
-**验收**　结果全为奇数且长度为 100。故意让一个 worker 正在尝试交付第 101 项，结束时它也能退出。
+**Acceptance criteria**  Return exactly 100 odd values. Have one worker try to deliver the 101st item and verify that it can still exit.
 
-[打开本地 TDD 练习](../practice/l4-27/README.md)
+[Open the local TDD exercise](../practice/l4-27/README.md)
 
 [Ardan Labs · channels 4](https://github.com/ardanlabs/gotraining/blob/b906d60a4f9174d4953f258c849fa8e881a142e6/topics/go/concurrency/channels/exercises/template4/template4.go)
 
 <a id="l4-28"></a>
 
-### L4-28　有上限地执行并汇总全部错误
+### L4-28 Bound concurrency and collect every error
 
-用 maxParallel 限制同时运行的函数，并保留每项失败。处理完所有已提交工作后再返回聚合错误。
+Use maxParallel to cap the number of functions running at once. Keep every failure and return an aggregate error after all submitted work finishes.
 
-**验收**　上限 2，令第一个和最后一个任务都失败。峰值最多 2，中间成功任务依旧运行，两项错误都可查询。
+**Acceptance criteria**  With a limit of 2, fail the first and last tasks. Peak concurrency is at most 2, the successful tasks between them still run, and both errors can be identified.
 
-[打开本地 TDD 练习](../practice/l4-28/README.md)
+[Open the local TDD exercise](../practice/l4-28/README.md)
 
 [Go Concurrency Quizzes · bounded](https://github.com/i474232898/go-concurrency-quizzes/blob/284a9c3d136cea4cefc26c87dec1a8baefbc85a0/Controlled%20Parallel%20Execution%20with%20Error%20Aggregation/README.md)
 
 <a id="l4-29"></a>
 
-### L4-29　按任务上限重试
+### L4-29 Retry tasks within individual limits
 
-并发执行带各自重试次数的任务，记录每项的最终错误。等待和重新提交都要响应 context 取消。
+Run tasks concurrently with a retry limit for each one and record each final error. Respond to context cancellation during waits and before resubmission.
 
-**验收**　用一个首次失败、第二次成功的任务和一个始终失败的任务检查次数上限。取消后不再发起新的尝试。
+**Acceptance criteria**  Use one task that fails once and then succeeds, plus one that always fails. Check the attempt counts and start no new attempts after cancellation.
 
-[打开本地 TDD 练习](../practice/l4-29/README.md)
+[Open the local TDD exercise](../practice/l4-29/README.md)
 
-[并发专项 · RunWithRetry](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/17_errgroup.go#L253)
+[Go concurrency exercises · RunWithRetry](https://github.com/danyjacob45/go-concurrency-exercises/blob/d9f8acff637dce26140e9925df9845282ff78439/17_errgroup.go#L253)

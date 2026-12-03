@@ -1,19 +1,21 @@
-# L1-06　只读、只写与消息中继
+# L1-06 Relay messages with directional channels
 
-拆成生成、中继和接收三个函数，用参数和返回值的 channel 方向表达各自的权限。
+Split the work into generator, relay and receiver functions. Use channel direction in parameters and return types to express each function's permissions.
 
-## 本地任务
+## Local task
 
-Relay 从只读输入转发到只写输出，保持顺序，输入结束后关闭输出。
+Relay forwards from a receive-only input to a send-only output in order and closes the output when the input ends.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/01-goroutines-and-channels.md#l1-06)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/01-goroutines-and-channels.md#l1-06)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 函数对两个参数分别拥有什么权限？
-2. 先写一个调用方，把发送端声明成只写类型。
-3. 输入耗尽后，由最后一个输出发送者收尾。
+## Hints
+
+1. Which operations does each parameter allow?
+2. Write a caller that declares its sending endpoint as send-only.
+3. When the input is drained, let the final sender close the output.

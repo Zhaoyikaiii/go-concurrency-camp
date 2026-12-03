@@ -1,19 +1,21 @@
-# L4-04　通用的可取消中继
+# L4-04 Build a cancellable relay
 
-实现 orDone，把任意输入转给调用方。输入端不来数据或输出端一直没人接时都能响应取消。
+Implement orDone to forward arbitrary input to a caller. Respond to cancellation while waiting for either input or an output reader.
 
-## 本地任务
+## Local task
 
-Relay(ctx,in) 可在等输入或等输出时被取消，输入自然结束时完整转发。
+Relay(ctx,in) can be cancelled while waiting to receive or send. Forward all input when the stream ends normally.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-04)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-04)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 中继可能在哪两处等待？
-2. 分别让获取数据与交付数据这两步卡住。
-3. 两处等待都需要同一个退出信号。
+## Hints
+
+1. Where are the two places the relay can block?
+2. Stall the receive step and the delivery step in separate tests.
+3. Both waits need access to the same cancellation signal.

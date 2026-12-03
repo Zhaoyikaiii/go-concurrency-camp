@@ -1,10 +1,13 @@
 package camp
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 type Registry struct {
@@ -16,11 +19,11 @@ func NewRegistry(providers ...ExerciseProvider) (Registry, error) {
 	seen := map[string]bool{}
 	for _, provider := range providers {
 		if provider == nil {
-			return Registry{}, fmt.Errorf("题包不能为空")
+			return Registry{}, errors.New(i18n.Text("catalog.pack.nil"))
 		}
 		format := provider.Format()
 		if format.ID == "" || seen[format.ID] {
-			return Registry{}, fmt.Errorf("无效或重复的题型 %q", format.ID)
+			return Registry{}, fmt.Errorf(i18n.Text("catalog.format.invalid"), format.ID)
 		}
 		seen[format.ID] = true
 		if err := format.validateFiles(); err != nil {
@@ -45,13 +48,13 @@ func (registry Registry) FindRoot(start string) (string, error) {
 			}
 		}
 		if dir == filepath.Dir(dir) {
-			return "", fmt.Errorf("请在练习题库目录中启动")
+			return "", errors.New(i18n.Text("catalog.root.missing"))
 		}
 	}
 }
 
 func (registry Registry) Load(root string) (Catalog, error) {
-	c := Catalog{Root: root}
+	c := Catalog{Root: root, registry: registry}
 	seen := map[string]bool{}
 	for _, provider := range registry.providers {
 		if !provider.MatchesRoot(root) {
@@ -64,7 +67,7 @@ func (registry Registry) Load(root string) (Catalog, error) {
 		for _, l := range lessons {
 			l.ID = strings.ToUpper(l.ID)
 			if !lessonIDPattern.MatchString(l.ID) || !filepath.IsLocal(l.ID) || seen[l.ID] {
-				return c, fmt.Errorf("无效或重复的题号 %q", l.ID)
+				return c, fmt.Errorf(i18n.Text("catalog.id.invalid"), l.ID)
 			}
 			seen[l.ID] = true
 			l.Kind = provider.Format().ID
@@ -73,7 +76,7 @@ func (registry Registry) Load(root string) (Catalog, error) {
 		}
 	}
 	if len(c.Lessons) == 0 {
-		return c, fmt.Errorf("未找到本地练习")
+		return c, errors.New(i18n.Text("catalog.empty"))
 	}
 	return c, nil
 }

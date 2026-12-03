@@ -1,19 +1,21 @@
-# L4-14　首个错误取消同组任务
+# L4-14 Cancel a task group on its first error
 
-并发执行一组接受 context 的函数。有函数失败时通知其他任务，等待全体退出后返回首个错误。
+Run context-aware functions concurrently. Notify the group when a function fails, and wait for all tasks to exit before returning the first error.
 
-## 本地任务
+## Local task
 
-FirstError 并发启动接受 context 的任务。首个错误触发取消，返回前等待其他任务收尾。
+FirstError starts context-aware tasks concurrently. The first error triggers cancellation. Wait for the remaining tasks to finish before returning.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-14)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-14)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 返回的错误应来自失败者还是随后被取消者？
-2. 让先失败的任务等同伴都准备好再返回。
-3. 分开记录错误、广播取消和等待完成三步。
+## Hints
+
+1. Should the error come from the failing task or one cancelled afterward?
+2. Have the first failing task wait until its peers are ready.
+3. Track the error, broadcast cancellation, and wait for completion as distinct steps.

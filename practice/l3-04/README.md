@@ -1,19 +1,21 @@
-# L3-04　并行读文件与查找文本
+# L3-04 Read files and search text in parallel
 
-先实现多文件 cat，再给文件列表、单层目录和递归目录加入关键字搜索。用临时目录做输入。
+First implement cat for multiple files. Add keyword search over a file list, one directory and a recursive directory tree. Use temporary directories for input.
 
-## 本地任务
+## Local task
 
-Grep 在给定 fs.FS 下递归搜索文件内容，返回匹配的相对路径，顺序不限。传播读取错误。用虚拟目录测试并发遍历。
+Grep recursively searches file contents under an fs.FS and returns matching relative paths in any order. Propagate read errors. Use a virtual directory to test concurrent traversal.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-04)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-04)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 新增子目录工作发生在谁宣告完成之前？
-2. 让两个不同目录都包含同一个词。
-3. 把遍历、文件读取和结果汇总的生命周期分别标出来。
+## Hints
+
+1. Who must still be running when work for a subdirectory is added?
+2. Put the same word in two different directories.
+3. Mark the lifetimes of traversal, file reading and result aggregation separately.

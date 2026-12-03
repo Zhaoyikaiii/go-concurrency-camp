@@ -1,21 +1,23 @@
-# L5-20　消息经过 N 级要多久
+# L5-20 How long does a message take to cross N stages?
 
-GoPL 9.4 要求构建任意长度的 goroutine 流水线，测量单个值经过全部阶段的时间和资源开销。
+GoPL 9.4 asks you to build a goroutine pipeline of arbitrary length. Measure the time and resources needed to pass one value through every stage.
 
-## 本地任务
+## Local task
 
-Stages 让 value 经过 n 级消息转发，每级加一；返回前所有本轮阶段可结束。用 benchmark 测不同链长。
+Stages passes value through n forwarding stages, each adding one. All stages from this invocation must be able to exit by the time it returns. Benchmark different chain lengths.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-20)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-20)
 
-普通测试通过后，在本目录运行 `go test -run '^$' -bench . -benchmem`。记录每组规模的耗时和分配次数。
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-## 分步提示
+After the regular tests pass, run `go test -run '^$' -bench . -benchmem` here. Record the time and allocation count for each size.
 
-1. 测到的是建链开销还是逐跳通信？
-2. 比较零级、一级和 256 级。
-3. 记录每次基准覆盖的工作，再解释耗时。
+## Hints
+
+1. Does the measurement include pipeline setup, per-hop communication, or both?
+2. Compare zero, one, and 256 stages.
+3. Record exactly which operations each benchmark measures before interpreting the timings.

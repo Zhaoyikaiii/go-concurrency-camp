@@ -1,19 +1,21 @@
-# L2-13　唤醒所有等待者
+# L2-13 Wake all waiting readers
 
-多个 goroutine 等待配置数据出现。用条件变量通知它们读取同一次更新，并处理晚到的读者。
+Several goroutines wait for configuration data. Use a condition variable to notify them of one update and handle readers that arrive later.
 
-## 本地任务
+## Local task
 
-Config 是一次发布的字符串。Wait 阻塞到 Publish(value)，所有早到与晚到的读者都取得同一个值。
+Config publishes one string. Wait blocks until Publish(value). Every reader, whether early or late, receives the same value.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-13)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-13)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 通知已经发出之后才来的读者看什么？
-2. 让三个早到、一名晚到，分别记录结果。
-3. 将已发布的状态与广播事件配合使用。
+## Hints
+
+1. What can a reader inspect if it arrives after the notification?
+2. Start three readers early and one late, recording their results.
+3. Combine a persistent published state with the broadcast event.

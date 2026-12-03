@@ -1,19 +1,21 @@
-# L4-26　免费用户的累计处理预算
+# L4-26 Share a processing budget across a user's requests
 
-先把单次免费处理限为 10 秒，再改为同一用户共享 10 秒预算，按各请求的实际处理时长求和。付费用户走独立路径。
+First limit a free operation to ten seconds. Then give each free user ten seconds shared across requests, charging the sum of actual processing times. Handle paid users separately.
 
-## 本地任务
+## Local task
 
-本地先完成并发预算账本。Reserve 为同一用户原子预留实际可用时长，付费用户全额获准。Refund 归还未用时长。
+Implement the concurrent budget ledger first. Reserve atomically grants the available duration for a user and grants paid users the full request. Refund returns unused time.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-26)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-26)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 两个请求能否同时看见同一份剩余时间？
-2. 四个请求各预留六秒，核对授予总和。
-3. 区分预留、实际消耗与归还。
+## Hints
+
+1. Can two requests see the same remaining balance?
+2. Make four requests reserve six seconds each and check the total granted.
+3. Distinguish time reserved, consumed, and refunded.

@@ -1,19 +1,21 @@
-# L6-04　只用 channel 等待任务组
+# L6-04 Wait for a task group using only channels
 
-按给定接口实现登记数量、Done 和 Wait 的单轮 Group，明确等待者与最后一个完成者之间的同步。
+Implement a single-use Group with the given interface for registering tasks, calling Done, and waiting. Define how the last task synchronizes with waiting callers.
 
-## 本地任务
+## Local task
 
-用 channel 实现单轮 CountDown。NewGroup 注册初始计数，每次 Done 完成一项，全体 Wait 调用者在归零时可返回。
+Implement a single-use CountDown with channels. NewGroup registers the initial count, Done completes one task, and every Wait caller can return once the count reaches zero.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-04)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-04)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 计数到零的通知是否只会被第一位读者消费？
-2. 同时启动两个等待方，再让一个等待方晚到。
-3. 选择可以唤醒所有当前和未来等待者的消息语义。
+## Hints
+
+1. Could the first waiter consume the only notification that the count reached zero?
+2. Start two waiters together, then have another arrive late.
+3. Choose a notification that can reach all current and future waiters.

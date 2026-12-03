@@ -1,19 +1,21 @@
-# L5-09　只锁写入的 map
+# L5-09 A map that locks only writes
 
-审查自制 Map 的 Get、Put、Len。设计读者循环调用 Len、写者持续 Put 的测试。
+Review Get, Put, and Len in a custom Map. Write a test in which readers repeatedly call Len while a writer keeps calling Put.
 
-## 本地任务
+## Local task
 
-Registry 的零值可用。Put 和 Len 并发安全，Len 必须统计不同键。运行普通测试与 -race。
+The zero value of Registry must be ready for use. Put and Len must support concurrent calls, and Len must count distinct keys. Run the standard tests and the race detector.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/05-debugging-and-measurement.md#l5-09)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/05-debugging-and-measurement.md#l5-09)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 内建 len 读取的内部状态会被谁写入？
-2. 在写入期间令其他 goroutine 不断取长度。
-3. 对所有访问 map 的路径使用一致的同步。
+## Hints
+
+1. Who updates the map state that the built-in len reads?
+2. Have other goroutines repeatedly read the length while a write is in progress.
+3. Use a consistent synchronization scheme for every access to the map.

@@ -1,19 +1,21 @@
-# L2-05　读多写少的缓存
+# L2-05 A read-mostly cache
 
-给键值缓存实现并发 Get 和 Set，划定读锁、写锁各自保护的范围。
+Implement concurrent Get and Set for a key-value cache and define what the read and write locks protect.
 
-## 本地任务
+## Local task
 
-Cache 的零值可用，Set 替换字符串，Get 返回值和存在标志。为大量并发读者实现共享读锁。
+Cache is ready to use at its zero value. Set replaces a string. Get returns its value and a presence flag. Use shared read locking for large numbers of readers.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/02-shared-state.md#l2-05)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/02-shared-state.md#l2-05)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 读者之间会修改同一份数据吗？
-2. 并行访问已有键和新键，运行竞态检测。
-3. 把首次构建 map 也放入写操作的同步范围内。
+## Hints
+
+1. Do readers modify shared data?
+2. Access existing and new keys in parallel and run the race detector.
+3. Include initial map creation in the synchronized write operation.

@@ -8,13 +8,14 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 )
 
 type lessonLink struct{ key, label, name string }
 
 func lessonFiles(l camp.Lesson) [3]lessonLink {
-	return [3]lessonLink{{"o", "题面", l.BriefFile()}, {"e", "实现", l.AnswerFile()}, {"v", "测试", l.TestFile()}}
+	return [3]lessonLink{{"o", i18n.Text("lesson.file.brief"), l.BriefFile()}, {"e", i18n.Text("lesson.file.answer"), l.AnswerFile()}, {"v", i18n.Text("lesson.file.tests"), l.TestFile()}}
 }
 
 // Integrated terminals resolve path links from the shell's working directory.

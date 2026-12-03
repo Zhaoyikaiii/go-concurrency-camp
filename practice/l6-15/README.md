@@ -1,19 +1,21 @@
-# L6-15　多理发师、沙发与收银
+# L6-15 Multiple barbers, a sofa, and a cash register
 
-处理 Hilzer 理发店的三把理发椅、四个沙发位和单个收银环节。顾客经历站立、候座、理发和付款。
+Model Hilzer's barbershop with three barber chairs, four sofa seats, and a single checkout. Customers progress from standing to the sofa, a haircut, and payment.
 
-## 本地任务
+## Local task
 
-本地里程碑是 Hilzer 的准入和沙发调度。Enter(id) 限店内共 20 人，前四位入沙发，其他排站队。SeatNext 取沙发最早者并补位，Leave 释放店内名额。
+Implement admission and sofa scheduling for Hilzer's shop. Enter(id) caps the shop at 20 people, seats the first four on the sofa, and queues the rest standing. SeatNext takes the longest-waiting customer on the sofa and fills the vacancy. Leave frees a place in the shop.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/06-synchronization-puzzles.md#l6-15)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/06-synchronization-puzzles.md#l6-15)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 人从沙发转到理发椅时，店内人数变化了吗？
-2. 让第 21 人在前六人离开沙发后再次尝试。
-3. 分别维护店内配额与两层排队顺序。
+## Hints
+
+1. Does the total in the shop change when someone moves from the sofa to a barber chair?
+2. Have the 21st customer try again after the first six have left the sofa.
+3. Track total occupancy and the order of both queues separately.

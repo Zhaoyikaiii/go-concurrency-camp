@@ -1,19 +1,21 @@
-# L3-25　流经过时旁路记录
+# L3-25 Log values as they pass through
 
-写一个对外保持原元素类型的 Print 阶段，逐项记录并转发。再写只消费到结束的 Drain 作为终点。
+Write a Print stage that logs and forwards each element, retaining its original type. Add a terminal Drain that only consumes to the end.
 
-## 本地任务
+## Local task
 
-Tap 记录每个经过的值再向下游转发并关闭输出。Drain 忽略内容直到自然结束或 context 取消。
+Tap logs each value before forwarding it downstream and closes its output. Drain ignores values until normal completion or context cancellation.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-25)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-25)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 输入结束与输入暂时没值如何区分？
-2. 先跑一个空流，再让一个永不关闭的流被取消。
-3. 终点也需要检查接收的 ok 状态。
+## Hints
+
+1. How can you distinguish end of input from a temporary lack of data?
+2. Run an empty stream, then cancel a stream that never closes.
+3. The terminal stage also needs to check the receive's ok flag.

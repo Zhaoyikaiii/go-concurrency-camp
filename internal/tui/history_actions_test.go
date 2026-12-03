@@ -65,13 +65,13 @@ func TestHistoryRestoresClickedVersionFromSecondPage(t *testing.T) {
 	id := m.versions.rows[3].ID
 	press(m, "r")
 	got, err := os.ReadFile(path)
-	if err != nil || string(got) != "answer 1" || !strings.Contains(m.message, fmt.Sprintf("从 #%d 恢复", id)) {
+	if err != nil || string(got) != "answer 1" || !strings.Contains(m.message, fmt.Sprintf("Restored #%d", id)) {
 		t.Fatalf("restored %q: %v (%s)", got, err, m.message)
 	}
 	count := len(m.versions.rows)
 	press(m, "r")
 	rows, err := camp.Revisions(m.ctx, m.catalog.Root, m.lesson.ID)
-	if err != nil || len(rows) != count || !strings.Contains(m.message, "相同") {
+	if err != nil || len(rows) != count || !strings.Contains(m.message, "already matches") {
 		t.Fatal("same source should report no change", m.message, err)
 	}
 	editor := &historyEditor{FileOpener: m.ide.Editor}
@@ -107,7 +107,7 @@ func TestHistoryDeletesPreviewedVersionAndKeepsWorkingAnswer(t *testing.T) {
 	}
 	press(m, "d")
 	press(m, "d")
-	if len(m.versions.rows) != 0 || !strings.Contains(m.View(), "还没有答题记录") {
+	if len(m.versions.rows) != 0 || !strings.Contains(m.View(), "No revisions yet") {
 		t.Fatal("invalid empty history", m.View())
 	}
 	if got, err := os.ReadFile(path); err != nil || string(got) != "answer 2" {
@@ -128,7 +128,7 @@ func TestInitialAnswerShortcut(t *testing.T) {
 				press(m, "d")
 				press(m, "d")
 			}
-			if !strings.Contains(m.View(), "i 恢复初始") {
+			if !strings.Contains(m.View(), "i Reset to starter") {
 				t.Fatal("missing shortcut", m.View())
 			}
 			starter, err := os.ReadFile(filepath.Join(m.lesson.Dir, m.lesson.AnswerFile()))
@@ -138,14 +138,14 @@ func TestInitialAnswerShortcut(t *testing.T) {
 			writeFile(t, path, "edited draft")
 			press(m, "i")
 			got, err := os.ReadFile(path)
-			if err != nil || !bytes.Equal(got, starter) || !strings.Contains(m.message, "已恢复初始答案") {
+			if err != nil || !bytes.Equal(got, starter) || !strings.Contains(m.message, "Restored the starter answer") {
 				t.Fatalf("initial answer after i: %q, %v (%s)", got, err, m.message)
 			}
 			if (view == "lesson") != (m.versions == nil) || m.reader != nil {
 				t.Fatal("unexpected view after reset", m.View())
 			}
 			press(m, "i")
-			if !strings.Contains(m.message, "已是初始答案") {
+			if !strings.Contains(m.message, "already matches the starter") {
 				t.Fatal("repeated reset feedback", m.message)
 			}
 			rows, err := camp.Revisions(m.ctx, m.catalog.Root, m.lesson.ID)
@@ -198,7 +198,7 @@ func TestUppercaseHistoryShortcutsStillWork(t *testing.T) {
 		t.Fatal("D did not delete the selected record")
 	}
 	press(m, "I")
-	if !strings.Contains(m.message, "已恢复初始答案") {
+	if !strings.Contains(m.message, "Restored the starter answer") {
 		t.Fatal("I did not restore the initial answer", m.message)
 	}
 }

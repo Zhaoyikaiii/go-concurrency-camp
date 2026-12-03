@@ -1,19 +1,21 @@
-# L3-26　生成平方数，遇到阈值停下
+# L3-26 Generate squares up to a threshold
 
-实现平方数生成器和按照谓词截断的 TakeUntil，把记录、消费与停止信号接成一条流水线。
+Implement a squares generator and a predicate-based TakeUntil. Connect logging, consumption and the stop signal into one pipeline.
 
-## 本地任务
+## Local task
 
-Squares 返回从 1 起、值不超过 limit 的正整数平方序列；下游停读时可用 context 取消。
+Squares returns the sequence of positive squares starting at 1 and no greater than limit. A downstream reader that stops early can cancel via context.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-26)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-26)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 边界上的平方数属于保留还是舍弃的一边？
-2. 用上限 8 和 9 比较。
-3. 把停止信号传到可能仍然产生平方数的最上游。
+## Hints
+
+1. Do you keep or discard a square exactly at the threshold?
+2. Compare limits of 8 and 9.
+3. Propagate the stop signal all the way to the upstream square generator.

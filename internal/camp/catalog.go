@@ -3,6 +3,8 @@ package camp
 import (
 	"fmt"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 type Lesson struct {
@@ -11,10 +13,20 @@ type Lesson struct {
 	Kind                           string
 	Tier                           int
 	provider                       ExerciseProvider
+	brief                          string
 }
 type Catalog struct {
-	Root    string
-	Lessons []Lesson
+	Root     string
+	Lessons  []Lesson
+	registry Registry
+}
+
+// Reload rediscovers the same packs in the active language.
+func (c Catalog) Reload() (Catalog, error) {
+	if c.registry.providers == nil {
+		return Load(c.Root)
+	}
+	return c.registry.Load(c.Root)
 }
 
 func (c Catalog) Find(id string) (Lesson, error) {
@@ -24,7 +36,7 @@ func (c Catalog) Find(id string) (Lesson, error) {
 			return l, nil
 		}
 	}
-	return Lesson{}, fmt.Errorf("未知题号 %q，示例 L1-02", id)
+	return Lesson{}, fmt.Errorf(i18n.Text("catalog.lesson.unknown"), id)
 }
 
 func (c Catalog) Filter(query string) []Lesson {

@@ -1,19 +1,21 @@
-# L3-20　将同一条流复制两份
+# L3-20 Duplicate a stream
 
-实现 tee，使每个输入分别出现在两个输出中。支持读者速度不同以及 context 取消。
+Implement tee so every input appears on both outputs. Support different reader speeds and context cancellation.
 
-## 本地任务
+## Local task
 
-Tee 输出两个只读流。正常运行时两路都收到每项，等待任一读写时，取消必须能让两路关闭。
+Tee produces two receive-only streams. Normally both receive each item. Cancellation during any read or write must allow both outputs to close.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-20)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-20)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 同一项已经交付给哪一路？
-2. 只启动一个读者，然后取消。
-3. 在向第二个读者等待时也要保留退出路径。
+## Hints
+
+1. Which outputs have already received the current item?
+2. Start only one reader and then cancel.
+3. Keep an exit path while waiting for the second reader too.

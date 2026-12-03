@@ -2,10 +2,13 @@ package ide
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"path/filepath"
 	"strings"
+
+	"concurrency.camp/internal/i18n"
 )
 
 type vscodeAgent struct{ localEditor }
@@ -29,7 +32,7 @@ func (v vscodeAgent) OpenDraft(ctx context.Context, d Draft) error {
 		flag = "--openExternal"
 	}
 	if err := cli.command(ctx, flag, v.draftURL(d)).Run(); err != nil {
-		return fmt.Errorf("打开 VS Code Agents 草稿失败，可用 c 复制提示词：%w", err)
+		return fmt.Errorf(i18n.Text("ide.vscode.openFailed"), err)
 	}
 	return nil
 }
@@ -45,12 +48,12 @@ func (v vscodeAgent) draftURL(d Draft) string {
 func (cli vscodeCLI) checkAgentsVersion(ctx context.Context) error {
 	version, err := cli.command(ctx, "--version").Output()
 	if err != nil {
-		return fmt.Errorf("无法读取 VS Code 版本，可用 c 复制提示词：%w", err)
+		return fmt.Errorf(i18n.Text("ide.vscode.readVersion"), err)
 	}
 	var major, minor int
 	n, _ := fmt.Sscanf(strings.TrimSpace(string(version)), "%d.%d.", &major, &minor)
 	if n != 2 || major < 1 || major == 1 && minor < 140 {
-		return fmt.Errorf("VS Code 1.140 及以上支持导师草稿，可用 c 复制提示词到聊天中")
+		return errors.New(i18n.Text("ide.vscode.update"))
 	}
 	return nil
 }

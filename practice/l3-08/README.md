@@ -1,19 +1,21 @@
-# L3-08　把 n 个变换级串起来
+# L3-08 Chain n transformation stages
 
-编写 inc，使每一级读取输入流并对每个值加一。由调用方决定串几级。
+Implement inc so each stage reads an input stream and adds one to every value. The caller chooses the number of stages.
 
-## 本地任务
+## Local task
 
-Chain 将同一输入串过 n 个异步加一级，n=0 时为原流，最终输出关闭。
+Chain passes one input through n asynchronous increment stages. With n=0 it is the original stream. The final output closes.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-08)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-08)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 下一层应该读取哪个通道？
-2. 从零级到一级到两级，观察每一层的首值。
-3. 构建新阶段后把它的输出当作后续输入。
+## Hints
+
+1. Which channel should the next stage read?
+2. Try zero, one and two stages and observe the first value at each stage.
+3. Use the output of each new stage as the next stage's input.

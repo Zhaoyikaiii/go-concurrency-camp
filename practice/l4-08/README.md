@@ -1,19 +1,21 @@
-# L4-08　让现成函数超时返回
+# L4-08 Time out a function call
 
-把一个不接受 context 的函数包成限时调用。说明调用方先返回时，底层工作如何结束。
+Wrap a function that takes no context in a call with a timeout. Explain how the underlying work ends if the caller returns first.
 
-## 本地任务
+## Local task
 
-WithTimeout 包装不接受 context 的函数。超时返回 context.DeadlineExceeded，之后底层函数若结束，结果交接不得泄漏 goroutine。
+WithTimeout wraps a function that takes no context. Return context.DeadlineExceeded on timeout. If the function later finishes, handing off its result must not leak a goroutine.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/04-cancellation-and-limits.md#l4-08)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/04-cancellation-and-limits.md#l4-08)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 调用方先离开时，谁还会接收结果？
-2. 让底层在调用方返回后才完成。
-3. 为晚到的结果设计不依赖调用方继续接收的出口。
+## Hints
+
+1. Who receives the result if the caller has left?
+2. Let the wrapped function finish only after the caller returns.
+3. Give a late result a way out that does not require the caller to keep receiving.

@@ -1,19 +1,21 @@
-# L3-15　四路排序后归并
+# L3-15 Sort four partitions and merge
 
-将一组整数分成四份，由不同 goroutine 分别排序，最终归并成一个有序结果。
+Divide integers into four partitions, sort each in a separate goroutine and merge into one sorted result.
 
-## 本地任务
+## Local task
 
-SortFour 用四份工作排序并归并整数，返回独立有序切片，妥善处理长度小于四的输入。
+SortFour sorts four partitions and merges them into an independent sorted slice. Handle inputs with fewer than four elements.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/03-pipelines-and-workers.md#l3-15)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/03-pipelines-and-workers.md#l3-15)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 余数应该分到哪里？
-2. 先对长度 1、3、5 画分段边界。
-3. 并行排序完成的先后不能影响归并的依据。
+## Hints
+
+1. Where will you assign the remainder?
+2. Draw the partition boundaries for lengths 1, 3 and 5.
+3. Completion order of the parallel sorts must not affect comparisons during the merge.

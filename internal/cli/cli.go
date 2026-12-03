@@ -9,23 +9,18 @@ import (
 	"strings"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/tui"
 )
 
-const help = `Go 并发训练营
-  go run .                        打开题单
-  go run . tui L3-11              打开一题
-  go run . list [关键词]          查题
-  go run . show L3-11             查看题面和答题工作文件
-  go run . save L3-11             保存当前答案到 SQLite
-  go run . history L3-11 [记录号] 列出历史或查看源码、日志
-  go run . restore L3-11 记录号   备份当前答案并恢复指定版本
-  go run . test L3-11 [--race]    验收当前答案
-  go run . hint L3-11 [1-3]       查看分步提示
-  go run . ask L3-11 [问题]       向配置的 API 导师提问`
+func help() string { return i18n.Text("cli.help") }
 
-var errUsage = errors.New(help)
-var errRed = errors.New("验收未通过")
+type usageError struct{}
+
+func (usageError) Error() string { return help() }
+
+var errUsage = usageError{}
+var errRed = errors.New("tests failed")
 
 type session struct {
 	ctx  context.Context
@@ -39,10 +34,6 @@ var commands = map[string]func(session, camp.Lesson, []string) error{
 }
 
 func Main(ctx context.Context, exercises camp.Registry, args []string, in io.Reader, out, errOut io.Writer) int {
-	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
-		fmt.Fprintln(out, help)
-		return 0
-	}
 	err := dispatch(ctx, exercises, args, in, out)
 	if err == nil {
 		return 0
@@ -62,8 +53,36 @@ func dispatch(ctx context.Context, exercises camp.Registry, args []string, in io
 		return err
 	}
 	root, err := exercises.FindRoot(cwd)
+	wantsHelp := len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h")
 	if err != nil {
+		if wantsHelp {
+			fmt.Fprintln(out, help())
+			return nil
+		}
 		return err
+	}
+	localeErr := i18n.Load(root)
+	// A valid new choice can repair a malformed saved preference.
+	if len(args) == 3 && args[0] == "config" && args[1] == "language" {
+		if err := i18n.Set(root, args[2]); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, i18n.Current())
+		return nil
+	}
+	if localeErr != nil {
+		return localeErr
+	}
+	if wantsHelp {
+		fmt.Fprintln(out, help())
+		return nil
+	}
+	if len(args) > 0 && args[0] == "config" {
+		if len(args) != 2 || args[1] != "language" {
+			return errUsage
+		}
+		fmt.Fprintln(out, i18n.Current())
+		return nil
 	}
 	c, err := exercises.Load(root)
 	if err != nil {

@@ -1,19 +1,21 @@
-# L7-16　合并短时间内不同键的请求
+# L7-16 Batch requests for different keys over a short window
 
-实现请求合并器，将短窗口内的多个键一起交给批量后端，并把各键对应的结果还给原调用者。
+Build a request batcher that sends keys arriving during a short window to a batch backend and returns each key's result to its original callers.
 
-## 本地任务
+## Local task
 
-Batcher 收到首个请求后启动 window 长的窗口，同一窗口内去重键并调用一次后端，按键向所有等待者回送结果。Get 同步等候，Stop 在已完成的窗口后停止服务。
+Batcher starts a window of length window on the first request. Deduplicate keys within each window, call the backend once, and send each result to all waiters for its key. Get waits synchronously. Stop ends service after the current window has completed.
 
-## 练习文件
+## Exercise files
 
-[编辑实现](exercise.go) · [阅读测试](exercise_test.go) · [原题与扩展验收](../../exercises/07-projects-and-labs.md#l7-16)
+[Simplified Chinese](README.zh-CN.md)
 
-在本目录执行 `go test -count=1 .`，绿灯后执行 `go test -race -count=3 .`。
+[Edit the implementation](exercise.go) · [Read the tests](exercise_test.go) · [Original exercise and extended criteria](../../exercises/07-projects-and-labs.md#l7-16)
 
-## 分步提示
+In this directory, run `go test -count=1 .`. Once the tests pass, run `go test -race -count=3 .`.
 
-1. 把“某个键的所有等待者”和“本批的键”记在一起。
-2. 从第一个请求起算一次窗口，孤立请求也要能触发提交。
-3. 批次移交后为下一批建立新映射，按键广播后端结果。
+## Hints
+
+1. Keep the keys of this batch together with all waiters for each key.
+2. Measure one window from the first request so that a lone request also triggers a batch.
+3. After handing off a batch, create a new map for the next one. Broadcast backend results by key.

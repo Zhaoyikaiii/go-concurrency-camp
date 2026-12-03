@@ -70,11 +70,11 @@ func TestGuideSendsVerifiedReferencesAndTheSelectedHint(t *testing.T) {
 		if err := json.Unmarshal([]byte(messages[1].Content), &payload); err != nil {
 			t.Fatal(err)
 		}
-		if payload["提示级别"] != float64(len(l.Hints)) || payload["当前本地提示"] != tc.selected || payload["实现"] != "// fixture answer" {
+		if !strings.Contains(messages[0].Content, "Reply in English") || payload["hint_level"] != float64(len(l.Hints)) || payload["current_hint"] != tc.selected || payload["implementation"] != "// fixture answer" {
 			t.Fatal("unexpected lesson data", payload)
 		}
 	}
-	for _, reference := range []struct{ name, key string }{{l.BriefFile(), "任务"}, {l.TestFile(), "测试"}} {
+	for _, reference := range []struct{ name, key string }{{l.BriefFile(), "task"}, {l.TestFile(), "tests"}} {
 		path := filepath.Join(l.Dir, reference.name)
 		data, err := os.ReadFile(path)
 		if err != nil || payload[reference.key] != string(data) {
