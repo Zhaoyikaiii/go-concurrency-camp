@@ -1,7 +1,6 @@
 package camp
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -109,47 +108,4 @@ func SaveAnswer(ctx context.Context, root string, l Lesson) (Revision, error) {
 		return Revision{}, err
 	}
 	return history.Append(ctx, root, l.ID, "save", source, nil)
-}
-
-func RestoreAnswer(ctx context.Context, root string, l Lesson, id int) (Revision, error) {
-	target, err := GetRevision(ctx, root, l.ID, id)
-	if err != nil {
-		return Revision{}, err
-	}
-	if target.Source == nil {
-		return Revision{}, fmt.Errorf("记录 #%d 没有可恢复的答案源码", id)
-	}
-	path := AnswerPath(root, l)
-	lock, err := lockAnswer(ctx, path)
-	if err != nil {
-		return Revision{}, err
-	}
-	defer lock.Unlock()
-	if err = materializeAnswer(ctx, root, l, path); err != nil {
-		return Revision{}, err
-	}
-	return restoreRevision(ctx, root, l, path, target.Source)
-}
-
-// Keep the working copy recoverable even if saving the restore event fails.
-// The caller holds the lesson lock for both the file and database changes.
-func restoreRevision(ctx context.Context, root string, l Lesson, path string, source []byte) (Revision, error) {
-	current, err := os.ReadFile(path)
-	if err != nil {
-		return Revision{}, err
-	}
-	if bytes.Equal(current, source) {
-		return history.Append(ctx, root, l.ID, "restore", source, nil)
-	}
-	if _, err = history.Append(ctx, root, l.ID, "before-restore", current, nil); err != nil {
-		return Revision{}, err
-	}
-	if err = writeAnswerFile(path, source); err != nil {
-		return Revision{}, err
-	}
-	restored, err := history.Append(ctx, root, l.ID, "restore", source, nil)
-	if err != nil {
-		return Revision{}, errors.Join(err, writeAnswerFile(path, current))
-	}
-	return restored, err
 }

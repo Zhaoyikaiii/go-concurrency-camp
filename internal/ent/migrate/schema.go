@@ -8,6 +8,25 @@ import (
 )
 
 var (
+	// LegacyDeletionsColumns holds the columns for the "legacy_deletions" table.
+	LegacyDeletionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "lesson_id", Type: field.TypeString},
+		{Name: "race", Type: field.TypeBool},
+	}
+	// LegacyDeletionsTable holds the schema information for the "legacy_deletions" table.
+	LegacyDeletionsTable = &schema.Table{
+		Name:       "legacy_deletions",
+		Columns:    LegacyDeletionsColumns,
+		PrimaryKey: []*schema.Column{LegacyDeletionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "legacydeletion_lesson_id_race",
+				Unique:  true,
+				Columns: []*schema.Column{LegacyDeletionsColumns[1], LegacyDeletionsColumns[2]},
+			},
+		},
+	}
 	// RevisionsColumns holds the columns for the "revisions" table.
 	RevisionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -40,6 +59,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		LegacyDeletionsTable,
 		RevisionsTable,
 	}
 )

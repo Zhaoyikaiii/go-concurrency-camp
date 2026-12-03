@@ -9,6 +9,18 @@ import (
 	"concurrency.camp/internal/ent"
 )
 
+// The LegacyDeletionFunc type is an adapter to allow the use of ordinary
+// function as LegacyDeletion mutator.
+type LegacyDeletionFunc func(context.Context, *ent.LegacyDeletionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LegacyDeletionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LegacyDeletionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LegacyDeletionMutation", m)
+}
+
 // The RevisionFunc type is an adapter to allow the use of ordinary
 // function as Revision mutator.
 type RevisionFunc func(context.Context, *ent.RevisionMutation) (ent.Value, error)

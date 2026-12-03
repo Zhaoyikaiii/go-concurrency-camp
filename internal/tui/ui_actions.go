@@ -52,6 +52,9 @@ func (m *ui) afterEditor(done editDone) tea.Cmd {
 	if done.id == m.lesson.ID {
 		m.refresh()
 		m.message = "编辑器保存后，按 s 记录答案或 t 验题"
+		if m.versions != nil {
+			m.message = "若 IDE 仍显示旧内容，请从磁盘重新加载工作文件"
+		}
 		if done.err != nil {
 			m.message = done.err.Error()
 		}

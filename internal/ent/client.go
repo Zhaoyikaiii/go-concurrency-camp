@@ -11,6 +11,7 @@ import (
 
 	"concurrency.camp/internal/ent/migrate"
 
+	"concurrency.camp/internal/ent/legacydeletion"
 	"concurrency.camp/internal/ent/revision"
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
@@ -22,6 +23,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// LegacyDeletion is the client for interacting with the LegacyDeletion builders.
+	LegacyDeletion *LegacyDeletionClient
 	// Revision is the client for interacting with the Revision builders.
 	Revision *RevisionClient
 }
@@ -35,6 +38,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.LegacyDeletion = NewLegacyDeletionClient(c.config)
 	c.Revision = NewRevisionClient(c.config)
 }
 
@@ -126,9 +130,10 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:      ctx,
-		config:   cfg,
-		Revision: NewRevisionClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		LegacyDeletion: NewLegacyDeletionClient(cfg),
+		Revision:       NewRevisionClient(cfg),
 	}, nil
 }
 
@@ -146,16 +151,17 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:      ctx,
-		config:   cfg,
-		Revision: NewRevisionClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		LegacyDeletion: NewLegacyDeletionClient(cfg),
+		Revision:       NewRevisionClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Revision.
+//		LegacyDeletion.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -177,22 +183,159 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.LegacyDeletion.Use(hooks...)
 	c.Revision.Use(hooks...)
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.LegacyDeletion.Intercept(interceptors...)
 	c.Revision.Intercept(interceptors...)
 }
 
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *LegacyDeletionMutation:
+		return c.LegacyDeletion.mutate(ctx, m)
 	case *RevisionMutation:
 		return c.Revision.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// LegacyDeletionClient is a client for the LegacyDeletion schema.
+type LegacyDeletionClient struct {
+	config
+}
+
+// NewLegacyDeletionClient returns a client for the LegacyDeletion from the given config.
+func NewLegacyDeletionClient(c config) *LegacyDeletionClient {
+	return &LegacyDeletionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `legacydeletion.Hooks(f(g(h())))`.
+func (c *LegacyDeletionClient) Use(hooks ...Hook) {
+	c.hooks.LegacyDeletion = append(c.hooks.LegacyDeletion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `legacydeletion.Intercept(f(g(h())))`.
+func (c *LegacyDeletionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LegacyDeletion = append(c.inters.LegacyDeletion, interceptors...)
+}
+
+// Create returns a builder for creating a LegacyDeletion entity.
+func (c *LegacyDeletionClient) Create() *LegacyDeletionCreate {
+	mutation := newLegacyDeletionMutation(c.config, OpCreate)
+	return &LegacyDeletionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LegacyDeletion entities.
+func (c *LegacyDeletionClient) CreateBulk(builders ...*LegacyDeletionCreate) *LegacyDeletionCreateBulk {
+	return &LegacyDeletionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LegacyDeletionClient) MapCreateBulk(slice any, setFunc func(*LegacyDeletionCreate, int)) *LegacyDeletionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LegacyDeletionCreateBulk{err: fmt.Errorf("calling to LegacyDeletionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LegacyDeletionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LegacyDeletionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LegacyDeletion.
+func (c *LegacyDeletionClient) Update() *LegacyDeletionUpdate {
+	mutation := newLegacyDeletionMutation(c.config, OpUpdate)
+	return &LegacyDeletionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LegacyDeletionClient) UpdateOne(_m *LegacyDeletion) *LegacyDeletionUpdateOne {
+	mutation := newLegacyDeletionMutation(c.config, OpUpdateOne, withLegacyDeletion(_m))
+	return &LegacyDeletionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LegacyDeletionClient) UpdateOneID(id int) *LegacyDeletionUpdateOne {
+	mutation := newLegacyDeletionMutation(c.config, OpUpdateOne, withLegacyDeletionID(id))
+	return &LegacyDeletionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LegacyDeletion.
+func (c *LegacyDeletionClient) Delete() *LegacyDeletionDelete {
+	mutation := newLegacyDeletionMutation(c.config, OpDelete)
+	return &LegacyDeletionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LegacyDeletionClient) DeleteOne(_m *LegacyDeletion) *LegacyDeletionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LegacyDeletionClient) DeleteOneID(id int) *LegacyDeletionDeleteOne {
+	builder := c.Delete().Where(legacydeletion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LegacyDeletionDeleteOne{builder}
+}
+
+// Query returns a query builder for LegacyDeletion.
+func (c *LegacyDeletionClient) Query() *LegacyDeletionQuery {
+	return &LegacyDeletionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLegacyDeletion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LegacyDeletion entity by its id.
+func (c *LegacyDeletionClient) Get(ctx context.Context, id int) (*LegacyDeletion, error) {
+	return c.Query().Where(legacydeletion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LegacyDeletionClient) GetX(ctx context.Context, id int) *LegacyDeletion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LegacyDeletionClient) Hooks() []Hook {
+	return c.hooks.LegacyDeletion
+}
+
+// Interceptors returns the client interceptors.
+func (c *LegacyDeletionClient) Interceptors() []Interceptor {
+	return c.inters.LegacyDeletion
+}
+
+func (c *LegacyDeletionClient) mutate(ctx context.Context, m *LegacyDeletionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LegacyDeletionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LegacyDeletionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LegacyDeletionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LegacyDeletionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LegacyDeletion mutation op: %q", m.Op())
 	}
 }
 
@@ -332,9 +475,9 @@ func (c *RevisionClient) mutate(ctx context.Context, m *RevisionMutation) (Value
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Revision []ent.Hook
+		LegacyDeletion, Revision []ent.Hook
 	}
 	inters struct {
-		Revision []ent.Interceptor
+		LegacyDeletion, Revision []ent.Interceptor
 	}
 )

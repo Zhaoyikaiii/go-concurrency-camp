@@ -10,12 +10,13 @@ import (
 )
 
 func ReadResult(root string, l Lesson, race bool) Result {
-	r, found, err := history.LatestResult(context.Background(), root, l.ID, race)
+	ctx := context.Background()
+	r, found, err := history.LatestResult(ctx, root, l.ID, race)
+	if err == nil && !found {
+		r, err = visibleLegacyResult(ctx, root, l, race)
+	}
 	if err != nil {
 		return Result{State: "blocked", Output: err.Error()}
-	}
-	if !found {
-		r = legacyResult(root, l, race)
 	}
 	return checkCurrentResult(root, l, r)
 }
@@ -65,7 +66,10 @@ func ReadResultsForCatalog(ctx context.Context, c Catalog) (map[string][2]Result
 		pair := results[l.ID]
 		for i := range pair {
 			if pair[i].At.IsZero() {
-				pair[i] = legacyResult(c.Root, l, i == 1)
+				pair[i], err = visibleLegacyResult(ctx, c.Root, l, i == 1)
+				if err != nil {
+					return nil, err
+				}
 			}
 			pair[i] = checkCurrentResult(c.Root, l, pair[i])
 		}

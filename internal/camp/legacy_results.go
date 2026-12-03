@@ -60,6 +60,18 @@ func legacyResult(root string, l Lesson, race bool) Result {
 	return r
 }
 
+func visibleLegacyResult(ctx context.Context, root string, l Lesson, race bool) (Result, error) {
+	r := legacyResult(root, l, race)
+	if r.At.IsZero() || r.Race != race {
+		return Result{State: "new"}, nil
+	}
+	deleted, err := history.LegacyDeleted(ctx, root, l.ID, race)
+	if deleted || err != nil {
+		return Result{State: "new"}, err
+	}
+	return r, nil
+}
+
 // Old progress files stored a digest, not an answer. Retain their logs even
 // when neither the original lesson nor its draft still matches that digest.
 func importLegacyResults(ctx context.Context, root, lessonID string) error {

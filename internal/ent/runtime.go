@@ -5,6 +5,7 @@ package ent
 import (
 	"time"
 
+	"concurrency.camp/internal/ent/legacydeletion"
 	"concurrency.camp/internal/ent/revision"
 	"concurrency.camp/internal/ent/schema"
 )
@@ -13,6 +14,12 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	legacydeletionFields := schema.LegacyDeletion{}.Fields()
+	_ = legacydeletionFields
+	// legacydeletionDescLessonID is the schema descriptor for lesson_id field.
+	legacydeletionDescLessonID := legacydeletionFields[0].Descriptor()
+	// legacydeletion.LessonIDValidator is a validator for the "lesson_id" field. It is called by the builders before save.
+	legacydeletion.LessonIDValidator = legacydeletionDescLessonID.Validators[0].(func(string) error)
 	revisionFields := schema.Revision{}.Fields()
 	_ = revisionFields
 	// revisionDescLessonID is the schema descriptor for lesson_id field.

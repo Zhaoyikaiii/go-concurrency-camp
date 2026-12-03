@@ -62,6 +62,10 @@ func ImportLegacy(ctx context.Context, root, lessonID string, source []byte, res
 		return err
 	}
 	defer tx.Rollback()
+	deleted, err := legacyDeleted(ctx, tx.LegacyDeletion, lessonID, result.Race)
+	if err != nil || deleted {
+		return err
+	}
 	exists, err := tx.Revision.Query().Where(revision.LessonIDEQ(lessonID),
 		revision.KindEQ("legacy"), revision.RaceEQ(result.Race)).Exist(ctx)
 	if err != nil || exists {

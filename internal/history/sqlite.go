@@ -50,13 +50,14 @@ func openRevisions(ctx context.Context, root string, create bool) (*ent.Client, 
 }
 
 func migrateRevisions(ctx context.Context, path string, db *sql.DB, client *ent.Client) error {
+	const schemaVersion = 2
 	var version int
 	readVersion := func() error { return db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version) }
 	if err := readVersion(); err != nil {
 		return err
 	}
-	if version == 0 {
-		// Serialize first-use migration when two CLI or TUI processes start together.
+	if version < schemaVersion {
+		// Serialize migrations when two CLI or TUI processes start together.
 		lock := flock.New(path + ".migrate.lock")
 		defer lock.Close()
 		if _, err := lock.TryLockContext(ctx, 25*time.Millisecond); err != nil {
@@ -65,15 +66,15 @@ func migrateRevisions(ctx context.Context, path string, db *sql.DB, client *ent.
 		if err := readVersion(); err != nil {
 			return err
 		}
-		if version == 0 {
+		if version < schemaVersion {
 			if err := client.Schema.Create(ctx); err != nil {
 				return err
 			}
-			_, err := db.ExecContext(ctx, "PRAGMA user_version = 1")
+			_, err := db.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion))
 			return err
 		}
 	}
-	if version != 1 {
+	if version != schemaVersion {
 		return fmt.Errorf("不支持的答题库版本 %d，请升级程序", version)
 	}
 	return nil

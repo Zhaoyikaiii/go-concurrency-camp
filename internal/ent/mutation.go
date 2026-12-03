@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"concurrency.camp/internal/ent/legacydeletion"
 	"concurrency.camp/internal/ent/predicate"
 	"concurrency.camp/internal/ent/revision"
 	"entgo.io/ent"
@@ -24,8 +25,389 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeRevision = "Revision"
+	TypeLegacyDeletion = "LegacyDeletion"
+	TypeRevision       = "Revision"
 )
+
+// LegacyDeletionMutation represents an operation that mutates the LegacyDeletion nodes in the graph.
+type LegacyDeletionMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	lesson_id     *string
+	race          *bool
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*LegacyDeletion, error)
+	predicates    []predicate.LegacyDeletion
+}
+
+var _ ent.Mutation = (*LegacyDeletionMutation)(nil)
+
+// legacydeletionOption allows management of the mutation configuration using functional options.
+type legacydeletionOption func(*LegacyDeletionMutation)
+
+// newLegacyDeletionMutation creates new mutation for the LegacyDeletion entity.
+func newLegacyDeletionMutation(c config, op Op, opts ...legacydeletionOption) *LegacyDeletionMutation {
+	m := &LegacyDeletionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeLegacyDeletion,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withLegacyDeletionID sets the ID field of the mutation.
+func withLegacyDeletionID(id int) legacydeletionOption {
+	return func(m *LegacyDeletionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *LegacyDeletion
+		)
+		m.oldValue = func(ctx context.Context) (*LegacyDeletion, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().LegacyDeletion.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withLegacyDeletion sets the old LegacyDeletion of the mutation.
+func withLegacyDeletion(node *LegacyDeletion) legacydeletionOption {
+	return func(m *LegacyDeletionMutation) {
+		m.oldValue = func(context.Context) (*LegacyDeletion, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m LegacyDeletionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m LegacyDeletionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *LegacyDeletionMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *LegacyDeletionMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().LegacyDeletion.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetLessonID sets the "lesson_id" field.
+func (m *LegacyDeletionMutation) SetLessonID(s string) {
+	m.lesson_id = &s
+}
+
+// LessonID returns the value of the "lesson_id" field in the mutation.
+func (m *LegacyDeletionMutation) LessonID() (r string, exists bool) {
+	v := m.lesson_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLessonID returns the old "lesson_id" field's value of the LegacyDeletion entity.
+// If the LegacyDeletion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LegacyDeletionMutation) OldLessonID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLessonID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLessonID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLessonID: %w", err)
+	}
+	return oldValue.LessonID, nil
+}
+
+// ResetLessonID resets all changes to the "lesson_id" field.
+func (m *LegacyDeletionMutation) ResetLessonID() {
+	m.lesson_id = nil
+}
+
+// SetRace sets the "race" field.
+func (m *LegacyDeletionMutation) SetRace(b bool) {
+	m.race = &b
+}
+
+// Race returns the value of the "race" field in the mutation.
+func (m *LegacyDeletionMutation) Race() (r bool, exists bool) {
+	v := m.race
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRace returns the old "race" field's value of the LegacyDeletion entity.
+// If the LegacyDeletion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LegacyDeletionMutation) OldRace(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRace is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRace requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRace: %w", err)
+	}
+	return oldValue.Race, nil
+}
+
+// ResetRace resets all changes to the "race" field.
+func (m *LegacyDeletionMutation) ResetRace() {
+	m.race = nil
+}
+
+// Where appends a list predicates to the LegacyDeletionMutation builder.
+func (m *LegacyDeletionMutation) Where(ps ...predicate.LegacyDeletion) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the LegacyDeletionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *LegacyDeletionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.LegacyDeletion, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *LegacyDeletionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *LegacyDeletionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (LegacyDeletion).
+func (m *LegacyDeletionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *LegacyDeletionMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m.lesson_id != nil {
+		fields = append(fields, legacydeletion.FieldLessonID)
+	}
+	if m.race != nil {
+		fields = append(fields, legacydeletion.FieldRace)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *LegacyDeletionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case legacydeletion.FieldLessonID:
+		return m.LessonID()
+	case legacydeletion.FieldRace:
+		return m.Race()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *LegacyDeletionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case legacydeletion.FieldLessonID:
+		return m.OldLessonID(ctx)
+	case legacydeletion.FieldRace:
+		return m.OldRace(ctx)
+	}
+	return nil, fmt.Errorf("unknown LegacyDeletion field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LegacyDeletionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case legacydeletion.FieldLessonID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLessonID(v)
+		return nil
+	case legacydeletion.FieldRace:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRace(v)
+		return nil
+	}
+	return fmt.Errorf("unknown LegacyDeletion field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *LegacyDeletionMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *LegacyDeletionMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LegacyDeletionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown LegacyDeletion numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *LegacyDeletionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *LegacyDeletionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *LegacyDeletionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown LegacyDeletion nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *LegacyDeletionMutation) ResetField(name string) error {
+	switch name {
+	case legacydeletion.FieldLessonID:
+		m.ResetLessonID()
+		return nil
+	case legacydeletion.FieldRace:
+		m.ResetRace()
+		return nil
+	}
+	return fmt.Errorf("unknown LegacyDeletion field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *LegacyDeletionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *LegacyDeletionMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *LegacyDeletionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *LegacyDeletionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *LegacyDeletionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *LegacyDeletionMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *LegacyDeletionMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown LegacyDeletion unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *LegacyDeletionMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown LegacyDeletion edge %s", name)
+}
 
 // RevisionMutation represents an operation that mutates the Revision nodes in the graph.
 type RevisionMutation struct {

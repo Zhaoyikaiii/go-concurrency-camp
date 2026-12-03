@@ -34,8 +34,7 @@ func (m *ui) key(k tea.KeyMsg) tea.Cmd {
 		return m.listKey(key)
 	}
 	if m.versions != nil || m.reader != nil {
-		m.panelKey(key)
-		return nil
+		return m.panelKey(key)
 	}
 	return m.lessonKey(key)
 }
@@ -193,9 +192,13 @@ func (m *ui) mouse(v tea.MouseMsg) tea.Cmd {
 	if m.versions != nil || m.reader != nil {
 		switch v.Button {
 		case tea.MouseButtonWheelUp:
-			m.panelKey("up")
+			return m.panelKey("up")
 		case tea.MouseButtonWheelDown:
-			m.panelKey("down")
+			return m.panelKey("down")
+		case tea.MouseButtonLeft:
+			if !v.Alt && !v.Ctrl && !v.Shift {
+				m.selectHistoryRow(v.X, v.Y)
+			}
 		}
 		return nil
 	}

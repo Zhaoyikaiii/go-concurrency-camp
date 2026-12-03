@@ -35,10 +35,16 @@ func (s session) restore(l camp.Lesson, args []string) error {
 		return err
 	}
 	r, err := camp.RestoreAnswer(s.ctx, s.root, l, id)
-	if err == nil {
-		fmt.Fprintln(s.out, camp.RevisionSummary(r))
+	if err != nil {
+		return err
 	}
-	return err
+	if r.Changed {
+		fmt.Fprintf(s.out, "已将 #%d 写入答题文件，恢复记录 #%d。\n", id, r.Revision.ID)
+	} else {
+		fmt.Fprintf(s.out, "磁盘答案已与 #%d 相同。\n", id)
+	}
+	fmt.Fprintln(s.out, camp.AnswerPath(s.root, l))
+	return nil
 }
 
 func (s session) history(l camp.Lesson, args []string) error {
