@@ -18,7 +18,7 @@ func (m *ui) checkpoint() {
 		return
 	}
 	m.refresh()
-	m.message = fmt.Sprintf("已保存答案 #%d，按 H 查看历史", revision.ID)
+	m.message = fmt.Sprintf("已保存答案 #%d，按 l 查看历史", revision.ID)
 }
 
 func (m *ui) finishRun(done runDone) {

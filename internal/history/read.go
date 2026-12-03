@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"concurrency.camp/internal/ent"
+	"concurrency.camp/internal/ent/predicate"
 	"concurrency.camp/internal/ent/revision"
 	entsql "entgo.io/ent/dialect/sql"
 )
@@ -75,13 +76,22 @@ func Get(ctx context.Context, root, lessonID string, id int) (Revision, error) {
 
 // LatestSource returns the newest recoverable working copy.
 func LatestSource(ctx context.Context, root, lessonID string) (Revision, bool, error) {
+	return sourceRevision(ctx, root, lessonID, revision.KindNEQ("legacy"), ent.Desc(revision.FieldID))
+}
+
+// InitialSource returns the answer imported when the lesson was first opened.
+func InitialSource(ctx context.Context, root, lessonID string) (Revision, bool, error) {
+	return sourceRevision(ctx, root, lessonID, revision.KindEQ("initial"), ent.Asc(revision.FieldID))
+}
+
+func sourceRevision(ctx context.Context, root, lessonID string, kind predicate.Revision, order revision.OrderOption) (Revision, bool, error) {
 	client, err := openRevisions(ctx, root, false)
 	if err != nil || client == nil {
 		return Revision{}, false, err
 	}
 	defer client.Close()
-	row, err := client.Revision.Query().Where(revision.LessonIDEQ(lessonID), revision.SourceNotNil(), revision.KindNEQ("legacy")).
-		Order(ent.Desc(revision.FieldID)).First(ctx)
+	row, err := client.Revision.Query().Where(revision.LessonIDEQ(lessonID), revision.SourceNotNil(), kind).
+		Order(order).First(ctx)
 	if ent.IsNotFound(err) {
 		return Revision{}, false, nil
 	}

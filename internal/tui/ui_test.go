@@ -168,7 +168,7 @@ func TestTutorConversationStaysWithItsLesson(t *testing.T) {
 	}
 }
 
-func TestHistoryRestoreRequiresConfirmationAndPreservesWork(t *testing.T) {
+func TestHistoryRestoreFromPreviewPreservesWork(t *testing.T) {
 	c, l := fixture(t)
 	ctx := context.Background()
 	m := newUI(ctx, c, c.Root)
@@ -189,7 +189,7 @@ func TestHistoryRestoreRequiresConfirmationAndPreservesWork(t *testing.T) {
 	// Relaunching must use the recorded answer and retain the working draft.
 	m = newUI(ctx, c, c.Root)
 	m.open(l)
-	press(m, "H")
+	press(m, "l")
 	if m.versions == nil || len(m.versions.rows) == 0 {
 		t.Fatal("missing persisted history", m.View())
 	}
@@ -197,16 +197,7 @@ func TestHistoryRestoreRequiresConfirmationAndPreservesWork(t *testing.T) {
 	if !strings.Contains(m.View(), "first answer") || !strings.Contains(m.View(), "只读") {
 		t.Fatal(m.View())
 	}
-	press(m, "R")
-	if !strings.Contains(m.View(), "y 确认") {
-		t.Fatal(m.View())
-	}
-	press(m, "n")
-	if data, err := os.ReadFile(path); err != nil || string(data) != draft {
-		t.Fatal("cancelling restore changed the working file", err)
-	}
-	press(m, "R")
-	press(m, "y")
+	press(m, "r")
 	if data, err := os.ReadFile(path); err != nil || string(data) != first {
 		t.Fatal("restore did not load the selected answer", m.message, err)
 	}
@@ -241,7 +232,7 @@ func TestHistoryShowsSourceAndOutputFromTheSameRun(t *testing.T) {
 	writeFile(t, path, "package exercise\n// later draft\n")
 	m := newUI(ctx, c, c.Root)
 	m.open(l)
-	press(m, "H")
+	press(m, "l")
 	if !strings.Contains(m.View(), "验题") || !strings.Contains(m.View(), "红灯") {
 		t.Fatal(m.View())
 	}

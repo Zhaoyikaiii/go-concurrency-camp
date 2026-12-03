@@ -61,8 +61,10 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 		return m.run(key == "r")
 	case "s":
 		m.checkpoint()
-	case "H":
+	case "l", "H":
 		m.openAnswerHistory()
+	case "i", "I":
+		m.restoreInitialAnswer()
 	case "[", "]":
 		m.showTestResult(key == "]")
 	case "h":

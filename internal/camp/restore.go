@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"concurrency.camp/internal/history"
 )
@@ -17,18 +18,37 @@ type RestoreResult struct {
 }
 
 func RestoreAnswer(ctx context.Context, root string, l Lesson, id int) (RestoreResult, error) {
+	return restoreFrom(ctx, root, l, func() (Revision, error) {
+		return GetRevision(ctx, root, l.ID, id)
+	})
+}
+
+// RestoreInitialAnswer uses the original import if available. A lesson whose
+// initial record was deleted can still start over from its answer template.
+func RestoreInitialAnswer(ctx context.Context, root string, l Lesson) (RestoreResult, error) {
+	return restoreFrom(ctx, root, l, func() (Revision, error) {
+		r, found, err := history.InitialSource(ctx, root, l.ID)
+		if err != nil || found {
+			return r, err
+		}
+		source, err := os.ReadFile(filepath.Join(l.Dir, l.AnswerFile()))
+		return Revision{LessonID: l.ID, Source: source}, err
+	})
+}
+
+func restoreFrom(ctx context.Context, root string, l Lesson, lookup func() (Revision, error)) (RestoreResult, error) {
 	path := AnswerPath(root, l)
 	lock, err := lockAnswer(ctx, path)
 	if err != nil {
 		return RestoreResult{}, err
 	}
 	defer lock.Unlock()
-	target, err := GetRevision(ctx, root, l.ID, id)
+	target, err := lookup()
 	if err != nil {
 		return RestoreResult{}, err
 	}
 	if target.Source == nil {
-		return RestoreResult{}, fmt.Errorf("记录 #%d 没有可恢复的答案源码", id)
+		return RestoreResult{}, fmt.Errorf("记录 #%d 没有可恢复的答案源码", target.ID)
 	}
 	if err := materializeAnswer(ctx, root, l, path); err != nil {
 		return RestoreResult{}, err
@@ -51,6 +71,9 @@ func checkpointMatchingAnswer(ctx context.Context, root string, target Revision)
 		return RestoreResult{}, err
 	}
 	if ok && bytes.Equal(last.Source, target.Source) {
+		if target.ID == 0 {
+			return RestoreResult{Revision: last}, nil
+		}
 		return RestoreResult{Revision: target}, nil
 	}
 	restored, err := history.Append(ctx, root, target.LessonID, "restore", target.Source, nil)

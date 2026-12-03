@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -17,18 +16,9 @@ type lessonReader struct {
 }
 
 type answerHistory struct {
-	rows    []camp.Revision
-	index   int
-	confirm historyConfirmation
+	rows  []camp.Revision
+	index int
 }
-
-type historyConfirmation struct {
-	id   int
-	verb string
-}
-
-const restoreVersion = "恢复"
-const deleteVersion = "删除"
 
 func (h *answerHistory) pageStart(pageSize int) int { return h.index / pageSize * pageSize }
 
@@ -43,7 +33,7 @@ func (h *answerHistory) rowText(i int) string {
 func (m *ui) selectHistoryRow(x, y int) {
 	h := m.versions
 	offset := y - lessonHeaderRows
-	if h == nil || h.confirm.id != 0 || m.reader != nil || offset < 0 || offset >= m.visible() {
+	if h == nil || m.reader != nil || offset < 0 || offset >= m.visible() {
 		return
 	}
 	i := h.pageStart(m.visible()) + offset
@@ -118,41 +108,31 @@ func moveInPanel(key string, index, last, page int) int {
 
 func (m *ui) panelKey(key string) tea.Cmd {
 	h := m.versions
-	if h != nil && h.confirm.id != 0 {
-		m.confirmHistoryAction(key)
-		return nil
-	}
-	if key == "esc" || key == "b" {
+	selected := h != nil && len(h.rows) > 0
+	switch {
+	case key == "esc" || key == "b":
 		if m.reader != nil {
 			m.reader = nil
 		} else {
 			m.versions = nil
 		}
 		m.message = ""
-		return nil
-	}
-	if key == "e" && h != nil {
+	case key == "e" && h != nil:
 		return m.openLocation(m.lessonLocation(m.lesson.AnswerFile()))
-	}
-	if h != nil && len(h.rows) > 0 && (key == "R" || key == "D") {
-		h.confirm = historyConfirmation{id: h.rows[h.index].ID, verb: restoreVersion}
-		m.message = "请先保存 IDE 中未写入磁盘的编辑"
-		if key == "D" {
-			h.confirm.verb = deleteVersion
-			m.message = "此版本的源码和验题记录将一同删除"
-		}
-		return nil
-	}
-	if m.reader != nil {
+	case strings.EqualFold(key, "i") && h != nil:
+		m.restoreInitialAnswer()
+	case strings.EqualFold(key, "r") && selected:
+		m.restoreHistoryVersion(h.rows[h.index].ID)
+	case strings.EqualFold(key, "d") && selected:
+		m.deleteHistoryVersion(h.rows[h.index].ID)
+	case m.reader != nil:
 		last := max(0, len(m.wrap(m.reader.text))-m.visible())
 		m.reader.scroll = moveInPanel(key, min(m.reader.scroll, last), last, m.visible())
-		return nil
-	}
-	if key == "enter" && len(h.rows) > 0 {
+	case key == "enter" && selected:
 		m.previewRevision(h.rows[h.index].ID)
-		return nil
+	default:
+		h.index = moveInPanel(key, h.index, len(h.rows)-1, m.visible())
 	}
-	h.index = moveInPanel(key, h.index, len(h.rows)-1, m.visible())
 	return nil
 }
 
@@ -166,22 +146,20 @@ func (m *ui) panelView() ([]string, string) {
 		start := min(r.scroll, max(0, len(body)-m.visible()))
 		lines = append(lines, body[start:min(len(body), start+m.visible())]...)
 		if h != nil {
-			footer = "R 恢复  D 删除  e 打开工作文件  ↑↓ 滚动  Esc 返回历史"
+			footer = "r 恢复此版  d 删除  i 恢复初始  e 打开工作文件  ↑↓ 滚动  Esc 返回历史"
 		}
 	} else {
 		lines = append(lines, "答题历史", "")
 		if len(h.rows) == 0 {
 			lines = append(lines, m.wrap("还没有答题记录。返回后按 s 保存答案，或按 t 验题。")...)
+			footer = "i 恢复初始  e 打开工作文件  Esc 返回"
 		} else {
 			start := h.pageStart(m.visible())
 			for i := start; i < min(len(h.rows), start+m.visible()); i++ {
 				lines = append(lines, h.rowText(i))
 			}
-			footer = "R 恢复  D 删除  e 打开工作文件  Enter 查看  ↑↓/单击选版本  Esc 返回"
+			footer = "r 恢复此版  d 删除  i 恢复初始  e 打开工作文件  Enter 查看  ↑↓/单击选版本  Esc 返回"
 		}
-	}
-	if h != nil && h.confirm.id != 0 {
-		footer = fmt.Sprintf("%s #%d？ y 确认  n/Esc 取消", h.confirm.verb, h.confirm.id)
 	}
 	return lines, footer
 }

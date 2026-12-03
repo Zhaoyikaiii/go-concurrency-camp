@@ -1,9 +1,11 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -28,7 +30,7 @@ func historyFixture(t *testing.T, saves int) (*ui, string) {
 		}
 	}
 	m.Update(tea.WindowSizeMsg{Width: 90, Height: 10}) // two visible versions per page
-	press(m, "H")
+	press(m, "l")
 	if m.versions == nil || len(m.versions.rows) != saves+1 {
 		t.Fatal(m.View())
 	}
@@ -61,19 +63,13 @@ func TestHistoryRestoresClickedVersionFromSecondPage(t *testing.T) {
 		t.Fatal("click must select the second visible row", m.View())
 	}
 	id := m.versions.rows[3].ID
-	press(m, "R")
-	clickHistory(m, 1, lessonHeaderRows)
-	if m.versions.confirm.id != id || !strings.Contains(m.View(), "先保存 IDE") {
-		t.Fatal("confirmation lost the target or the editor warning", m.View())
-	}
-	press(m, "y")
+	press(m, "r")
 	got, err := os.ReadFile(path)
 	if err != nil || string(got) != "answer 1" || !strings.Contains(m.message, fmt.Sprintf("从 #%d 恢复", id)) {
 		t.Fatalf("restored %q: %v (%s)", got, err, m.message)
 	}
 	count := len(m.versions.rows)
-	press(m, "R")
-	press(m, "y")
+	press(m, "r")
 	rows, err := camp.Revisions(m.ctx, m.catalog.Root, m.lesson.ID)
 	if err != nil || len(rows) != count || !strings.Contains(m.message, "相同") {
 		t.Fatal("same source should report no change", m.message, err)
@@ -98,35 +94,110 @@ func TestHistoryDeletesPreviewedVersionAndKeepsWorkingAnswer(t *testing.T) {
 	neighbor := m.versions.rows[2].ID
 	special(m, tea.KeyEnter)
 	clickHistory(m, 1, lessonHeaderRows)
-	press(m, "D")
-	if m.reader == nil || !strings.Contains(m.View(), fmt.Sprintf("删除 #%d", target)) {
-		t.Fatal("preview and confirmation differ", m.View())
-	}
-	special(m, tea.KeyEsc)
-	if _, err := camp.GetRevision(m.ctx, m.catalog.Root, m.lesson.ID, target); err != nil || m.reader == nil {
-		t.Fatal("cancel removed the version or closed its preview", err)
-	}
-	press(m, "D")
-	press(m, "y")
+	press(m, "d")
 	if m.reader != nil || len(m.versions.rows) != 2 || m.versions.index != 1 || m.versions.rows[1].ID != neighbor {
 		t.Fatal("after deleting an entry, select its neighbor", m.View())
 	}
 	if _, err := camp.GetRevision(m.ctx, m.catalog.Root, m.lesson.ID, target); err == nil {
 		t.Fatal("previewed version still exists")
 	}
-	press(m, "D")
-	press(m, "y")
+	press(m, "d")
 	if len(m.versions.rows) != 1 || m.versions.index != 0 {
 		t.Fatal("after deleting the last row, select the preceding row", m.View())
 	}
-	press(m, "D")
-	press(m, "y")
-	press(m, "D")
-	press(m, "y")
+	press(m, "d")
+	press(m, "d")
 	if len(m.versions.rows) != 0 || !strings.Contains(m.View(), "还没有答题记录") {
 		t.Fatal("invalid empty history", m.View())
 	}
 	if got, err := os.ReadFile(path); err != nil || string(got) != "answer 2" {
 		t.Fatalf("deleting history changed the working file: %q, %v", got, err)
+	}
+}
+
+func TestInitialAnswerShortcut(t *testing.T) {
+	for _, view := range []string{"lesson", "history", "preview", "empty history"} {
+		t.Run(view, func(t *testing.T) {
+			m, path := historyFixture(t, 1)
+			switch view {
+			case "lesson":
+				special(m, tea.KeyEsc)
+			case "preview":
+				special(m, tea.KeyEnter)
+			case "empty history":
+				press(m, "d")
+				press(m, "d")
+			}
+			if !strings.Contains(m.View(), "i 恢复初始") {
+				t.Fatal("missing shortcut", m.View())
+			}
+			starter, err := os.ReadFile(filepath.Join(m.lesson.Dir, m.lesson.AnswerFile()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			writeFile(t, path, "edited draft")
+			press(m, "i")
+			got, err := os.ReadFile(path)
+			if err != nil || !bytes.Equal(got, starter) || !strings.Contains(m.message, "已恢复初始答案") {
+				t.Fatalf("initial answer after i: %q, %v (%s)", got, err, m.message)
+			}
+			if (view == "lesson") != (m.versions == nil) || m.reader != nil {
+				t.Fatal("unexpected view after reset", m.View())
+			}
+			press(m, "i")
+			if !strings.Contains(m.message, "已是初始答案") {
+				t.Fatal("repeated reset feedback", m.message)
+			}
+			rows, err := camp.Revisions(m.ctx, m.catalog.Root, m.lesson.ID)
+			if err != nil || len(rows) < 2 || rows[1].Kind != "before-restore" {
+				t.Fatal("expected a single restore and its backup", rows, err)
+			}
+			backup, err := camp.GetRevision(m.ctx, m.catalog.Root, m.lesson.ID, rows[1].ID)
+			if err != nil || string(backup.Source) != "edited draft" {
+				t.Fatal("lost working draft", err)
+			}
+		})
+	}
+}
+
+func TestReadOnlyPanelAndQuestionDoNotResetAnswer(t *testing.T) {
+	t.Setenv("CAMP_AI_MODEL", "")
+	m, path := historyFixture(t, 1)
+	special(m, tea.KeyEsc)
+	press(m, "o")
+	press(m, "i")
+	special(m, tea.KeyEsc)
+	press(m, "a")
+	for _, key := range []string{"i", "l", "r", "d"} {
+		press(m, key)
+	}
+	if m.input != "ilrd" {
+		t.Fatal("question input lost shortcut letters", m.View())
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "answer 1" {
+		t.Fatal("i changed the answer outside its shortcut context", err)
+	}
+}
+
+func TestUppercaseHistoryShortcutsStillWork(t *testing.T) {
+	m, path := historyFixture(t, 1)
+	special(m, tea.KeyEsc)
+	press(m, "H")
+	if m.versions == nil {
+		t.Fatal("H did not open history")
+	}
+	writeFile(t, path, "changed draft")
+	press(m, "R")
+	if got, err := os.ReadFile(path); err != nil || string(got) != "answer 1" {
+		t.Fatal("R did not restore the selected answer", err)
+	}
+	id := m.versions.rows[m.versions.index].ID
+	press(m, "D")
+	if _, err := camp.GetRevision(m.ctx, m.catalog.Root, m.lesson.ID, id); err == nil {
+		t.Fatal("D did not delete the selected record")
+	}
+	press(m, "I")
+	if !strings.Contains(m.message, "已恢复初始答案") {
+		t.Fatal("I did not restore the initial answer", m.message)
 	}
 }

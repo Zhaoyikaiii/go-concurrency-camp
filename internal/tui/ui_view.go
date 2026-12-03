@@ -228,13 +228,13 @@ func (m *ui) lessonFooter() string {
 		records += "  ] 竞态记录"
 	}
 	if m.tab == 1 {
-		return "f 跳到代码  " + tests + "  " + records + "  ↑↓ 滚动  Esc 返回"
+		return "f 跳到代码  " + tests + "  i 恢复初始  " + records + "  ↑↓ 滚动  Esc 返回"
 	}
 	hints := ""
 	if len(m.lesson.Hints) > 0 {
 		hints = "  h 提示"
 	}
-	return "e 编辑  s 保存  H 历史  " + tests + hints + "  a 导师  Tab 切页"
+	return "e 编辑  s 保存  l 历史  i 恢复初始  " + tests + hints + "  a 导师  Tab 切页"
 }
 
 func (m *ui) statusLine(footer string) (string, string) {
