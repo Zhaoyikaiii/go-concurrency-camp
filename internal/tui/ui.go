@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"concurrency.camp/internal/camp"
 	"concurrency.camp/internal/ide"
@@ -44,10 +43,11 @@ type ui struct {
 	editing, message string
 	busy             string
 	cancel           context.CancelFunc
+	activity         *testActivity
 
 	hints    map[string]int
 	history  map[string][]tutor.Message
-	progress map[string]string
+	progress map[string][2]string
 	results  [2]camp.Result
 	last     camp.Result
 	failure  ide.Location
@@ -78,7 +78,7 @@ func newUI(ctx context.Context, c camp.Catalog, cwd string) *ui {
 		apiTutor: tutor.Enabled(),
 		color:    !noColor && os.Getenv("TERM") != "dumb",
 		hints:    make(map[string]int), history: make(map[string][]tutor.Message),
-		progress: make(map[string]string),
+		progress: make(map[string][2]string),
 	}
 	results, err := camp.ReadResultsForCatalog(ctx, c)
 	if err != nil {
@@ -90,14 +90,7 @@ func newUI(ctx context.Context, c camp.Catalog, cwd string) *ui {
 	return m
 }
 func (m *ui) mark(id string, normal, race camp.Result) {
-	var parts []string
-	if !normal.At.IsZero() {
-		parts = append(parts, "普通 "+camp.Label(normal))
-	}
-	if !race.At.IsZero() {
-		parts = append(parts, "竞态 "+camp.Label(race))
-	}
-	m.progress[id] = strings.Join(parts, " · ")
+	m.progress[id] = [2]string{normal.State, race.State}
 }
 func (m *ui) Init() tea.Cmd {
 	if m.lesson != nil {
@@ -116,6 +109,8 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.key(v)
 	case runDone:
 		m.finishRun(v)
+	case testTick:
+		return m, m.advanceTest(v)
 	case replyDone:
 		m.receiveReply(v)
 	case mentorDone:

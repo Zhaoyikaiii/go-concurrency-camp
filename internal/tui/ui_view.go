@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -12,7 +11,8 @@ import (
 
 func (m *ui) visible() int { return max(1, m.height-8) }
 func (m *ui) wrap(s string) []string {
-	return strings.Split(ansi.Hardwrap(camp.Plain(s), max(8, m.width-3), false), "\n")
+	s = strings.ReplaceAll(camp.Plain(s), "\t", "    ")
+	return strings.Split(ansi.Hardwrap(s, max(1, m.width-3), false), "\n")
 }
 func (m *ui) maxScroll() int { return max(0, len(m.body())-m.visible()) }
 func (m *ui) chatStart() int {
@@ -55,7 +55,7 @@ func (m *ui) fileRows() []fileRow {
 			add(f.key+" "+f.label, m.lessonLocation(f.name))
 		}
 	case 1:
-		if m.failure.Path != "" {
+		if m.activity == nil && m.failure.Path != "" {
 			add("f 日志位置", m.failure)
 		}
 	}
@@ -67,7 +67,7 @@ const lessonHeaderRows = 3
 func (m *ui) body() []string {
 	var rows []string
 	for _, f := range m.fileRows() {
-		rows = append(rows, f.text)
+		rows = append(rows, m.paint(link, f.text))
 	}
 	if len(rows) > 0 {
 		rows = append(rows, "")
@@ -78,36 +78,14 @@ func (m *ui) body() []string {
 func (m *ui) content() []string {
 	switch m.tab {
 	case 0:
-		return m.wrap(m.lesson.Goal + "\n\n本地任务\n" + m.lesson.Contract)
+		rows := m.wrap(m.lesson.Goal)
+		rows = append(rows, "", m.paint(heading, "本地任务"))
+		return append(rows, m.wrap(m.lesson.Contract)...)
 	case 1:
 		return m.testContent()
 	default:
 		return m.tutorContent()
 	}
-}
-
-func (m *ui) testContent() []string {
-	if m.last.State == "blocked" {
-		return m.wrap(m.last.Output)
-	}
-	if m.last.At.IsZero() {
-		text := "本模式还没有记录。按 t 验题。"
-		if m.lesson.SupportsRace() {
-			text += "按 r 运行竞态检测。"
-		}
-		return m.wrap(text)
-	}
-	var b strings.Builder
-	mode := "普通测试"
-	if m.last.Race {
-		mode = "竞态检测"
-	}
-	fmt.Fprintf(&b, "%s · %s · %s\n", mode, camp.Label(m.last), m.last.At.Local().Format("01-02 15:04:05"))
-	for _, c := range m.last.Cases {
-		fmt.Fprintf(&b, "%s  %s\n", caseLabels[c.State], c.Name)
-	}
-	b.WriteString("\n" + m.last.Output)
-	return m.wrap(b.String())
 }
 
 func (m *ui) tutorContent() []string {
@@ -138,85 +116,71 @@ func (m *ui) tutorContent() []string {
 	return m.wrap(strings.Join(parts, "\n\n"))
 }
 
-var caseLabels = map[string]string{"pass": "通过", "fail": "失败", "skip": "跳过", "interrupted": "中断"}
-
-var statusColors = strings.NewReplacer(
-	"绿灯", "\x1b[32m绿灯\x1b[0m",
-	"红灯", "\x1b[31m红灯\x1b[0m",
-	"已改待测", "\x1b[33m已改待测\x1b[0m",
-)
-
 func (m *ui) View() string {
 	var lines []string
 	var footer string
-	var endOfLinks int
 	switch {
 	case m.lesson == nil:
 		lines = m.catalogLines()
-		footer = "↑↓ 选题  Enter 打开  / 搜索  数字选层  0 全部  q 退出"
+		footer = "↑↓ 选题  Enter 打开  / 搜索  1–9 选层  0 全部  q 退出"
 	case m.mentor != nil:
 		lines, footer = m.mentorView()
 	case m.versions != nil || m.reader != nil:
-		lines, footer = m.panelView()
+		lines, footer = m.styledPanel()
 	default:
-		lines, footer, endOfLinks = m.lessonLines()
-	}
-	for len(lines) < m.height-3 {
-		lines = append(lines, "")
+		lines, footer = m.lessonLines(), m.lessonFooter()
 	}
 	status, footer := m.statusLine(footer)
-	lines = append(lines, status, footer)
+	keys := m.shortcutLines(footer)
+	for len(lines) < m.height-2-len(keys) {
+		lines = append(lines, "")
+	}
+	lines = append(lines, m.rule(), m.paint(heading, status))
+	lines = append(lines, keys...)
 	for i, s := range lines {
-		lines[i] = ansi.Truncate(camp.Plain(s), max(8, m.width-1), "…")
-		if m.color {
-			lines[i] = statusColors.Replace(lines[i])
-			if i >= lessonHeaderRows && i < endOfLinks {
-				lines[i] = "\x1b[4m" + lines[i] + "\x1b[0m"
-			}
-		}
+		lines[i] = ansi.Truncate(s, m.columns(), "…")
 	}
 	return strings.Join(lines, "\n")
 }
 
-func (m *ui) catalogLines() []string {
-	group := "全部层级"
-	if m.level != 0 {
-		group = fmt.Sprintf("L%d", m.level)
-	}
-	lines := []string{"练习题库", fmt.Sprintf("%s   %d 道题   搜索 %s", group, len(m.rows), m.query), ""}
-	start := m.index / m.visible() * m.visible()
-	if len(m.rows) == 0 {
-		lines = append(lines, "没有匹配的题目。Esc 清除筛选。")
-	}
-	for i := start; i < min(len(m.rows), start+m.visible()); i++ {
-		mark := "  "
-		if i == m.index {
-			mark = "▸ "
+func (m *ui) styledPanel() ([]string, string) {
+	lines, footer := m.panelView()
+	lines[0], lines[1], lines[2] = m.lessonTitle(), m.paint(heading, lines[1]), m.rule()
+	if h := m.versions; h != nil && m.reader == nil && len(h.rows) > 0 {
+		start := h.pageStart(m.visible())
+		for i := lessonHeaderRows; i < len(lines); i++ {
+			if start+i-lessonHeaderRows == h.index {
+				lines[i] = m.paint(selected, lines[i])
+			} else {
+				lines[i] = lineText(lines[i])
+			}
 		}
-		l := m.rows[i]
-		line := mark + l.ID + "   " + l.Title
-		if state := m.progress[l.ID]; state != "" {
-			line += "   " + state
-		}
-		lines = append(lines, line)
 	}
-	return lines
+	return lines, footer
 }
 
-func (m *ui) lessonLines() ([]string, string, int) {
-	l := m.lesson
+func (m *ui) lessonLines() []string {
 	tabs := []string{"题面", "测试", "教学"}
-	tabs[m.tab] = "[" + tabs[m.tab] + "]"
-	status := "普通 " + camp.Label(m.results[0])
-	if l.SupportsRace() {
-		status += "   竞态 " + camp.Label(m.results[1])
+	tabs[m.tab] = m.paint(selected, "["+tabs[m.tab]+"]")
+	bar := strings.Join(tabs, "  ")
+	if remaining := m.columns() - ansi.StringWidth(bar) - 2; remaining > 0 {
+		bar += "  " + m.paint(muted, strings.Repeat("─", remaining))
 	}
-	lines := []string{l.ID + "   " + l.Title, status + "     " + strings.Join(tabs, "  "), ""}
+	status := "普通 " + m.modeBadge(0)
+	if m.lesson.SupportsRace() {
+		status += "  竞态 " + m.modeBadge(1)
+	}
+	lines := []string{m.lessonTitle(), status, bar}
 	b := m.body()
 	start := min(m.scroll, max(0, len(b)-m.visible()))
-	endOfLinks := len(lines) + min(m.visible(), max(0, len(m.fileRows())-start))
-	lines = append(lines, b[start:min(len(b), start+m.visible())]...)
-	return lines, m.lessonFooter(), endOfLinks
+	return append(lines, b[start:min(len(b), start+m.visible())]...)
+}
+
+func (m *ui) modeBadge(index int) string {
+	if a := m.activity; a != nil && a.race == (index == 1) {
+		return m.paint(accent, "● 运行中")
+	}
+	return m.badge(m.results[index].State)
 }
 
 func (m *ui) lessonFooter() string {
@@ -239,13 +203,16 @@ func (m *ui) lessonFooter() string {
 	if len(m.lesson.Hints) > 0 {
 		hints = "  h 提示"
 	}
-	return "e 编辑  s 保存  l 历史  i 恢复初始  " + tests + hints + "  a 导师  Tab 切页"
+	return "e 编辑  " + tests + "  Tab 切页  Esc 返回  s 保存  l 历史  i 恢复初始" + hints + "  a 导师"
 }
 
 func (m *ui) statusLine(footer string) (string, string) {
 	switch {
 	case m.busy != "":
-		return m.busy + "…   Esc 取消", footer
+		if m.message == "正在取消" {
+			return m.message, ""
+		}
+		return m.busy + "…", "Esc 取消"
 	case m.editing == "search":
 		return "搜索　" + m.input + "▏", "Enter 确认   Esc 取消"
 	case m.editing == "question":

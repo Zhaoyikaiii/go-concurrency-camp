@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"concurrency.camp/internal/camp"
@@ -21,9 +22,21 @@ func (m *ui) checkpoint() {
 }
 
 func (m *ui) finishRun(done runDone) {
+	race := m.activity != nil && m.activity.race
+	m.activity = nil
 	m.busy, m.cancel = "", nil
 	m.refresh()
+	if errors.Is(done.err, context.Canceled) {
+		m.selectMode(race)
+		m.message = "已取消本次测试"
+		return
+	}
 	if done.err != nil {
+		result := done.result
+		if result.State == "" {
+			result = camp.Result{State: "blocked", Race: race, Output: done.err.Error()}
+		}
+		m.selectResult(result)
 		m.message = done.err.Error()
 		return
 	}
@@ -79,11 +92,13 @@ func (m *ui) run(race bool) tea.Cmd {
 	m.message = ""
 	l := *m.lesson
 	root := m.catalog.Root
-	return func() tea.Msg {
+	m.activity = newTestActivity(race)
+	check := func() tea.Msg {
 		defer cancel()
 		result, err := camp.Run(ctx, root, l, race)
 		return runDone{result, err}
 	}
+	return tea.Batch(check, m.activity.tick())
 }
 
 func (m *ui) ask(question string) tea.Cmd {

@@ -72,7 +72,9 @@ func TestLessonNavigationAndHints(t *testing.T) {
 	if run == nil {
 		t.Fatal("missing test command")
 	}
-	m.Update(run())
+	for _, cmd := range run().(tea.BatchMsg) {
+		m.Update(cmd())
+	}
 	if m.results[0].State != "red" {
 		t.Fatal("expected a new submission with a failing test", m.message)
 	}

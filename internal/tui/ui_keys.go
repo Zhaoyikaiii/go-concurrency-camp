@@ -92,12 +92,17 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 func (m *ui) showTestResult(race bool) {
 	m.refresh()
 	m.tab, m.scroll = 1, 0
+	m.selectMode(race)
+	m.message = ""
+}
+
+func (m *ui) selectMode(race bool) {
 	result := m.results[0]
 	if race {
 		result = m.results[1]
 	}
+	result.Race = race
 	m.selectResult(result)
-	m.message = ""
 }
 
 func (m *ui) nextHint() {
