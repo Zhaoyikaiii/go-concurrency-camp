@@ -39,6 +39,7 @@ func (m *ui) openMentor() bool {
 	}
 	m.mentor = &mentorPage{draft: draft}
 	m.message = ""
+	m.refreshEditor()
 	return true
 }
 
@@ -60,7 +61,7 @@ func (m *ui) mentorKey(key string) tea.Cmd {
 	case "esc", "b":
 		m.mentor, m.message = nil, ""
 	case "a":
-		return m.openMentorIDE()
+		return m.withEditor(m.openMentorIDE)
 	case "c":
 		return m.copyMentorPrompt()
 	case "e":

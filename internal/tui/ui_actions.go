@@ -163,7 +163,7 @@ func (m *ui) openLocation(loc ide.Location) tea.Cmd {
 		m.readLessonFile(loc)
 		return nil
 	}
-	return m.openAnswer(m.ide.Editor, loc)
+	return m.withEditor(func() tea.Cmd { return m.openAnswer(m.ide.Editor, loc) })
 }
 
 func (m *ui) openAnswer(editor ide.FileOpener, loc ide.Location) tea.Cmd {

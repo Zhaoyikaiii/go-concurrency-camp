@@ -27,11 +27,13 @@ func TestUseZedSSH(t *testing.T) {
 		{"", "zed", "connected", true},
 		{"code", "zed", "connected", false},
 	} {
-		t.Setenv("CAMP_EDITOR", tc.editor)
 		t.Setenv("TERM_PROGRAM", tc.terminal)
 		t.Setenv("SSH_CONNECTION", tc.ssh)
-		_, mentor := editorSettings()
-		if got := useZedSSH(mentor.command); got != tc.want {
+		command := tc.editor
+		if command == "" {
+			command = terminalEditor(findGoLandParent)
+		}
+		if got := useZedSSH(command); got != tc.want {
 			t.Errorf("editor %q, terminal %q, SSH %q: got %t, want %t", tc.editor, tc.terminal, tc.ssh, got, tc.want)
 		}
 	}
@@ -65,6 +67,31 @@ func TestSendZedOpen(t *testing.T) {
 	want := "CAMP_OPEN /" + strings.TrimPrefix(base.EscapedPath(), "/") + "/%E7%BB%83%E4%B9%A0%20%23%25.go:7:2\n"
 	if got := readRelayLine(t, listener); got != want {
 		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestRelayDiscoveryTracksConnection(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("TERM_PROGRAM", "zed")
+	t.Setenv("SSH_CONNECTION", "connected")
+	t.Setenv("VISUAL", "")
+	t.Setenv("EDITOR", "")
+	t.Setenv("PATH", t.TempDir())
+	if err := os.Mkdir(".camp", 0700); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("unix", filepath.Join(".camp", "zed-open.sock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if d := Discover(t.Context(), ".", ""); d.terminal != "zed-ssh" || d.Resolve("").Agent == nil {
+		t.Fatalf("connected relay: %+v", d)
+	}
+	listener.Close()
+	d := Discover(t.Context(), ".", "")
+	if _, found := d.Find("zed-ssh"); found {
+		t.Fatal("disconnected relay still offered")
 	}
 }
 

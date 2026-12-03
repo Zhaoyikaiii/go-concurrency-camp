@@ -14,7 +14,7 @@ func (m *ui) mentorView() ([]string, string) {
 	start := min(m.mentor.scroll, max(0, len(prompt)-m.visible()))
 	lines = append(lines, prompt[start:min(len(prompt), start+m.visible())]...)
 	keys := []string{i18n.Text("tutor.keys.copy"), i18n.Text("tutor.keys.edit")}
-	if m.ide.Agent != nil || m.ide.MentorEditor != nil {
+	if m.ide.Agent != nil || m.ide.MentorEditor != nil || len(m.ide.Choices) > 0 {
 		keys = append([]string{i18n.Text("tutor.keys.open")}, keys...)
 	}
 	if m.apiTutor {
@@ -25,6 +25,9 @@ func (m *ui) mentorView() ([]string, string) {
 }
 
 func (m *ui) mentorTarget() string {
+	if len(m.ide.Choices) > 0 {
+		return i18n.Text("config.editor.chooseMentor")
+	}
 	target := m.ide.EditorName
 	if target == "" && m.ide.Agent == nil {
 		if m.ide.Source != "" {

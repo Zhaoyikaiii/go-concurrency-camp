@@ -52,7 +52,10 @@ func (e *historyEditor) OpenFile(ctx context.Context, loc ide.Location) (ide.Com
 }
 
 func TestHistoryRestoresClickedVersionFromSecondPage(t *testing.T) {
-	t.Setenv("CAMP_EDITOR", os.Args[0])
+	t.Setenv("VISUAL", os.Args[0])
+	t.Setenv("TERM_PROGRAM", "")
+	t.Setenv("ZED_TERM", "")
+	t.Setenv("TERMINAL_EMULATOR", "")
 	m, path := historyFixture(t, 4)
 	special(m, tea.KeyPgDown)
 	clickHistory(m, 1, lessonHeaderRows+1)
@@ -75,6 +78,7 @@ func TestHistoryRestoresClickedVersionFromSecondPage(t *testing.T) {
 		t.Fatal("same source should report no change", m.message, err)
 	}
 	editor := &historyEditor{FileOpener: m.ide.Editor}
+	m.loadEditor = func(context.Context, string, string) (ide.Services, error) { return m.ide, nil }
 	m.ide.Editor = editor
 	if cmd := press(m, "e"); cmd == nil || editor.opened != (ide.Location{Path: path}) {
 		t.Fatalf("history e opened %#v (%s)", editor.opened, m.message)

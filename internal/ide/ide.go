@@ -48,6 +48,7 @@ type Services struct {
 	Agent        DraftOpener // Optional ability to open a native chat draft.
 	EditorName   string      // Mentor destination; empty for a system fallback.
 	Source       string      // Setting name or localized integrated terminal label.
+	Choices      []Option    // Available destinations when the learner needs to choose.
 }
 
 // Command lets the terminal UI lend its input and output to an editor.

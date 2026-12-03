@@ -24,7 +24,7 @@ var messages = map[string]struct{ en, zh string }{
 	"catalog.format.filename":   {"exercise format %s has an invalid filename: %q", "题型 %s 的文件名无效：%q"},
 	"catalog.format.invalid":    {"invalid or duplicate exercise format %q", "无效或重复的题型 %q"},
 	"catalog.id.invalid":        {"invalid or duplicate exercise ID %q", "无效或重复的题号 %q"},
-	"catalog.keys":              {"↑↓ Select  Enter Open  / Search  L Language  1–9 Level  0 All  q Quit", "↑↓ 选题  Enter 打开  / 搜索  L 语言  1–9 选层  0 全部  q 退出"},
+	"catalog.keys":              {"↑↓ Select  Enter Open  / Search  E Editor  L Language  1–9 Level  0 All  q Quit", "↑↓ 选题  Enter 打开  / 搜索  E 编辑器  L 语言  1–9 选层  0 全部  q 退出"},
 	"catalog.lesson.unknown":    {"unknown exercise %q (example: L1-02)", "未知题号 %q，示例 L1-02"},
 	"catalog.level.all":         {"All levels", "全部层级"},
 	"catalog.pack.nil":          {"exercise pack cannot be nil", "题包不能为空"},
@@ -39,6 +39,7 @@ var messages = map[string]struct{ en, zh string }{
 		`Go Concurrency Camp
   go run .                          Open the exercise catalog
   go run . config language [en|zh-CN]  Show or save the language
+  go run . config editor [ID|auto]     List available editors or save a choice
   go run . tui L3-11                Open an exercise
   go run . mcp                      Serve the lesson tools over MCP stdio
   go run . list [keyword]           Search exercises
@@ -52,6 +53,7 @@ var messages = map[string]struct{ en, zh string }{
 		`Go 并发训练营
   go run .                        打开题单
   go run . config language [en|zh-CN]  查看或保存语言设置
+  go run . config editor [ID|auto]     列出可用编辑器或保存选择
   go run . tui L3-11              打开一题
   go run . mcp                    通过 MCP stdio 提供练习工具
   go run . list [关键词]          查题
@@ -74,8 +76,15 @@ var messages = map[string]struct{ en, zh string }{
 	"clipboard.copy.failed":        {"%s failed to copy: %w", "%s 复制失败：%w"},
 	"clipboard.ssh.clientRequired": {"in an SSH session the client terminal must handle clipboard requests", "SSH 会话需要客户端终端接收剪贴板请求"},
 
-	"config.language.invalid":  {"invalid language setting (choose en or zh-CN)", "语言设置无效，请选择 en 或 zh-CN"},
-	"config.language.switched": {"Language set to English", "已切换为简体中文"},
+	"config.language.invalid":    {"invalid language setting (choose en or zh-CN)", "语言设置无效，请选择 en 或 zh-CN"},
+	"config.language.switched":   {"Language set to English", "已切换为简体中文"},
+	"config.editor.current":      {"Saved editor  %s", "已保存的编辑器　%s"},
+	"config.editor.unavailable":  {"editor %q is unavailable. Run go run . config editor to see available editors", "编辑器 %q 不可用。运行 go run . config editor 查看可用编辑器"},
+	"config.editor.none":         {"No available IDE found for this file.", "未找到可打开此文件的 IDE。"},
+	"config.editor.choose":       {"Choose an editor for this checkout", "为当前仓库选择编辑器"},
+	"config.editor.chooseMentor": {"Press a to choose an available editor.", "按 a 选择可用的编辑器。"},
+	"config.editor.keys":         {"↑↓ Select  Enter Save choice  Esc Back", "↑↓ 选择  Enter 保存选择  Esc 返回"},
+	"config.editor.saved":        {"Saved editor  ", "已保存编辑器　"},
 
 	"grading.file.missing":      {"exercise %s is missing registered material %s", "题目 %s 缺少已登记的题库文件 %s"},
 	"grading.file.modified":     {"grading file %s has changed; restore the original file and try again", "验题基准 %s 已被修改，请恢复题库原件后再验题"},
@@ -154,13 +163,15 @@ var messages = map[string]struct{ en, zh string }{
 	"history.source.missing":   {"This revision has no saved answer source.", "此记录没有留存答案源码。"},
 	"history.title":            {"Answer history", "答题历史"},
 
-	"ide.command.empty":         {"set CAMP_EDITOR to an editor command", "请用 CAMP_EDITOR 指定编辑器命令"},
+	"ide.command.empty":         {"the editor command is empty", "编辑器命令为空"},
 	"ide.command.unclosedQuote": {"unclosed quote in the editor command", "编辑器命令的引号未闭合"},
 	"ide.draft.prompt": {
 		"I am working on %s, “%s”. Based on the excerpts below, give me one hint in English that I can test. I will edit the answer myself. Please do not edit files or run commands.\n\nMy question: %s",
 		"我在练习 %s「%s」。请根据下方摘录，用中文给我一个可以验证的提示。由我修改答案，请不要编辑文件或运行命令。\n\n我的问题：%s",
 	},
-	"ide.launcher.missing": {"launcher %q was not found. Set CAMP_EDITOR to your editor command", "找不到启动器 %q，请设置 CAMP_EDITOR"},
+	"ide.launcher.missing": {"launcher %q was not found. Run go run . config editor to see available editors", "找不到启动器 %q。运行 go run . config editor 查看可用编辑器"},
+	"ide.source.installed": {"installed editor", "本机编辑器"},
+	"ide.source.saved":     {"saved preference", "已保存的设置"},
 	"ide.source.terminal":  {"integrated terminal", "集成终端"},
 	"ide.vscode.openFailed": {
 		"could not open the VS Code Agents draft. Press c to copy the prompt: %w",
@@ -317,8 +328,8 @@ var messages = map[string]struct{ en, zh string }{
 	},
 	"tutor.draft.opened": {"Requested a new %s draft. Review it in the panel before sending.", "已请求新建 %s 草稿，请在面板中检查并发送"},
 	"tutor.editor.answer": {
-		"  ·  a Open your answer. Press c to copy the prompt and paste it into chat.",
-		"  ·  a 打开本题答案，可先按 c 复制，再粘贴到聊天面板",
+		"  ·  a Open your answer. Press c to copy the prompt.",
+		"  ·  a 打开本题答案，按 c 可复制提示词",
 	},
 	"tutor.editor.draft": {"  ·  a Open a draft in %s", "  ·  a 在 %s 打开草稿"},
 	"tutor.editor.invalid": {
@@ -326,10 +337,10 @@ var messages = map[string]struct{ en, zh string }{
 		"%s 中的编辑器命令无效。可按 c 复制，或修正命令后重新启动。",
 	},
 	"tutor.editor.missing": {
-		"No IDE detected. Press c to copy the prompt, or set CAMP_EDITOR and restart.",
-		"未识别到 IDE。可按 c 复制，或设置 CAMP_EDITOR 后重新启动。",
+		"No IDE detected. Press c to copy the prompt or run go run . config editor to see available editors.",
+		"未识别到 IDE。可按 c 复制，或运行 go run . config editor 查看可用编辑器。",
 	},
-	"tutor.editor.opened":   {"Opened your answer in %s. Paste the prompt into the chat panel.", "已将答题文件交给 %s。可在聊天面板粘贴提示词"},
+	"tutor.editor.opened":   {"Opened your answer in %s.", "已将答题文件交给 %s。"},
 	"tutor.editor.source":   {" (%s)", "（%s）"},
 	"tutor.field.answer":    {"implementation", "实现"},
 	"tutor.field.hint":      {"current_hint", "当前本地提示"},

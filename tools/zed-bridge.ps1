@@ -9,8 +9,15 @@ begin {
     function Find-ZedCLI {
         $cli = Get-Command zed.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($cli) { return $cli.Source }
-        $installed = Join-Path $env:LOCALAPPDATA 'Programs\Zed\bin\Zed.exe'
-        if (Test-Path -LiteralPath $installed -PathType Leaf) { return $installed }
+        $key = Get-Item -LiteralPath 'Registry::HKEY_CLASSES_ROOT\zed\shell\open\command' -ErrorAction SilentlyContinue
+        if ($key -and $key.GetValue('') -match '^\s*(?:"([^"]+)"|(\S+))') {
+            $app = if ($Matches[1]) { $Matches[1] } else { $Matches[2] }
+            if ([IO.Path]::IsPathRooted($app)) {
+                $bin = Join-Path ([IO.Path]::GetDirectoryName($app)) 'bin'
+                $installed = Join-Path $bin ([IO.Path]::GetFileName($app))
+                if (Test-Path -LiteralPath $installed -PathType Leaf) { return $installed }
+            }
+        }
         throw 'Install the Zed CLI to open an Agent draft.'
     }
 

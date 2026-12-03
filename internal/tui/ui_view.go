@@ -126,6 +126,8 @@ func (m *ui) View() string {
 	var lines []string
 	var footer string
 	switch {
+	case m.picker != nil:
+		lines, footer = m.editorView()
 	case m.lesson == nil:
 		lines = m.catalogLines()
 		footer = i18n.Text("catalog.keys")
