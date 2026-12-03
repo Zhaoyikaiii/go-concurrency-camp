@@ -12,23 +12,31 @@ import (
 
 var chinese atomic.Bool
 
-func localized(en, zh string) string {
-	if chinese.Load() {
-		return zh
-	}
-	return en
-}
-
 // Text looks up a dot-separated message key in the active language.
 func Text(key string) string {
+	return text(key, chinese.Load())
+}
+
+// English looks up a message in the default language regardless of the active session.
+func English(key string) string { return text(key, false) }
+
+func text(key string, useChinese bool) string {
 	message, ok := messages[key]
 	if !ok {
 		return key
 	}
-	return localized(message.en, message.zh)
+	if useChinese {
+		return message.zh
+	}
+	return message.en
 }
 
-func Current() string { return localized("en", "zh-CN") }
+func Current() string {
+	if chinese.Load() {
+		return "zh-CN"
+	}
+	return "en"
+}
 
 func normalize(language string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(language)) {

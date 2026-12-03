@@ -34,6 +34,14 @@ var commands = map[string]func(session, camp.Lesson, []string) error{
 }
 
 func Main(ctx context.Context, exercises camp.Registry, args []string, in io.Reader, out, errOut io.Writer) int {
+	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
+		usage := i18n.English("cli.help")
+		if root, err := exercises.FindRoot("."); err == nil && i18n.Load(root) == nil {
+			usage = help()
+		}
+		fmt.Fprintln(out, usage)
+		return 0
+	}
 	err := dispatch(ctx, exercises, args, in, out)
 	if err == nil {
 		return 0
@@ -53,12 +61,7 @@ func dispatch(ctx context.Context, exercises camp.Registry, args []string, in io
 		return err
 	}
 	root, err := exercises.FindRoot(cwd)
-	wantsHelp := len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h")
 	if err != nil {
-		if wantsHelp {
-			fmt.Fprintln(out, help())
-			return nil
-		}
 		return err
 	}
 	localeErr := i18n.Load(root)
@@ -72,10 +75,6 @@ func dispatch(ctx context.Context, exercises camp.Registry, args []string, in io
 	}
 	if localeErr != nil {
 		return localeErr
-	}
-	if wantsHelp {
-		fmt.Fprintln(out, help())
-		return nil
 	}
 	if len(args) > 0 && args[0] == "config" {
 		if len(args) != 2 || args[1] != "language" {
