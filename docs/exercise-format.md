@@ -34,3 +34,17 @@ go test ./internal/camp -run 'TestCatalogMatchesAllIndexedExercises|TestShippedG
 4. `Prepare` 接收此次提交的答案字节，校验并固定全部评测输入，返回 `Assessment`。`Digest` 随答案或评测规则变化。`Run` 执行这一份输入，返回状态、逐项结果和输出，并响应上下文取消。
 
 `Run`、`ReadResult`、SQLite 版本记录和恢复共用同一份题目定义。扩展题型时可以参考 `internal/camp/provider_test.go`，其中的纯文本评测覆盖了发现、保存成绩、识别过期成绩和恢复版本。
+
+## 维护训练工具
+
+| 代码位置 | 职责 |
+| --- | --- |
+| `internal/tui`、`internal/cli` | 终端界面、按键和命令行入口。 |
+| `internal/ide` | 打开文件和定位行列、在支持的 Agent 中打开提问草稿。 |
+| `internal/camp` | 定义题型和验收接口，管理答题工作文件和恢复操作。`main.go` 负责注册启用的题型。 |
+| `internal/history`、`internal/ent/schema` | 读写 SQLite 中的答案版本、验题结果和日志，以及对应的 Ent 模型。 |
+| `internal/tutor` | 组装经校验的学习材料，调用配置的 AI 服务。 |
+
+在仓库根目录运行 `make test` 可测试主模块，`make check` 还会执行 `go vet ./...`。修改题目后可用 `make check-catalog` 单独核对索引和评测清单。
+
+修改 Ent schema 后运行 `make generate`。该目标使用 Go 1.25.11 执行 `go generate ./internal/ent`，与仓库中的 Ent v0.14.5 生成代码一致。首次使用时，Go 可能需要下载该工具链。
