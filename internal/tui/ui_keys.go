@@ -105,22 +105,9 @@ func (m *ui) moveLesson(step int) {
 		m.message = i18n.Text("lesson.navigation.first")
 	case next >= len(m.rows):
 		m.message = i18n.Text("lesson.navigation.last")
-	case step > 0 && !m.passedCurrentTest():
-		m.message = fmt.Sprintf(i18n.Text("lesson.navigation.passFirst"), testMode(m.last.Race))
 	default:
 		m.open(m.rows[next])
 	}
-}
-
-func (m *ui) passedCurrentTest() bool {
-	// An editor save or a CLI test can change the grade while the TUI is open.
-	displayed := m.last
-	m.refresh()
-	m.selectMode(displayed.Race)
-	if m.last.State != "green" && displayed.State == "blocked" && displayed.At.IsZero() {
-		m.selectResult(displayed) // A test startup error may exist only on screen.
-	}
-	return m.last.State == "green"
 }
 
 func (m *ui) showTestResult(race bool) {

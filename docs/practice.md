@@ -11,7 +11,7 @@ English · [Simplified Chinese](practice.zh-CN.md)
 | `f` | Jump to the first location in the failure log for this exercise. Answers open in your editor and tests open in the read-only viewer. |
 | `t` / `r` | Run the normal tests or the race detector. On the test tab, use `[` and `]` to view the latest log for each mode. |
 | `c` | On the test tab, copy the selected run’s log and the repository-relative paths to the brief, working answer, and tests. The error location includes a line number when available. |
-| `n` / `N` | From any exercise tab, `n` opens the next brief once your current answer passes in the selected test mode (normal or race). `N` opens the previous brief at any time. Both follow the filtered exercise list. |
+| `n` / `N` | From any exercise tab, press `n` for the next exercise or `N` for the previous one. Both open the brief and follow the filtered list, regardless of test results. |
 | `i` | Restore the initial answer immediately from the lesson, revision list, or revision preview. |
 | `s` / `l` (lowercase L) | Save an answer or open its history. Select a revision with ↑↓ or a click and press Enter to preview it. In history, `r` restores the selection immediately and `d` deletes it. |
 | `h` | Reveal the next local hint, up to three. After a failure, the hint also suggests which evidence to look at. |
