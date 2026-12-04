@@ -44,6 +44,7 @@ type ui struct {
 
 	rows             []camp.Lesson
 	lesson           *camp.Lesson
+	lastLessonID     string
 	index, scroll    int
 	level, tab       int
 	width, height    int
@@ -151,6 +152,7 @@ func (m *ui) open(l camp.Lesson) {
 		}
 	}
 	m.lesson = &l
+	m.lastLessonID = l.ID
 	m.mentor = nil
 	m.versions, m.reader = nil, nil
 	m.tab = 0

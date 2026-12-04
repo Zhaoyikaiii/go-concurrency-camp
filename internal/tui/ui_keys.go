@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 
 	"concurrency.camp/internal/camp"
 	"concurrency.camp/internal/i18n"
@@ -206,6 +207,8 @@ func (m *ui) listKey(k string) tea.Cmd {
 			m.open(m.rows[m.index])
 			return tea.EnableMouseCellMotion
 		}
+	case "c":
+		return m.continueLesson()
 	default:
 		if len(k) == 1 && k[0] >= '0' && k[0] <= '9' {
 			m.level = int(k[0] - '0')
@@ -213,6 +216,33 @@ func (m *ui) listKey(k string) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+func (m *ui) continueLesson() tea.Cmd {
+	id := m.lastLessonID
+	if id == "" && m.link != nil {
+		var err error
+		id, err = m.link.store.LastLessonID(m.ctx)
+		if err != nil {
+			m.message = err.Error()
+			return nil
+		}
+	}
+	if id == "" {
+		m.message = i18n.Text("catalog.continue.empty")
+		return nil
+	}
+	lesson, err := m.catalog.Find(id)
+	if err != nil {
+		m.message = err.Error()
+		return nil
+	}
+	if !slices.ContainsFunc(m.rows, func(row camp.Lesson) bool { return row.ID == lesson.ID }) {
+		m.query, m.level = "", 0
+		m.filter()
+	}
+	m.open(lesson)
+	return tea.EnableMouseCellMotion
 }
 
 func (m *ui) mouse(v tea.MouseMsg) tea.Cmd {
