@@ -34,6 +34,16 @@ func OpenMentor(ctx context.Context, root string, mode OpenMode) (*MentorStore, 
 
 func (store *MentorStore) Close() error { return store.client.Close() }
 
+// LastLessonID returns the most recently focused lesson, including closed sessions.
+func (store *MentorStore) LastLessonID(ctx context.Context) (string, error) {
+	id, err := store.client.MentorTurn.Query().Order(ent.Desc(mentorturn.FieldID)).
+		Limit(1).Select(mentorturn.FieldLessonID).String(ctx)
+	if ent.IsNotFound(err) {
+		return "", nil
+	}
+	return id, err
+}
+
 func mentorTurn(row *ent.MentorTurn) MentorTurn {
 	return MentorTurn{ID: row.ID, SessionID: row.SessionID, LessonID: row.LessonID,
 		Question: row.Question, Language: string(row.Language), HintLevel: row.HintLevel, Reply: row.Reply}
