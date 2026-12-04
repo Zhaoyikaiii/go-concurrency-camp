@@ -1,4 +1,4 @@
-// Package clipboard writes a tutor prompt to the user's clipboard.
+// Package clipboard writes text to the user's clipboard.
 package clipboard
 
 import (
@@ -13,7 +13,7 @@ import (
 	"concurrency.camp/internal/i18n"
 )
 
-// Pass only the prompt on stdin, preserving Unicode, quotes and line breaks.
+// Pass text on stdin, preserving Unicode, quotes and line breaks.
 const windowsCopy = "$ErrorActionPreference='Stop'; [Console]::InputEncoding=[System.Text.UTF8Encoding]::new($false); Set-Clipboard -Value ([Console]::In.ReadToEnd())"
 
 func Write(ctx context.Context, text string) error {

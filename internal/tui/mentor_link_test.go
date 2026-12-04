@@ -54,7 +54,7 @@ func TestMCPFocusAndRepliesFollowOriginalQuestion(t *testing.T) {
 		t.Fatal(model.View())
 	}
 	press(model, "a")
-	model.copyPrompt = func(context.Context, string) (string, error) { return "Copied", nil }
+	model.copyText = func(context.Context, string) (string, error) { return "Copied", nil }
 	copyPrompt := press(model, "c")
 	if err := store.Reply(t.Context(), model.link.current.ID, "Try another run."); err != nil {
 		t.Fatal(err)

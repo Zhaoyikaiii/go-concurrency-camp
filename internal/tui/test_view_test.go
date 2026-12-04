@@ -2,15 +2,77 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )
+
+func TestCopyUsesSelectedTestMode(t *testing.T) {
+	c, l := fixture(t)
+	standard := camp.Result{State: "red", At: time.Now(), Output: "standard failure"}
+	race := camp.Result{State: "red", At: standard.At.Add(time.Second), Race: true, Output: "race failure"}
+	writeLegacyResult(t, c.Root, l, standard)
+	writeLegacyResult(t, c.Root, l, race)
+	m := newUI(t.Context(), c, c.Root)
+	m.open(l)
+	var copied string
+	m.copyText = func(_ context.Context, text string) (string, error) {
+		copied = text
+		return "copied", nil
+	}
+	for _, tc := range []struct{ key, want, other string }{
+		{"[", standard.Output, race.Output},
+		{"]", race.Output, standard.Output},
+	} {
+		press(m, tc.key)
+		if !strings.Contains(ansi.Strip(m.View()), "c Copy test report") {
+			t.Fatal("missing copy shortcut on test tab")
+		}
+		special(m, tea.KeyEnd)
+		scroll := m.scroll
+		cmd := press(m, "c")
+		if cmd == nil {
+			t.Fatal("missing copy command")
+		}
+		m.Update(cmd())
+		if !strings.Contains(copied, tc.want) || strings.Contains(copied, tc.other) ||
+			m.message != "copied" || m.mentor != nil || m.tab != 1 || m.scroll != scroll {
+			t.Fatalf("copying %s result: %q, %s", tc.key, copied, m.View())
+		}
+	}
+}
+
+func TestCopyDistinguishesMissingResultFromBlockedRun(t *testing.T) {
+	c, l := fixture(t)
+	m := newUI(t.Context(), c, c.Root)
+	m.open(l)
+	special(m, tea.KeyTab)
+	if cmd := press(m, "c"); cmd != nil || m.message != i18n.Text("test.copy.empty") {
+		t.Fatal("unrun mode should explain why there is nothing to copy")
+	}
+
+	m.Update(runDone{err: errors.New("could not start test")})
+	var copied string
+	m.copyText = func(_ context.Context, text string) (string, error) {
+		copied = text
+		return "", errors.New("clipboard unavailable")
+	}
+	cmd := press(m, "c")
+	if cmd == nil {
+		t.Fatal("blocked run missing copy command")
+	}
+	m.Update(cmd())
+	if !strings.Contains(copied, "could not start test") || m.message != "clipboard unavailable" || m.busy != "" {
+		t.Fatalf("copying blocked result: %q, %s", copied, m.View())
+	}
+}
 
 func TestTestActivityEndsOnCancelAndIgnoresOldTicks(t *testing.T) {
 	c, l := fixture(t)

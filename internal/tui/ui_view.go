@@ -134,7 +134,7 @@ func (m *ui) View() string {
 	case m.versions != nil || m.reader != nil:
 		lines, footer = m.styledPanel()
 	default:
-		lines, footer = m.lessonLines(), m.lessonFooter()
+		lines, footer = m.lessonLines(), i18n.Text("lesson.keys.adjacent")+m.lessonFooter()
 	}
 	status, footer := m.statusLine(footer)
 	keys := m.shortcutLines(footer)
@@ -203,7 +203,7 @@ func (m *ui) lessonFooter() string {
 		records += i18n.Text("test.keys.raceResult")
 	}
 	if m.tab == 1 {
-		return i18n.Text("test.keys.source") + tests + i18n.Text("lesson.keys.reset") + records + i18n.Text("lesson.keys.back")
+		return i18n.Text("test.keys.copy") + i18n.Text("test.keys.source") + tests + i18n.Text("lesson.keys.reset") + records + i18n.Text("lesson.keys.back")
 	}
 	hints := ""
 	if len(m.lesson.Hints) > 0 {

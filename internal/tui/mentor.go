@@ -3,10 +3,8 @@ package tui
 import (
 	"context"
 	"fmt"
-	"io"
 	"strings"
 
-	"concurrency.camp/internal/clipboard"
 	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	"concurrency.camp/internal/tutor"
@@ -20,11 +18,6 @@ func defaultQuestion() string {
 type mentorPage struct {
 	draft  ide.Draft
 	scroll int
-}
-
-type mentorDone struct {
-	status string
-	err    error
 }
 
 func (m *ui) openMentor() bool {
@@ -80,8 +73,8 @@ func (m *ui) mentorKey(key string) tea.Cmd {
 }
 
 func (m *ui) copyMentorPrompt() tea.Cmd {
-	prompt, write := m.mentor.draft.Prompt(), m.copyPrompt
-	return m.mentorAction(i18n.Text("tutor.action.copying"), func(ctx context.Context) (string, error) {
+	prompt, write := m.mentor.draft.Prompt(), m.copyText
+	return m.startAction(i18n.Text("tutor.action.copying"), func(ctx context.Context) (string, error) {
 		return write(ctx, prompt)
 	})
 }
@@ -89,7 +82,7 @@ func (m *ui) copyMentorPrompt() tea.Cmd {
 func (m *ui) openMentorIDE() tea.Cmd {
 	if agent := m.ide.Agent; agent != nil {
 		draft := m.mentor.draft
-		return m.mentorAction(fmt.Sprintf(i18n.Text("tutor.action.opening"), agent.Name()), func(ctx context.Context) (string, error) {
+		return m.startAction(fmt.Sprintf(i18n.Text("tutor.action.opening"), agent.Name()), func(ctx context.Context) (string, error) {
 			return fmt.Sprintf(i18n.Text("tutor.draft.opened"), agent.Name()), agent.OpenDraft(ctx, draft)
 		})
 	}
@@ -98,23 +91,4 @@ func (m *ui) openMentorIDE() tea.Cmd {
 		return nil
 	}
 	return m.openAnswer(m.ide.MentorEditor, m.lessonLocation(m.lesson.AnswerFile()))
-}
-
-func (m *ui) mentorAction(label string, action func(context.Context) (string, error)) tea.Cmd {
-	ctx, cancel := context.WithCancel(m.ctx)
-	m.busy, m.cancel, m.message = label, cancel, ""
-	return func() tea.Msg {
-		defer cancel()
-		status, err := action(ctx)
-		return mentorDone{status, err}
-	}
-}
-
-func clipboardWriter(out io.Writer) func(context.Context, string) (string, error) {
-	return func(ctx context.Context, prompt string) (string, error) {
-		if clipboard.Remote() && out != nil {
-			return i18n.Text("tutor.clipboard.terminal"), clipboard.WriteTerminal(out, prompt)
-		}
-		return i18n.Text("tutor.clipboard.copied"), clipboard.Write(ctx, prompt)
-	}
 }
