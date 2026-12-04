@@ -1,11 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help run grade grade-race test check check-catalog generate
+.PHONY: help run grade grade-race mcp-add test check check-catalog generate
 
 help:
 	@echo make run                    - Open the lesson catalog
 	@echo make run ID=L1-01           - Open a lesson
 	@echo make grade ID=L1-01         - Grade and record an answer
 	@echo make grade-race ID=L1-01    - Grade with the Go race detector
+	@echo make mcp-add                - Register this checkout as the camp MCP server in Codex
 	@echo make test                   - Test the training tool
 	@echo make check                  - Run tests and go vet
 	@echo make check-catalog          - Verify lesson index and grading manifest
@@ -18,6 +19,9 @@ grade-race: race_flag := --race
 grade grade-race:
 	$(if $(strip $(ID)),,$(error Usage: make $@ ID=L1-01))
 	go run . test "$(strip $(ID))" $(race_flag)
+
+mcp-add:
+	codex mcp add camp -- go -C "$(CURDIR)" run . mcp
 
 test:
 	go test ./...

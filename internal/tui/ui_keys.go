@@ -59,6 +59,10 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 		m.tab, m.scroll = (m.tab+1)%3, 0
 	case "left":
 		m.tab, m.scroll = (m.tab+2)%3, 0
+	case "n":
+		m.moveLesson(1)
+	case "N":
+		m.moveLesson(-1)
 	case "up", "down", "k", "j", "pgup", "pgdown", "home", "end":
 		m.scroll = moveInPanel(key, m.scroll, m.maxScroll(), m.visible())
 	case "t", "r":
@@ -76,6 +80,9 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 	case "a":
 		m.openMentor()
 	case "c":
+		if m.tab == 1 {
+			return m.copyTestContext()
+		}
 		if m.tab == 2 && m.openMentor() {
 			return m.copyMentorPrompt()
 		}
@@ -89,6 +96,31 @@ func (m *ui) lessonKey(key string) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+func (m *ui) moveLesson(step int) {
+	next := m.index + step
+	switch {
+	case next < 0:
+		m.message = i18n.Text("lesson.navigation.first")
+	case next >= len(m.rows):
+		m.message = i18n.Text("lesson.navigation.last")
+	case step > 0 && !m.passedCurrentTest():
+		m.message = fmt.Sprintf(i18n.Text("lesson.navigation.passFirst"), testMode(m.last.Race))
+	default:
+		m.open(m.rows[next])
+	}
+}
+
+func (m *ui) passedCurrentTest() bool {
+	// An editor save or a CLI test can change the grade while the TUI is open.
+	displayed := m.last
+	m.refresh()
+	m.selectMode(displayed.Race)
+	if m.last.State != "green" && displayed.State == "blocked" && displayed.At.IsZero() {
+		m.selectResult(displayed) // A test startup error may exist only on screen.
+	}
+	return m.last.State == "green"
 }
 
 func (m *ui) showTestResult(race bool) {

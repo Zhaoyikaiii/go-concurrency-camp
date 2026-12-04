@@ -72,9 +72,11 @@ Exercise selection, editing, local tests, and all three hints work offline. The 
 From the repository root, register the camp as a local stdio MCP server and open an exercise. Over SSH, run the server against the same remote checkout as the TUI.
 
 ```sh
-codex mcp add camp -- go -C "$PWD" run . mcp
+make mcp-add
 go run . tui L1-01
 ```
+
+The equivalent registration command using the Codex CLI is `codex mcp add camp -- go -C "$PWD" run . mcp`.
 
 At startup the MCP server reads `.camp/language` (English by default) to choose the language for its instructions, tool descriptions, and parameter descriptions. After switching languages, reconnect the camp server to refresh those descriptions. Replies to the TUI should use the language recorded with the original question.
 

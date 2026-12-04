@@ -4,13 +4,49 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 
 	"concurrency.camp/internal/camp"
+	"concurrency.camp/internal/clipboard"
 	"concurrency.camp/internal/i18n"
 	"concurrency.camp/internal/ide"
 	"concurrency.camp/internal/tutor"
 	tea "github.com/charmbracelet/bubbletea"
 )
+
+func (m *ui) startAction(label string, action func(context.Context) (string, error)) tea.Cmd {
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.busy, m.cancel, m.message = label, cancel, ""
+	return func() tea.Msg {
+		defer cancel()
+		status, err := action(ctx)
+		return actionDone{status, err}
+	}
+}
+
+func clipboardWriter(out io.Writer) func(context.Context, string) (string, error) {
+	return func(ctx context.Context, text string) (string, error) {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		if clipboard.Remote() && out != nil {
+			return i18n.Text("clipboard.terminal"), clipboard.WriteTerminal(out, text)
+		}
+		return i18n.Text("clipboard.copied"), clipboard.Write(ctx, text)
+	}
+}
+
+func (m *ui) copyTestContext() tea.Cmd {
+	result := m.last
+	if result.At.IsZero() && result.State != "blocked" {
+		m.message = i18n.Text("test.copy.empty")
+		return nil
+	}
+	report, write := m.testContext(), m.copyText
+	return m.startAction(i18n.Text("test.copy.progress"), func(ctx context.Context) (string, error) {
+		return write(ctx, report)
+	})
+}
 
 func (m *ui) checkpoint() {
 	revision, err := camp.SaveAnswer(m.ctx, m.catalog.Root, *m.lesson)

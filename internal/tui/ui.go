@@ -28,14 +28,19 @@ type editDone struct {
 	err error
 }
 
+type actionDone struct {
+	status string
+	err    error
+}
+
 type ui struct {
-	ctx        context.Context
-	catalog    camp.Catalog
-	cwd        string
-	ide        ide.Services
-	mentor     *mentorPage
-	link       *mentorLink
-	copyPrompt func(context.Context, string) (string, error)
+	ctx      context.Context
+	catalog  camp.Catalog
+	cwd      string
+	ide      ide.Services
+	mentor   *mentorPage
+	link     *mentorLink
+	copyText func(context.Context, string) (string, error)
 
 	rows             []camp.Lesson
 	lesson           *camp.Lesson
@@ -62,7 +67,7 @@ type ui struct {
 // Run opens the lesson catalog or starts at the selected lesson.
 func Run(ctx context.Context, c camp.Catalog, cwd string, selected *camp.Lesson, in io.Reader, out io.Writer) error {
 	m := newUI(ctx, c, cwd)
-	m.copyPrompt = clipboardWriter(out)
+	m.copyText = clipboardWriter(out)
 	disconnect, linkErr := m.connectMentor()
 	if linkErr == nil {
 		defer disconnect()
@@ -84,8 +89,8 @@ func newUI(ctx context.Context, c camp.Catalog, cwd string) *ui {
 	_, noColor := os.LookupEnv("NO_COLOR")
 	m := &ui{
 		ctx: ctx, catalog: c, cwd: cwd, ide: ide.Configured(c.Root),
-		copyPrompt: clipboardWriter(nil),
-		rows:       c.Lessons, width: 80, height: 24,
+		copyText: clipboardWriter(nil),
+		rows:     c.Lessons, width: 80, height: 24,
 		apiTutor: tutor.Enabled(),
 		color:    !noColor && os.Getenv("TERM") != "dumb",
 		hints:    make(map[string]int), history: make(map[string][]tutor.Message),
@@ -124,7 +129,7 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.advanceTest(v)
 	case replyDone:
 		m.receiveReply(v)
-	case mentorDone:
+	case actionDone:
 		m.busy, m.cancel = "", nil
 		m.message = v.status
 		if v.err != nil {
@@ -139,6 +144,12 @@ func (m *ui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 func (m *ui) open(l camp.Lesson) {
+	for i, row := range m.rows {
+		if row.ID == l.ID {
+			m.index = i
+			break
+		}
+	}
 	m.lesson = &l
 	m.mentor = nil
 	m.versions, m.reader = nil, nil

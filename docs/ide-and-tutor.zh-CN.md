@@ -72,9 +72,11 @@ go run .
 在仓库根目录运行以下命令，把训练营注册为 Codex 的本地 stdio MCP 服务，再打开一道题。SSH 环境中，服务和 TUI 应指向远端的同一份仓库。
 
 ```sh
-codex mcp add camp -- go -C "$PWD" run . mcp
+make mcp-add
 go run . tui L1-01
 ```
+
+也可以直接用 Codex CLI 注册，命令为 `codex mcp add camp -- go -C "$PWD" run . mcp`。
 
 MCP 服务启动时读取当前仓库的语言设置（`.camp/language`，默认英语），用它向客户端提供服务说明、工具描述和参数说明。切换语言后，重新连接训练营 MCP 服务即可刷新这些说明。发回 TUI 的答复应使用原问题记录的语言。
 

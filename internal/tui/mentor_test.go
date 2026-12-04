@@ -18,7 +18,7 @@ func TestMentorCopiesThePreviewAndDeliversTheSameDraft(t *testing.T) {
 	agent := &testAgent{}
 	m.ide = ide.Services{Agent: agent, EditorName: "Zed", Source: "集成终端"}
 	var copied string
-	m.copyPrompt = func(_ context.Context, prompt string) (string, error) {
+	m.copyText = func(_ context.Context, prompt string) (string, error) {
 		copied = prompt
 		return "已复制提示词", nil
 	}
@@ -78,7 +78,7 @@ func TestMentorFileTargetAndUnidentifiedTerminal(t *testing.T) {
 	if !strings.Contains(m.message, "CAMP_EDITOR") || !strings.Contains(m.View(), "Copy prompt") {
 		t.Fatal(m.View())
 	}
-	m.copyPrompt = func(context.Context, string) (string, error) {
+	m.copyText = func(context.Context, string) (string, error) {
 		return "已复制提示词", errors.New("clipboard unavailable")
 	}
 	m.Update(press(m, "c")())
